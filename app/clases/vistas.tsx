@@ -5,11 +5,13 @@ import {
   fechaLarga,
   limiteDeAviso,
   proximas,
+  puedeEntrarAClase,
   reglaPara,
   resumenSemanal,
   SIN_CLASE_DIAS,
   sinClaseReciente,
   tablero,
+  VENTANA_ENTRADA_MIN,
   type Clase,
 } from "../../lib/clases.ts";
 import { pool } from "../../lib/db.ts";
@@ -27,12 +29,14 @@ const fechaDeReposicion = (inicia: Date) =>
     new Date(inicia.getTime() + DIAS_PARA_REPONER * 86400_000),
   );
 
-const Enlace =({ c }: { c: Clase }) =>
-  c.enlace ? (
+const Enlace = ({ c, mostrarSinEnlace = true }: { c: Clase; mostrarSinEnlace?: boolean }) =>
+  c.enlace && puedeEntrarAClase(c) ? (
     <a className="btn naranja" href={c.enlace} target="_blank" rel="noopener noreferrer">Entrar a la clase</a>
-  ) : (
+  ) : c.tiene_enlace ? (
+    <p className="nota">El botón para entrar aparecerá {VENTANA_ENTRADA_MIN} minutos antes de la clase.</p>
+  ) : mostrarSinEnlace ? (
     <p className="nota">El enlace lo comparte tu docente.</p>
-  );
+  ) : null;
 
 const CamposRegistro = ({ tema = "" }: { tema?: string }) => (
   <>
@@ -88,7 +92,13 @@ export async function ClasesDeLaFicha({
             <li key={c.id} className="clase">
               <strong>{fechaLarga(c.inicia_en)}</strong>
               <span>{c.tema}</span>
-              {c.enlace && <a className="enlace-clase" href={c.enlace} target="_blank" rel="noopener noreferrer">Abrir en Google Meet</a>}
+              {puedeEditar && c.enlace && puedeEntrarAClase(c) ? (
+                <a className="btn naranja" href={c.enlace} target="_blank" rel="noopener noreferrer">Entrar a la clase</a>
+              ) : c.enlace ? (
+                <p className="nota">
+                  Enlace de Meet: <a href={c.enlace} target="_blank" rel="noopener noreferrer">{c.enlace}</a>
+                </p>
+              ) : null}
               {puedeEditar && (
                 <>
                   <details>
@@ -241,7 +251,7 @@ export async function AgendaEstudiante({ u, estudianteId }: { u: Usuario; estudi
           <li key={c.id} className="clase">
             <strong>{fechaLarga(c.inicia_en)}</strong>
             <span>{c.tema}</span>
-            {i === 0 && <Enlace c={c} />}
+            {(i === 0 || (c.enlace && puedeEntrarAClase(c))) && <Enlace c={c} />}
           </li>
         ))}
       </ul>
@@ -290,7 +300,7 @@ export async function AvanceFamilia({ u, estudiante }: { u: Usuario; estudiante:
               <li key={c.id} className="clase">
                 <strong>{fechaLarga(c.inicia_en)}</strong>
                 <span>{c.tema}</span>
-                {c.enlace && <a className="enlace-clase" href={c.enlace} target="_blank" rel="noopener noreferrer">Enlace de la clase</a>}
+                <Enlace c={c} mostrarSinEnlace={false} />
               </li>
             ))}
           </ul>

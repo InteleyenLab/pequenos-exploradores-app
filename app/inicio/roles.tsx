@@ -1,7 +1,7 @@
 // Las pantallas de los adultos. Cada una abre con lo que hay que hacer ahora.
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { clasesDe, fechaLarga, proximas, type Clase } from "../../lib/clases.ts";
+import { clasesDe, fechaLarga, proximas, puedeEntrarAClase, type Clase } from "../../lib/clases.ts";
 import { pool } from "../../lib/db.ts";
 import { listarCuentas, listarPorRol, type Estudiante, type Usuario } from "../../lib/escuela.ts";
 import { tieneDiagnostico } from "../../lib/motor.ts";
@@ -225,7 +225,7 @@ export async function Docente({ u, estudiantes }: { u: Usuario; estudiantes: Est
                 <strong><span className="cuando">{cuando(c.inicia_en)}</span> {e.alias} · {e.grado}°</strong>
                 <span className="nota">{fechaLarga(c.inicia_en)} · {c.tema}</span>
               </div>
-              {c.enlace
+              {c.enlace && puedeEntrarAClase(c, ahora)
                 ? <a className="btn naranja" href={c.enlace} target="_blank" rel="noopener noreferrer">Entrar a la clase</a>
                 : <Link className="btn claro" href={`/estudiante/${e.id}?vista=docente#agenda`}>Ver</Link>}
             </li>

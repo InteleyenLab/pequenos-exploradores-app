@@ -25,6 +25,7 @@ before(async () => {
   await persona("papa", "acudiente");
   await persona("otro", "acudiente");
   await persona("alumno", "estudiante");
+  await persona("otroAlumno", "estudiante");
   const r = await pool.query(
     `insert into estudiante (alias, grado, plan, cuenta_id, acudiente_id, docente_id, autorizado_en, autorizado_por, autorizacion_version, pagado_en, pagado_por)
      values ('ClaseUno', 7, 'Guía Virtual', $1, $2, $3, now(), $2, 'v1-2027', now(), $4) returning id`,
@@ -161,6 +162,10 @@ test("enlaceSeguro solo acepta Google Meet y guardarEnlaceClase exige ser el doc
     "https://user:pass@meet.google.com/abc-defg-hij",
     "https://meet.google.com:8443/abc-defg-hij",
     "https://meet.google.com/..",
+    "https://meet.google.com/new",
+    "https://meet.google.com/NEW",
+    "https://meet.google.com/new/",
+    "https://meet.google.com/new?hs=122",
     "https://meet.google.com/" + "a".repeat(300),
   ]) {
     assert.throws(() => clases.enlaceSeguro(invalido), clases.DatoInvalido);
@@ -235,4 +240,56 @@ test("enlaceSeguro solo acepta Google Meet y guardarEnlaceClase exige ser el doc
     }),
     clases.DatoInvalido,
   );
+});
+
+test("V2: el enlace llega a estudiante y acudiente solo desde 10 minutos antes y nunca a otras cuentas", async () => {
+  const ins = await pool.query(
+    `insert into clase (estudiante_id, docente_id, inicia_en, tema, enlace)
+     values ($1, $2, now() + interval '1 hour', 'Ventana V2', 'https://meet.google.com/sal-avdo-s10')
+     returning id, inicia_en`,
+    [est, u.docA.id],
+  );
+  const claseId = ins.rows[0].id as string;
+  const inicio = (ins.rows[0].inicia_en as Date).getTime();
+
+  // 11 minutos antes: estudiante y acudiente no reciben el enlace; la docente sí lo ve en la ficha
+  const antes = inicio - 11 * 60_000;
+  const cAlumAntes = (await clases.clasesDe(pool, u.alumno, est, antes)).find((c) => c.id === claseId)!;
+  const cPapaAntes = (await clases.clasesDe(pool, u.papa, est, antes)).find((c) => c.id === claseId)!;
+  const cDocAntes = (await clases.clasesDe(pool, u.docA, est, antes)).find((c) => c.id === claseId)!;
+  assert.strictEqual(clases.puedeEntrarAClase(cDocAntes, antes), false);
+  assert.strictEqual(cAlumAntes.enlace, null);
+  assert.strictEqual(cAlumAntes.tiene_enlace, true);
+  assert.strictEqual(cPapaAntes.enlace, null);
+  assert.strictEqual(cPapaAntes.tiene_enlace, true);
+  assert.strictEqual(cDocAntes.enlace, "https://meet.google.com/sal-avdo-s10");
+  assert.strictEqual(cDocAntes.tiene_enlace, true);
+
+  // Desde 10 minutos antes y durante la clase: los tres reciben el enlace
+  for (const momento of [inicio - 10 * 60_000, inicio + 30 * 60_000]) {
+    const cAlum = (await clases.clasesDe(pool, u.alumno, est, momento)).find((c) => c.id === claseId)!;
+    const cPapa = (await clases.clasesDe(pool, u.papa, est, momento)).find((c) => c.id === claseId)!;
+    const cDoc = (await clases.clasesDe(pool, u.docA, est, momento)).find((c) => c.id === claseId)!;
+    assert.strictEqual(clases.puedeEntrarAClase(cDoc, momento), true);
+    assert.strictEqual(cAlum.enlace, "https://meet.google.com/sal-avdo-s10");
+    assert.strictEqual(cPapa.enlace, "https://meet.google.com/sal-avdo-s10");
+    assert.strictEqual(cDoc.enlace, "https://meet.google.com/sal-avdo-s10");
+  }
+
+  // Otras cuentas (otro estudiante, otro acudiente, otro docente, sin sesión o con clave pendiente) nunca reciben el enlace
+  for (const ajeno of [u.otroAlumno, u.otro, u.docB, null, { ...u.alumno, debeCambiarClave: true }]) {
+    await assert.rejects(clases.clasesDe(pool, ajeno, est, inicio - 5 * 60_000), escuela.SinPermiso);
+  }
+
+  // Más de 2 horas después de iniciar ya no se envía ni habilita
+  const tarde = inicio + 121 * 60_000;
+  assert.strictEqual(clases.puedeEntrarAClase(cDocAntes, tarde), false);
+  assert.strictEqual((await clases.clasesDe(pool, u.alumno, est, tarde)).find((c) => c.id === claseId)?.enlace, null);
+  assert.strictEqual((await clases.clasesDe(pool, u.papa, est, tarde)).find((c) => c.id === claseId)?.enlace, null);
+
+  // Si se cancela, tampoco se entrega aunque falten 5 minutos
+  await clases.cancelarClase(pool, u.docA, { estudianteId: est, claseId, quien: "escuela" });
+  const cincoAntes = inicio - 5 * 60_000;
+  assert.strictEqual((await clases.clasesDe(pool, u.alumno, est, cincoAntes)).find((c) => c.id === claseId)?.enlace, null);
+  assert.strictEqual((await clases.clasesDe(pool, u.papa, est, cincoAntes)).find((c) => c.id === claseId)?.enlace, null);
 });

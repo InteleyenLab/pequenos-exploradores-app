@@ -12,12 +12,22 @@ export type Clase = {
   inicia_en: Date;
   tema: string;
   enlace: string | null;
+  tiene_enlace: boolean;
   estado: "programada" | "dada" | "cancelada";
   se_repone: boolean | null; // solo en las canceladas
   duracion_min: number;
   mensaje_familia?: string; // equipo y acudiente
   nota_interna?: string; // solo equipo
 };
+
+export const VENTANA_ENTRADA_MIN = 10;
+const VENTANA_SALIDA_MS = 2 * 3600_000;
+
+export function puedeEntrarAClase(c: Pick<Clase, "estado" | "inicia_en">, ahora = Date.now()): boolean {
+  if (c.estado !== "programada") return false;
+  const inicio = c.inicia_en.getTime();
+  return ahora >= inicio - VENTANA_ENTRADA_MIN * 60_000 && ahora < inicio + VENTANA_SALIDA_MS;
+}
 
 const ZONA = "America/Bogota";
 export const fechaLarga = (d: Date): string =>
@@ -56,6 +66,9 @@ export function enlaceSeguro(texto: string): string | null {
     !/^\/[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_-]+)*$/.test(ruta)
   ) {
     throw new DatoInvalido("Solo se aceptan enlaces de Google Meet (https://meet.google.com/...).");
+  }
+  if (/^\/new(\/|$)/i.test(ruta)) {
+    throw new DatoInvalido("No uses meet.google.com/new porque crea una sala distinta para cada persona. Pega el enlace de la sala.");
   }
   return url.href;
 }
@@ -231,7 +244,7 @@ export async function cancelarClase(
   return repone;
 }
 
-export async function clasesDe(db: Db, u: Usuario | null, estudianteId: string): Promise<Clase[]> {
+export async function clasesDe(db: Db, u: Usuario | null, estudianteId: string, ahora = Date.now()): Promise<Clase[]> {
   if (!u || u.debeCambiarClave || !puede(u.roles, "ver_estudiantes")) throw new SinPermiso();
   const veTodos = u.roles.includes("direccion") || u.roles.includes("coordinacion");
   const permiso = await db.query(
@@ -240,15 +253,22 @@ export async function clasesDe(db: Db, u: Usuario | null, estudianteId: string):
   );
   if (!permiso.rows[0]) throw new SinPermiso();
 
-  // Lo que no corresponde al rol ni siquiera se pide a la base
+  // Lo que no corresponde al rol ni siquiera se pide a la base.
+  // Estudiante y acudiente solo reciben el enlace desde 10 minutos antes de empezar.
   const equipo = puede(u.roles, "ver_ficha");
   const familia = u.roles.includes("acudiente");
+  const enlaceCol = equipo
+    ? "enlace"
+    : `case when estado = 'programada' and $2::timestamptz >= date_trunc('milliseconds', inicia_en) - interval '${VENTANA_ENTRADA_MIN} minutes' and $2::timestamptz < date_trunc('milliseconds', inicia_en) + interval '2 hours' then enlace else null end as enlace`;
   const columnas = [
-    "id, inicia_en, tema, enlace, estado, se_repone, duracion_min",
+    `id, inicia_en, tema, ${enlaceCol}, enlace is not null as tiene_enlace, estado, se_repone, duracion_min`,
     equipo || familia ? "mensaje_familia" : "",
     equipo ? "nota_interna" : "",
   ].filter(Boolean).join(", ");
-  const { rows } = await db.query(`select ${columnas} from clase where estudiante_id = $1 order by inicia_en desc limit 100`, [estudianteId]);
+  const { rows } = await db.query(
+    `select ${columnas} from clase where estudiante_id = $1 order by inicia_en desc limit 100`,
+    equipo ? [estudianteId] : [estudianteId, new Date(ahora)],
+  );
   return rows as Clase[];
 }
 
