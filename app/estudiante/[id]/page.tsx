@@ -4,11 +4,13 @@ import { pool } from "../../../lib/db.ts";
 import { fichaDe } from "../../../lib/diagnostico.ts";
 import { SinPermiso } from "../../../lib/escuela.ts";
 import { crearItem, GRADO_DE, mostrar, SKILLS, type SkillId } from "../../../lib/motor.ts";
-import { tareasDe } from "../../../lib/practica.ts";
+import { listosParaAprender, nivelPorHilo } from "../../../lib/grafo.ts";
+import { mapaDe, tareasDe } from "../../../lib/practica.ts";
 import { PASOS, paso, ROLES } from "../../../lib/reglas.ts";
 import { usuarioActual } from "../../../lib/sesion.ts";
 import { ClasesDeLaFicha } from "../../clases/vistas.tsx";
 import { asignarPractica, cambiarPractica, quitarPractica } from "../../acciones.ts";
+import { Grafo } from "../../componentes/grafo.tsx";
 import { Expresion } from "../../componentes/mate.tsx";
 import { Salir } from "../../inicio/formularios.tsx";
 import { BotonImprimir } from "./imprimir.tsx";
@@ -45,6 +47,8 @@ export default async function FichaEstudiante({
     throw e;
   }
   const tareas = await tareasDe(pool, u, id);
+  const { mapa, grado } = await mapaDe(pool, u, id);
+  const listos = listosParaAprender(mapa, GRADO_DE, grado);
 
   const est = ficha.estudiante;
   const marca = est.grado <= 5 ? "Pequeños Exploradores" : "Exploradores";
@@ -92,6 +96,7 @@ export default async function FichaEstudiante({
 
         <nav className="atajos no-imprimir" aria-label="Secciones de la ficha">
           <a href="#diagnostico">🧭 Diagnóstico</a>
+          <a href="#mapa">🕸️ Mapa</a>
           <a href="#practica">✏️ Práctica</a>
           <a href="#agenda">📅 Agenda y clases</a>
         </nav>
@@ -200,6 +205,22 @@ export default async function FichaEstudiante({
             )}
           </>
         )}
+
+        <section id="mapa" className="tarjeta">
+          <h2>Mapa de conocimiento</h2>
+          <ul className="niveles">
+            {nivelPorHilo(mapa, GRADO_DE).map((n) => (
+              <li key={n.hilo}>
+                <strong>{n.nombre}</strong>
+                <span>{n.hasta ? `Firme hasta ${n.hasta}°` : "Sin evidencia"}</span>
+                {n.porReforzar.length > 0 && <small>Reforzar: {n.porReforzar.map(nombreSkill).join(", ")}</small>}
+              </li>
+            ))}
+          </ul>
+          {listos.length > 0 && <p><strong>Listo para aprender:</strong> {listos.slice(0, 6).map(nombreSkill).join(" · ")}</p>}
+          <p className="nota">Verde: lo sabe. Rojo: por reforzar. Gris: sin comprobar. Sale del diagnóstico y de las prácticas terminadas.</p>
+          <div className="no-imprimir"><Grafo mapa={mapa} /></div>
+        </section>
 
         <section id="practica" className="tarjeta">
           <h2>Práctica asignada</h2>

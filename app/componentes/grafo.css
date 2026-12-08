@@ -1,0 +1,24 @@
+.grafo { min-width: 0; text-align: left; }
+.grafo-aviso { min-height: 3.2em; margin-bottom: 8px; font-size: .9rem; }
+.grafo-rollo { overflow-x: auto; border: 1px solid #d9e6ec; border-radius: 16px; background: #fff; padding: 0 12px 12px; }
+.grafo-lienzo { position: relative; }
+.grafo-lienzo svg { position: absolute; inset: 0; pointer-events: none; }
+.grafo-lienzo path { fill: none; stroke: #b9c8d1; stroke-width: 2; transition: stroke .2s, opacity .2s; }
+.grafo-lienzo path.luz { stroke: var(--orange); stroke-width: 3.5; }
+.grafo-lienzo path.tenue { opacity: .18; }
+.grafo-grado { position: absolute; top: 6px; text-align: center; font-weight: 800; font-size: .85rem; }
+.grafo-carril { position: absolute; left: 0; right: 0; border-top: 1px dashed #cdd5da; }
+.grafo-carril span { position: sticky; left: 0; display: inline-block; padding-top: 3px; font-size: .72rem; font-weight: 800; color: #51606e; }
+.grafo button.grafo-tema { position: absolute; display: block; overflow: hidden; margin: 0; padding: 3px 6px; font: inherit; font-size: .72rem; font-weight: 700; line-height: 1.2; text-align: center; color: var(--ink); border: 2px solid transparent; border-radius: 12px; cursor: pointer; transition: opacity .2s, transform .12s; }
+.grafo button.grafo-tema:hover { transform: translateY(-2px); }
+.grafo button.grafo-tema.numerico { background: #d9eff2; }
+.grafo button.grafo-tema.variacional { background: #e9defb; }
+.grafo button.grafo-tema.espacial { background: #fde7d4; }
+.grafo button.grafo-tema.metrico { background: #eaf2c4; }
+.grafo button.grafo-tema.aleatorio { background: #fbdce5; }
+/* Con datos del estudiante, el color dice qué sabe */
+.grafo button.grafo-tema.si { background: #d8ecb4; border-color: #6fbf3a; }
+.grafo button.grafo-tema.no { background: #fbd5df; border-color: #c2255c; }
+.grafo button.grafo-tema.nose { background: #eef2f4; }
+.grafo button.grafo-tema[aria-pressed="true"] { border-color: var(--ink); border-width: 3px; }
+.grafo button.grafo-tema.tenue { opacity: .25; }

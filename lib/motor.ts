@@ -1,6 +1,7 @@
 // Motor de ejercicios y diagnóstico. El código califica; no usa IA.
 
 import { azar, entre, F, frac, texto, uno, type Fraccion } from "./fracciones.ts";
+import { PREREQUISITOS } from "./grafo.ts";
 import { esExtra, EXTRAS, type ItemBruto, type SkillExtra } from "./habilidades.ts";
 
 export { F, texto, type Fraccion };
@@ -47,9 +48,9 @@ export type SkillDef = {
 
 // ---------- Habilidades ----------
 // item(r) devuelve { texto, respuesta, errores: [[valor, causa]], datos }
-const BASE: Record<SkillBase, SkillDef> = {
+const BASE: Record<SkillBase, Omit<SkillDef, "req">> = {
   N1: {
-    nombre: "Multiplicar y dividir", req: [],
+    nombre: "Multiplicar y dividir",
     ensenar: "Usar arreglos de filas y columnas. Relacionar cada división con su multiplicación.",
     item(r) {
       const a = entre(r, 3, 12), b = entre(r, 3, 12);
@@ -58,7 +59,7 @@ const BASE: Record<SkillBase, SkillDef> = {
     },
   },
   N3: {
-    nombre: "Orden de las operaciones", req: ["N1"],
+    nombre: "Orden de las operaciones",
     ensenar: "Comparar dos formas de resolver la misma expresión y acordar por qué se multiplica antes de sumar.",
     item(r) {
       const a = entre(r, 2, 9), b = entre(r, 2, 9), c = entre(r, 2, 9);
@@ -66,7 +67,7 @@ const BASE: Record<SkillBase, SkillDef> = {
     },
   },
   F2: {
-    nombre: "Fracciones equivalentes", req: ["N1"],
+    nombre: "Fracciones equivalentes",
     ensenar: "Doblar tiras de papel o usar barras: la misma cantidad partida en más trozos.",
     item(r) {
       const d = entre(r, 3, 9), n = entre(r, 1, d - 1), k = entre(r, 2, 5);
@@ -74,7 +75,7 @@ const BASE: Record<SkillBase, SkillDef> = {
     },
   },
   F3: {
-    nombre: "Sumar fracciones con igual denominador", req: ["N1"],
+    nombre: "Sumar fracciones con igual denominador",
     ensenar: "Contar trozos del mismo tamaño en una barra. El denominador nombra el tamaño y no se suma.",
     item(r) {
       const d = entre(r, 5, 12), a = entre(r, 1, d - 2), b = entre(r, 1, d - 1 - a);
@@ -82,7 +83,7 @@ const BASE: Record<SkillBase, SkillDef> = {
     },
   },
   F4: {
-    nombre: "Sumar fracciones con distinto denominador", req: ["F2", "F3"],
+    nombre: "Sumar fracciones con distinto denominador",
     ensenar: "Mostrar en barras por qué medios y tercios no se pueden contar juntos hasta partirlos en sextos.",
     item(r) {
       const b = uno(r, [2, 3, 4, 5, 6]), d = uno(r, [2, 3, 4, 5, 6, 8].filter((x) => x !== b));
@@ -91,7 +92,7 @@ const BASE: Record<SkillBase, SkillDef> = {
     },
   },
   F5a: {
-    nombre: "Multiplicar fracciones", req: ["N1"],
+    nombre: "Multiplicar fracciones",
     ensenar: "Dibujar un rectángulo y tomar una fracción de una fracción.",
     item(r) {
       const b = entre(r, 2, 7), d = entre(r, 2, 7), a = entre(r, 1, b - 1), c = entre(r, 1, d - 1);
@@ -99,7 +100,7 @@ const BASE: Record<SkillBase, SkillDef> = {
     },
   },
   F5b: {
-    nombre: "Dividir fracciones", req: ["F5a"],
+    nombre: "Dividir fracciones",
     ensenar: "Preguntar cuántas veces cabe una fracción en otra antes de presentar la regla.",
     item(r) {
       const b = entre(r, 2, 7), d = entre(r, 2, 7), a = entre(r, 1, b - 1), c = entre(r, 1, d - 1);
@@ -107,7 +108,7 @@ const BASE: Record<SkillBase, SkillDef> = {
     },
   },
   S2a: {
-    nombre: "Sumar con signos", req: [],
+    nombre: "Sumar con signos",
     ensenar: "Recorrer la recta numérica: sumar un negativo es avanzar hacia la izquierda.",
     item(r) {
       const a = -entre(r, 2, 15), b = conSigno(r, 15);
@@ -115,7 +116,7 @@ const BASE: Record<SkillBase, SkillDef> = {
     },
   },
   S2b: {
-    nombre: "Restar con signos", req: ["S2a"],
+    nombre: "Restar con signos",
     ensenar: "Usar temperaturas o deudas. Restar un negativo es quitar una deuda.",
     item(r) {
       const a = conSigno(r, 12), b = -entre(r, 2, 12);
@@ -123,7 +124,7 @@ const BASE: Record<SkillBase, SkillDef> = {
     },
   },
   S3: {
-    nombre: "Multiplicar y dividir con signos", req: ["S2b", "N1"],
+    nombre: "Multiplicar y dividir con signos",
     ensenar: "Construir la ley de signos con un patrón: 3×(−2), 2×(−2), 1×(−2), 0×(−2), (−1)×(−2).",
     item(r) {
       const a = -entre(r, 2, 9), b = conSigno(r, 9);
@@ -131,7 +132,7 @@ const BASE: Record<SkillBase, SkillDef> = {
     },
   },
   A2: {
-    nombre: "Reducir términos semejantes", req: ["S2b"],
+    nombre: "Reducir términos semejantes",
     ensenar: "Leer cada término como cantidad de un mismo objeto: 5x menos 8x.",
     item(r) {
       const a = entre(r, 2, 9), b = entre(r, 2, 9), c = entre(r, 2, 12);
@@ -139,7 +140,7 @@ const BASE: Record<SkillBase, SkillDef> = {
     },
   },
   A3: {
-    nombre: "Propiedad distributiva", req: ["S3"],
+    nombre: "Propiedad distributiva",
     ensenar: "Dividir un rectángulo en dos partes y calcular el área de ambas formas.",
     item(r) {
       const k = conSigno(r, 7), n = conSigno(r, 9);
@@ -147,7 +148,7 @@ const BASE: Record<SkillBase, SkillDef> = {
     },
   },
   E2: {
-    nombre: "Ecuaciones de un paso", req: ["N1"],
+    nombre: "Ecuaciones de un paso",
     ensenar: "Usar la balanza: lo que se hace a un lado se hace al otro.",
     item(r) {
       const x = entre(r, 2, 15), a = entre(r, 2, 15);
@@ -156,7 +157,7 @@ const BASE: Record<SkillBase, SkillDef> = {
     },
   },
   E2n: {
-    nombre: "Ecuaciones de un paso con negativos", req: ["E2", "S3"],
+    nombre: "Ecuaciones de un paso con negativos",
     ensenar: "Repetir la balanza con deudas y comprobar siempre sustituyendo el resultado.",
     item(r) {
       const x = conSigno(r, 12);
@@ -169,7 +170,7 @@ const BASE: Record<SkillBase, SkillDef> = {
     },
   },
   E3: {
-    nombre: "Ecuaciones de dos pasos", req: ["E2n", "N3"],
+    nombre: "Ecuaciones de dos pasos",
     ensenar: "Deshacer las operaciones en orden inverso, como quitarse zapatos y medias.",
     item(r) {
       const x = conSigno(r, 9), a = entre(r, 2, 9), b = conSigno(r, 12), c = a * x + b;
@@ -177,7 +178,7 @@ const BASE: Record<SkillBase, SkillDef> = {
     },
   },
   E4: {
-    nombre: "Incógnita en ambos lados", req: ["E3", "A2"],
+    nombre: "Incógnita en ambos lados",
     ensenar: "Balanza con bolsas iguales en los dos platos: quitar las mismas bolsas de cada lado.",
     item(r) {
       const x = conSigno(r, 9), c = entre(r, 2, 5), a = c + entre(r, 2, 5), b = conSigno(r, 9), d = (a - c) * x + b;
@@ -186,7 +187,7 @@ const BASE: Record<SkillBase, SkillDef> = {
     },
   },
   E5: {
-    nombre: "Ecuaciones con fracciones", req: ["E3", "F4", "F5a"],
+    nombre: "Ecuaciones con fracciones",
     ensenar: "Multiplicar toda la ecuación por el denominador y verificar con un valor conocido.",
     item(r) {
       const d = entre(r, 2, 6), k = entre(r, 2, 8), b = entre(r, 1, 9), x = d * k;
@@ -195,18 +196,15 @@ const BASE: Record<SkillBase, SkillDef> = {
   },
 };
 
-// Qué temas de base necesita cada tema nuevo (para bajar en el diagnóstico)
-const REQUISITOS: Partial<Record<SkillExtra, SkillId[]>> = {
-  RES1: ["SUM1"], SUM2: ["SUM1"], RES2: ["RES1", "SUM2"], VAL2: ["SEC1"], MUL3: ["SUM2"], VAL3: ["VAL2"], PER3: ["SUM2"],
-  ARE4: ["MUL3"], DEC5: ["SUM2"], PRO5: ["N1"],
-};
-
-export const SKILLS: Record<SkillId, SkillDef> = {
-  ...BASE,
-  ...(Object.fromEntries(
-    (Object.keys(EXTRAS) as SkillExtra[]).map((s) => [s, { nombre: EXTRAS[s].nombre, req: REQUISITOS[s] ?? [], ensenar: EXTRAS[s].ensenar, item: EXTRAS[s].item }]),
-  ) as Record<SkillExtra, SkillDef>),
-};
+// Los requisitos de cada tema están en grafo.ts
+export const SKILLS = Object.fromEntries(
+  Object.entries({
+    ...BASE,
+    ...(Object.fromEntries(
+      (Object.keys(EXTRAS) as SkillExtra[]).map((s) => [s, { nombre: EXTRAS[s].nombre, ensenar: EXTRAS[s].ensenar, item: EXTRAS[s].item }]),
+    ) as Record<SkillExtra, Omit<SkillDef, "req">>),
+  }).map(([s, def]) => [s, { ...def, req: PREREQUISITOS[s as SkillId] }]),
+) as Record<SkillId, SkillDef>;
 
 // Grado en que se trabaja cada tema
 export const GRADO_DE: Record<SkillId, number> = {

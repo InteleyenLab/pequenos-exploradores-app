@@ -483,3 +483,32 @@ test("el juego se calcula de lo guardado y el mapa no deja practicar temas de gr
   await assert.rejects(practica.practicarTema(db, u.docA, propio.skill), escuela.SinPermiso);
   await assert.rejects(practica.juegoDe(db, u.est2, estListo), escuela.SinPermiso);
 });
+
+test("la ruta de repaso y la explicación con IA: solo el estudiante, sin datos personales y con tope diario", async () => {
+  const ruta = await practica.rutaDe(db, u.est1, "E3");
+  assert.strictEqual(ruta.meta.skill, "E3");
+  assert.ok([...ruta.faltan, ruta.meta].some((e) => e.skill === ruta.paso));
+  await assert.rejects(practica.rutaDe(db, u.docA, "E3"), escuela.SinPermiso);
+  await assert.rejects(practica.explicarConIA(db, u.papa, "E3"), escuela.SinPermiso);
+
+  const antes = { a: process.env.DEEPSEEK_API_KEY, b: process.env.DEEP };
+  delete process.env.DEEPSEEK_API_KEY;
+  process.env.DEEP = "clave-de-prueba";
+  const enviados: string[] = [];
+  const falso = (async (_: unknown, init?: RequestInit) => {
+    enviados.push(String(init?.body));
+    return Response.json({ choices: [{ message: { content: JSON.stringify({ explicacion: "Piensa en una balanza.", falta: "N1" }) } }] });
+  }) as typeof fetch;
+  try {
+    const r = await practica.explicarConIA(db, u.est1, "E3", falso);
+    assert.ok("explicacion" in r && r.falta?.skill === "N1");
+    for (const secreto of ["PracUno", "P est1", u.est1.id, estListo]) assert.ok(!enviados[0].includes(secreto), secreto);
+    for (let i = 1; i < practica.TOPE_IA_DIARIO; i++) await practica.explicarConIA(db, u.est1, "E3", falso);
+    assert.ok("aviso" in (await practica.explicarConIA(db, u.est1, "E3", falso)));
+    assert.strictEqual(enviados.length, practica.TOPE_IA_DIARIO);
+  } finally {
+    if (antes.a) process.env.DEEPSEEK_API_KEY = antes.a;
+    if (antes.b) process.env.DEEP = antes.b;
+    else delete process.env.DEEP;
+  }
+});

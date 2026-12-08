@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { GRADO_DE, SKILLS, type SkillId } from "../../../lib/motor.ts";
 import { SITIO } from "../../../lib/sitio.ts";
+import { Grafo } from "../../componentes/grafo.tsx";
 import { Marco } from "../marco.tsx";
 
 export const metadata = {
@@ -55,6 +56,17 @@ export default function Metodologia() {
           <article className="c2"><h3>Lengua</h3><p>Lectura, escritura y gramática, en clase.</p></article>
           <article className="c3"><h3>Biología</h3><p>Seres vivos y cuerpo humano, en clase.</p></article>
           <article className="c6"><h3>¿Otra materia?</h3><p><Link href="/contacto">Pregúntanos</Link></p></article>
+        </div>
+      </section>
+
+      <section className="bloque-web">
+        <div className="wrap">
+          <h2>El mapa que conecta las matemáticas</h2>
+          <p className="entrada-mapa">
+            Cada tema se apoya en otros. Si un estudiante no entiende uno, la plataforma baja por este mapa, encuentra
+            el escalón que falta y desde ahí arma su camino. Un tema se da por sabido con 8 de cada 10 aciertos.
+          </p>
+          <Grafo />
         </div>
       </section>
 

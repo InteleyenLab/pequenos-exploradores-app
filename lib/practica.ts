@@ -5,7 +5,9 @@ import { estadoDeTema, logrosDe, META_DIARIA, nivelDe, XP, type EstadoTema, type
 import { formatoDe, type Formato } from "./formatos.ts";
 import { SinPermiso, type Db, type Usuario } from "./escuela.ts";
 import { explicacionParaEstudiante } from "./explicaciones.ts";
-import { crearItem, igual, leer, GRADO_DE, mostrar, resumen, SKILLS, type EstadoDiagnostico, type SkillId } from "./motor.ts";
+import { crearItem, igual, instruccionDe, leer, GRADO_DE, mostrar, resumen, SKILLS, type EstadoDiagnostico, type SkillId } from "./motor.ts";
+import { armarMapa, baseDe, dominioDe, siguientePaso, type Dominio, type Mapa } from "./grafo.ts";
+import { explicar, iaActiva } from "./ia.ts";
 import { pistaDeError, solucionPasoAPaso } from "./pistas.ts";
 import { anotar } from "./privacidad.ts";
 import { calcularRacha, diaEnColombia } from "./racha.ts";
@@ -814,16 +816,23 @@ export async function juegoDe(db: Db, u: Usuario | null, estudianteId: string): 
   };
 }
 
-// El estudiante elige un tema del mapa. Si ya tiene una práctica abierta de ese tema, sigue en ella.
-export async function practicarTema(db: Db, u: Usuario | null, skill: string): Promise<string> {
+// Solo el propio estudiante, con todo en regla, y un tema de los suyos o de la base de uno de los suyos
+async function practicante(db: Db, u: Usuario | null, skill: string): Promise<{ id: string; grado: number; skill: SkillId }> {
   if (!u || u.debeCambiarClave || !puede(u.roles, "practicar")) throw new SinPermiso();
   const est = (await db.query(
-    `select e.id, ${sqlAutorizado("e.")}, pago_vigente(e.id) as pagado_en, e.docente_id, e.plan from estudiante e where e.cuenta_id = $1`,
+    `select e.id, e.grado, ${sqlAutorizado("e.")}, pago_vigente(e.id) as pagado_en, e.docente_id, e.plan from estudiante e where e.cuenta_id = $1`,
     [u.id],
   )).rows[0];
   if (!est || !puedeEmpezar(est)) throw new SinPermiso();
   const { skills } = await temasPosibles(db, est.id);
-  if (!esSkill(skill) || !skills.includes(skill)) throw new SinPermiso();
+  if (!esSkill(skill) || !(skills.includes(skill) || skills.some((s) => baseDe(s).includes(skill)))) throw new SinPermiso();
+  return { id: est.id, grado: est.grado, skill };
+}
+
+// El estudiante elige un tema del mapa. Si ya tiene una práctica abierta de ese tema, sigue en ella.
+export async function practicarTema(db: Db, u: Usuario | null, tema: string): Promise<string> {
+  const est = await practicante(db, u, tema);
+  const skill = est.skill;
   const abierta = (await db.query(
     `select t.id from tarea t
       where t.estudiante_id = $1 and t.habilidad = $2
@@ -839,4 +848,86 @@ export async function practicarTema(db: Db, u: Usuario | null, skill: string): P
     [est.id, skill, randomInt(1, 2 ** 31)],
   );
   return nueva.rows[0].id as string;
+}
+
+// Qué sabe y qué no, según el grafo. Es para el estudiante y la escuela: la familia no ve los errores.
+export async function mapaDe(db: Db, u: Usuario | null, estudianteId: string): Promise<{ mapa: Mapa; grado: number }> {
+  await puedeVerEstudiante(db, u, estudianteId);
+  if (!u!.roles.some((r) => r !== "acudiente")) throw new SinPermiso();
+  const grado = (await db.query(`select grado from estudiante where id = $1`, [estudianteId])).rows[0].grado as number;
+  const diag = (await db.query(
+    `select estado from diagnostico where estudiante_id = $1 order by (terminado_en is not null) desc, terminado_en desc, iniciado_en desc limit 1`,
+    [estudianteId],
+  )).rows[0] as { estado: EstadoDiagnostico } | undefined;
+  const { rows } = await db.query(
+    `select t.habilidad, t.total, count(r.id) filter (where r.correcta or r.refuerzo_correcta is true)::int as aciertos
+       from tarea t
+       join respuesta r on r.tarea_id = t.id
+      where t.estudiante_id = $1
+      group by t.id
+     having count(r.id) >= t.total
+      order by max(r.respondida_en)`,
+    [estudianteId],
+  );
+  return { mapa: armarMapa(diag?.estado.estados ?? {}, rows), grado };
+}
+
+export type Escalon = { skill: SkillId; nombre: string; grado: number; dominio: Dominio };
+export type Ruta = { meta: Escalon; paso: SkillId; faltan: Escalon[]; sabidos: Escalon[]; grado: number };
+
+// "No entiendo este tema": qué le falta de la base y por dónde empezar
+export async function rutaDe(db: Db, u: Usuario | null, tema: string): Promise<Ruta> {
+  const est = await practicante(db, u, tema);
+  const { mapa } = await mapaDe(db, u, est.id);
+  const escalon = (s: SkillId): Escalon => ({ skill: s, nombre: SKILLS[s].nombre, grado: GRADO_DE[s], dominio: dominioDe(mapa, s) });
+  const base = baseDe(est.skill).map(escalon);
+  return {
+    meta: escalon(est.skill),
+    paso: siguientePaso(est.skill, mapa),
+    faltan: base.filter((e) => e.dominio !== "si"),
+    sabidos: base.filter((e) => e.dominio === "si"),
+    grado: est.grado,
+  };
+}
+
+export const TOPE_IA_DIARIO = 10;
+export type RespuestaIA = { explicacion: string; falta: { skill: SkillId; nombre: string } | null } | { aviso: string };
+
+// Explicación alternativa con IA. Usa el último ejercicio fallado del tema, o uno nuevo.
+export async function explicarConIA(db: Db, u: Usuario | null, tema: string, pedir?: typeof fetch): Promise<RespuestaIA> {
+  const est = await practicante(db, u, tema);
+  const skill = est.skill;
+  if (!iaActiva()) return { aviso: "La explicación con IA no está disponible." };
+  const usadas = (await db.query(
+    `select count(*)::int as n from auditoria
+      where usuario_id = $1 and accion = 'ia'
+        and (creado_en at time zone 'America/Bogota')::date = (now() at time zone 'America/Bogota')::date`,
+    [u!.id],
+  )).rows[0].n as number;
+  if (usadas >= TOPE_IA_DIARIO) return { aviso: "Por hoy ya usaste todas las explicaciones. Mañana hay más." };
+  await anotar(db, u!.id, "ia", `tema:${skill}`);
+
+  const fallo = (await db.query(
+    `select t.semilla, r.orden, r.dada from respuesta r join tarea t on t.id = r.tarea_id
+      where t.estudiante_id = $1 and t.habilidad = $2 and not r.correcta
+      order by r.respondida_en desc limit 1`,
+    [est.id, skill],
+  )).rows[0];
+  const item = crearItem(skill, fallo ? (Number(fallo.semilla) + (fallo.orden - 1) * 7919) >>> 0 : randomInt(1, 2 ** 31));
+  const r = await explicar(
+    {
+      grado: est.grado,
+      tema: SKILLS[skill].nombre,
+      ejercicio: [instruccionDe(skill, item.texto), item.texto].filter(Boolean).join(" "),
+      // Solo sale si es un número; cualquier otro texto se queda aquí
+      respondio: fallo && leer(fallo.dada) ? String(fallo.dada).trim() : null,
+      correcta: mostrar(skill, item.respuesta),
+      pasos: solucionPasoAPaso(skill, item.datos, item.respuesta),
+      base: baseDe(skill).map((s) => ({ id: s, nombre: SKILLS[s].nombre })),
+    },
+    pedir,
+  );
+  if (!r) return { aviso: "No se pudo traer la explicación. Intenta de nuevo en un rato." };
+  const falta = r.falta ? { skill: r.falta as SkillId, nombre: SKILLS[r.falta as SkillId].nombre } : null;
+  return { explicacion: r.explicacion, falta };
 }

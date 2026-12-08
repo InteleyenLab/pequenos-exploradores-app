@@ -17,6 +17,9 @@ const MENU = [
 export type Ruta = (typeof MENU)[number][0];
 
 export function Marco({ activa, children }: { activa: Ruta; children: ReactNode }) {
+  const enlaces = MENU.map(([href, nombre]) => (
+    <Link key={href} href={href} aria-current={href === activa ? "page" : undefined}>{nombre}</Link>
+  ));
   return (
     <div className="web-publica">
       <a className="skip" href="#contenido">Saltar al contenido</a>
@@ -26,15 +29,16 @@ export function Marco({ activa, children }: { activa: Ruta; children: ReactNode 
           <Link className="brand" href="/">
             <Image src="/img/logo.png" width={651} height={160} sizes="250px" loading="eager" alt="Pequeños Exploradores, inicio" />
           </Link>
-          <nav aria-label="Secciones">
-            {MENU.map(([href, nombre]) => (
-              <Link key={href} href={href} aria-current={href === activa ? "page" : undefined}>{nombre}</Link>
-            ))}
-          </nav>
+          <nav className="menu-ancho" aria-label="Secciones">{enlaces}</nav>
           <div className="top-acciones">
             {/* /inicio manda a la entrada a quien no ha iniciado sesión */}
             <Link className="btn btn-entrar" href="/inicio" prefetch={false}>Entrar</Link>
             <Link className="btn btn-orange btn-inscribir" href="/contacto">Inscríbete</Link>
+            {/* En pantallas angostas las secciones van dentro de este botón; no necesita JavaScript */}
+            <details className="menu-corto">
+              <summary aria-label="Menú de secciones"><span aria-hidden="true" /></summary>
+              <nav aria-label="Secciones">{enlaces}</nav>
+            </details>
           </div>
         </div>
       </header>

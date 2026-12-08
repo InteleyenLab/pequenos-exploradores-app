@@ -11,6 +11,7 @@ import { ExploradorSvg } from "../../componentes/explorador.tsx";
 import { animo, BotonesFinal, Logro, Transicion, type Salto } from "../../componentes/fiesta.tsx";
 import { Expresion, FraccionVertical } from "../../componentes/mate.tsx";
 import { PanelPista, TarjetaCorreccion } from "./escalera.tsx";
+import { volverA } from "../../../lib/grafo.ts";
 
 const ESTACIONES = ["El reto", "Corta", "Junta", "Entiende", "Practica"] as const;
 const FUENTE_JUNTAR = ["a", "a", "a", "c", "c"] as const;
@@ -65,6 +66,7 @@ export function LeccionF4({
   nombreEstudiante,
   estrellasIniciales = 0,
   rachaInicial = 0,
+  meta,
   mayor = false,
   etapa = "primaria",
 }: {
@@ -73,6 +75,7 @@ export function LeccionF4({
   nombreEstudiante: string;
   estrellasIniciales?: number;
   rachaInicial?: number;
+  meta?: string;
   mayor?: boolean;
   etapa?: Etapa;
 }) {
@@ -727,7 +730,7 @@ export function LeccionF4({
           )}
           {/* Las claves evitan que React convierta "Siguiente" en "Revisar" en pleno toque y envíe la respuesta vacía */}
           {!enBienvenida && step === 4 && !correccion && pregunta.terminada ? (
-            <BotonesFinal tareaId={tareaId} />
+            <BotonesFinal tareaId={tareaId} ruta={volverA("F4", pregunta.aciertos, pregunta.total, meta)} />
           ) : !enBienvenida && step === 4 && !correccion && !pregunta.terminada ? (
             <button key="revisar" className="btn naranja juego-cta" type="submit" form="form-f4" disabled={enviando}>
               {enviando ? "Revisando…" : "Revisar"}

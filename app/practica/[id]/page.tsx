@@ -1,13 +1,14 @@
 import { redirect } from "next/navigation";
 import { pool } from "../../../lib/db.ts";
 import { SinPermiso } from "../../../lib/escuela.ts";
+import { PREREQUISITOS } from "../../../lib/grafo.ts";
 import { calentamientoDeTarea, preguntaDeTarea, progresoPropio, type PreguntaTarea } from "../../../lib/practica.ts";
 import { etapaDe } from "../../../lib/reglas.ts";
 import { usuarioActual } from "../../../lib/sesion.ts";
 import { ClientePractica } from "./cliente.tsx";
 import { LeccionF4 } from "./leccion-f4.tsx";
 
-export default async function PaginaPractica({ params }: { params: Promise<{ id: string }> }) {
+export default async function PaginaPractica({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ meta?: string }> }) {
   const u = await usuarioActual();
   if (!u) redirect("/entrar");
   if (u.debeCambiarClave) redirect("/clave");
@@ -26,7 +27,8 @@ export default async function PaginaPractica({ params }: { params: Promise<{ id:
   const etapa = etapaDe(rows[0]?.grado ?? 5);
   const mayor = etapa === "bachillerato" || etapa === "media";
   // La clave hace que al pasar de una práctica a otra se empiece de cero
-  const props = { tareaId: id, inicial, estrellasIniciales: prog.estrellas, rachaInicial: prog.racha };
+  const { meta } = await searchParams;
+  const props = { tareaId: id, inicial, estrellasIniciales: prog.estrellas, rachaInicial: prog.racha, meta: meta && Object.hasOwn(PREREQUISITOS, meta) ? meta : undefined };
   // F4 tiene su propia lección con barras; las demás empiezan con el calentamiento
   if (inicial.skill === "F4") return <LeccionF4 key={id} {...props} mayor={mayor} etapa={etapa} nombreEstudiante={u.name} />;
   const calentamiento = await calentamientoDeTarea(pool, u, id);

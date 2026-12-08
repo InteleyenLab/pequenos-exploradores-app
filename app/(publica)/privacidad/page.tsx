@@ -35,8 +35,8 @@ export default function Privacidad() {
           <li>Del acudiente: nombre, usuario, la autorización que dio y los meses pagados.</li>
           <li>De la conexión: dirección IP y tipo de navegador, para proteger las cuentas.</li>
         </ul>
-        <p>No pedimos documentos de identidad, fotos ni datos de tarjetas. Los pagos se hacen en la página de PayU.</p>
-        <p>El formulario de la página principal abre WhatsApp con tu mensaje; esta página no lo guarda.</p>
+        <p>No pedimos documentos de identidad, fotos ni datos de tarjetas. Los pagos se acuerdan por WhatsApp y no pasan por esta plataforma.</p>
+        <p>El formulario de contacto abre WhatsApp o tu correo con el mensaje; esta página no lo guarda.</p>
 
         <h2>Para qué los usamos</h2>
         <p>Para planear y dar el refuerzo, mostrar el avance a la familia y llevar la cuenta de las clases y mensualidades. No vendemos los datos ni hacemos publicidad con ellos.</p>
@@ -46,6 +46,13 @@ export default function Privacidad() {
 
         <h2>Dónde se guardan</h2>
         <p>En servidores de proveedores de alojamiento; la base de datos está en Estados Unidos. Las claves se guardan cifradas y cada persona ve solo lo que le corresponde.</p>
+
+        <h2>Inteligencia artificial</h2>
+        <p>
+          Si el estudiante toca «Explícamelo de otra forma», enviamos a DeepSeek, un proveedor de China, solo el ejercicio de
+          matemáticas, la respuesta numérica que dio, el grado y nombres de temas. No enviamos su nombre, usuario ni ningún dato
+          que lo identifique. La IA no califica ni decide la ruta de aprendizaje.
+        </p>
 
         <h2>Cookies</h2>
         <p>Usamos únicamente las necesarias para mantener tu sesión abierta. No hay cookies de publicidad ni de medición.</p>

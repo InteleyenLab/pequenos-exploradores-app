@@ -1,7 +1,9 @@
 "use client";
 
 // La parte de juego del inicio del estudiante: nivel, meta del día, mapa de temas y logros.
+import Link from "next/link";
 import { useEffect, useState, type CSSProperties } from "react";
+import { PREREQUISITOS } from "../../lib/grafo.ts";
 import type { Juego, Tema } from "../../lib/practica.ts";
 import type { Etapa } from "../../lib/reglas.ts";
 import { elegirTema } from "../acciones.ts";
@@ -88,6 +90,10 @@ export function Mapa({ temas, etapa }: { temas: Tema[]; etapa: Etapa }) {
                     <span className="nodo-estado">{t === siguiente ? (mayor ? "Sigue este" : "¡Aquí vas!") : CARAS[t.estado].texto}</span>
                   </button>
                 </form>
+                {/* Solo donde ya se ve que cuesta */}
+                {PREREQUISITOS[t.skill].length > 0 && (t.porReforzar || t.estado === "en curso" || t.estado === "practicado") && (
+                  <Link className="no-entiendo" href={`/ruta/${t.skill}`}>¿No lo entiendes?</Link>
+                )}
               </li>
             ))}
           </ol>

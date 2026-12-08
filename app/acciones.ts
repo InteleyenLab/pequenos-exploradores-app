@@ -204,9 +204,19 @@ export async function enviarRespuestaPractica(
   }
 }
 
-export async function elegirTema(skill: string): Promise<void> {
+// meta: el tema al que quiere llegar, para volver a su ruta al terminar. Desde un formulario llega otra cosa y se ignora.
+export async function elegirTema(skill: string, meta?: unknown): Promise<void> {
   const u = await usuarioActual();
   if (!u) redirect("/entrar");
   const id = await practica.practicarTema(pool, u, skill);
-  redirect(`/practica/${id}`);
+  redirect(typeof meta === "string" && meta !== skill ? `/practica/${id}?meta=${encodeURIComponent(meta)}` : `/practica/${id}`);
+}
+
+export async function explicarTema(skill: string): Promise<practica.RespuestaIA> {
+  try {
+    return await practica.explicarConIA(pool, await usuarioActual(), skill);
+  } catch (e) {
+    if (!(e instanceof escuela.SinPermiso)) console.error(e);
+    return { aviso: "No se pudo traer la explicación." };
+  }
 }

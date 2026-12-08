@@ -23,13 +23,29 @@
 .web-publica .link { display: inline-flex; align-items: center; justify-content: center; font: inherit; font-size: .9rem; color: inherit; background: none; border: 0; text-decoration: underline; cursor: pointer; min-height: 44px; }
 
 .web-publica .top { position: sticky; top: 0; z-index: 10; background: #fff; padding: 0; }
-.web-publica .top-in { display: flex; align-items: center; gap: 20px; min-height: 76px; }
-.web-publica .brand img { width: 250px; }
-.web-publica .top nav { display: flex; gap: 28px; margin-left: auto; }
-.web-publica .top nav a { text-decoration: none; font-weight: 600; padding: 10px 0; }
-.web-publica .top nav a:hover { text-decoration: underline; }
-.web-publica .top nav a[aria-current="page"] { text-decoration: underline; text-decoration-color: var(--orange); text-decoration-thickness: 3px; text-underline-offset: 8px; }
-.web-publica .top-acciones { display: flex; align-items: center; gap: 10px; }
+/* Tres columnas: logo, secciones centradas y botones */
+.web-publica .top-in { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 24px; min-height: 76px; padding-block: 10px; }
+.web-publica .brand img { width: 220px; }
+.web-publica .menu-ancho { display: flex; justify-content: center; gap: 28px; }
+.web-publica .menu-ancho a { text-decoration: none; font-weight: 600; white-space: nowrap; padding: 10px 0; }
+.web-publica .menu-ancho a:hover { text-decoration: underline; }
+.web-publica .menu-ancho a[aria-current="page"] { text-decoration: underline; text-decoration-color: var(--orange); text-decoration-thickness: 3px; text-underline-offset: 8px; }
+.web-publica .top-acciones { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
+.web-publica .menu-corto { display: none; }
+.web-publica .menu-corto summary { list-style: none; display: grid; place-items: center; width: 46px; height: 46px; border: 2px solid var(--ink); border-radius: 12px; cursor: pointer; }
+.web-publica .menu-corto summary::-webkit-details-marker { display: none; }
+.web-publica .menu-corto summary span, .web-publica .menu-corto summary span::before, .web-publica .menu-corto summary span::after { content: ""; display: block; width: 20px; height: 3px; border-radius: 2px; background: var(--ink); }
+.web-publica .menu-corto summary span::before { transform: translateY(-6px); }
+.web-publica .menu-corto summary span::after { transform: translateY(3px); }
+.web-publica .menu-corto[open] summary { background: #f1f8f9; }
+.web-publica .menu-corto nav { position: absolute; top: 100%; left: 0; right: 0; display: grid; padding: 4px 20px 16px; background: #fff; box-shadow: 0 16px 24px rgba(12, 34, 55, .18); }
+.web-publica .menu-corto nav a { display: flex; align-items: center; min-height: 50px; padding-inline: 14px; border-radius: 12px; text-decoration: none; font-weight: 700; }
+.web-publica .menu-corto nav a[aria-current="page"] { background: #f1f8f9; box-shadow: inset 4px 0 0 var(--orange); }
+@media (max-width: 1100px) {
+  .web-publica .menu-ancho { display: none; }
+  .web-publica .menu-corto { display: block; }
+  .web-publica .top-in { grid-template-columns: 1fr auto; gap: 12px; min-height: 68px; }
+}
 
 /* Portada */
 .web-publica .hero { position: relative; overflow: hidden; }
@@ -137,9 +153,6 @@
   .web-publica .wa-bar { display: flex; align-items: center; justify-content: center; position: fixed; left: 12px; right: 12px; bottom: 12px; z-index: 15; min-height: 52px; border-radius: 999px; background: var(--blue); color: #fff; border: 2px solid #fff; font-weight: 700; text-decoration: none; box-shadow: 0 8px 24px rgba(12, 34, 55, .3); }
   .web-publica footer { padding-bottom: 100px; }
   .web-publica .btn-inscribir { display: none; }
-  .web-publica .top-in { flex-wrap: wrap; justify-content: space-between; gap: 0 12px; min-height: 64px; }
-  .web-publica .top nav { order: 3; width: 100%; margin: 0; gap: 6px; overflow-x: auto; justify-content: space-between; font-size: .82rem; }
-  .web-publica .top nav a { flex: none; padding: 12px 0 14px; }
   .web-publica .brand img { width: min(175px, 48vw); }
   .web-publica .hero-in, .web-publica .plan-grid, .web-publica .future-in, .web-publica .presentacion, .web-publica .foot-in, .web-publica .metodo, .web-publica .grados { grid-template-columns: 1fr; }
   .web-publica .hero-in { min-height: 0; padding-block: 48px 100px; }
@@ -229,3 +242,4 @@
   .web-publica .compara th:first-child { width: 31%; }
   .web-publica .compara thead th { font-size: .72rem; padding-inline: 2px; }
 }
+.web-publica .entrada-mapa { max-width: 46em; margin: -12px auto 24px; text-align: center; }

@@ -98,12 +98,21 @@ export function Logro({ aciertos, total, racha, mayor, children }: { aciertos: n
 }
 
 // Botones del final: seguir con otra práctica pendiente o volver al inicio
-export function BotonesFinal({ tareaId }: { tareaId: string }) {
+// ruta: cuando conviene volver a la base antes de seguir
+export function BotonesFinal({ tareaId, ruta }: { tareaId: string; ruta?: { href: string; texto: string } }) {
   const [siguiente, setSiguiente] = useState<{ id: string; nombre: string } | null>(null);
   useEffect(() => {
     siguientePractica(tareaId).then(setSiguiente).catch(() => {});
   }, [tareaId]);
 
+  if (ruta) {
+    return (
+      <>
+        <Link className="btn claro" href="/inicio">Inicio</Link>
+        <Link className="btn naranja juego-cta" href={ruta.href}>{ruta.texto}</Link>
+      </>
+    );
+  }
   if (!siguiente) return <Link className="btn naranja juego-cta" href="/inicio">Volver al inicio</Link>;
   return (
     <>

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { PREREQUISITOS, volverA } from "../../../lib/grafo.ts";
 import { instruccionDe, type SkillId } from "../../../lib/motor.ts";
 import type { Calentamiento, PreguntaTarea, ResultadoRespuesta } from "../../../lib/practica.ts";
 import type { Etapa } from "../../../lib/reglas.ts";
@@ -22,6 +23,7 @@ export function ClientePractica({
   etapa = "primaria",
   estrellasIniciales = 0,
   rachaInicial = 0,
+  meta,
 }: {
   tareaId: string;
   inicial: PreguntaTarea;
@@ -29,6 +31,7 @@ export function ClientePractica({
   etapa?: Etapa;
   estrellasIniciales?: number;
   rachaInicial?: number;
+  meta?: string;
 }) {
   const mayor = etapa === "bachillerato" || etapa === "media";
   // Se guarda al entrar: al responder, el servidor deja de enviarlo y no debe cambiar la pantalla
@@ -128,6 +131,10 @@ export function ClientePractica({
     setAviso("");
   }
 
+  // Si ya se equivocó, puede ir a ver qué le falta de la base; la práctica queda guardada
+  const noEntiendo = PREREQUISITOS[pregunta.skill].length > 0 && (
+    <Link className="no-entiendo" href={`/ruta/${pregunta.skill}`}>¿No lo entiendes? Mira por dónde empezar</Link>
+  );
   const instruccion = pregunta.terminada ? null : instruccionDe(pregunta.skill as SkillId, pregunta.texto);
   const clave = estacion !== "retos"
     ? estacion
@@ -168,6 +175,7 @@ export function ClientePractica({
           ) : correccion && !correccion.correcta ? (
             <section className="tarjeta centro">
               <TarjetaCorreccion correccion={correccion} sinBoton />
+              {noEntiendo}
             </section>
           ) : correccion ? (
             <section className="tarjeta centro acertado">
@@ -186,6 +194,7 @@ export function ClientePractica({
               {instruccion && <p className="instruccion">{instruccion}</p>}
               <p className={`ejercicio ${pregunta.texto.length > 18 ? "largo" : ""}`}><Expresion texto={pregunta.texto} /></p>
               <PanelPista pista={pista} />
+              {pista && noEntiendo}
               <form id="form-practica" onSubmit={manejarSubmit}>
                 <Respuesta
                   // Cada intento empieza limpio
@@ -229,7 +238,7 @@ export function ClientePractica({
               {correccion.fase === "solucion" ? "Probar uno parecido sin ayuda" : correccion.siguiente.terminada ? "Ver mi logro" : "Continuar"}
             </button>
           ) : pregunta.terminada ? (
-            <BotonesFinal tareaId={tareaId} />
+            <BotonesFinal tareaId={tareaId} ruta={volverA(pregunta.skill, pregunta.aciertos, pregunta.total, meta)} />
           ) : (
             <button key="revisar" className="btn naranja juego-cta" type="submit" form="form-practica" disabled={enviando || !valor.trim()}>
               {enviando ? "Revisando…" : "Comprobar"}
