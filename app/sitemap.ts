@@ -1,11 +1,20 @@
 import type { MetadataRoute } from "next";
+import { LECCIONES_GRATIS } from "../lib/aprende.ts";
 import { AUTORIZACION } from "../lib/reglas.ts";
 import { direccionBase } from "../lib/sitio.ts";
 
 export const dynamic = "force-dynamic";
 
 // Solo las páginas públicas. Que se indexen o no lo decide cada página (SITIO_URL).
-const publicas = ["/", "/metodologia", "/planes", "/nosotros", "/contacto"];
+const publicas = [
+  "/",
+  "/aprende",
+  ...LECCIONES_GRATIS.map((l) => `/aprende/${l.slug}`),
+  "/metodologia",
+  "/planes",
+  "/nosotros",
+  "/contacto",
+];
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const rutas = AUTORIZACION.version.startsWith("borrador") ? publicas : [...publicas, "/privacidad"];

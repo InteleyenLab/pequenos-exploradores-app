@@ -8,6 +8,7 @@ import "./publica.css";
 
 const MENU = [
   ["/", "Inicio"],
+  ["/aprende", "Aprende gratis"],
   ["/metodologia", "Metodología"],
   ["/planes", "Planes"],
   ["/nosotros", "Nosotros"],
