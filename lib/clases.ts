@@ -29,6 +29,27 @@ export function puedeEntrarAClase(c: Pick<Clase, "estado" | "inicia_en">, ahora 
   return ahora >= inicio - VENTANA_ENTRADA_MIN * 60_000 && ahora < inicio + VENTANA_SALIDA_MS;
 }
 
+// Milisegundos hasta el próximo cambio de visibilidad del botón "Entrar a la clase" (sin filtrar enlaces).
+export function proximoCambioEntradaMs(
+  clases: Pick<Clase, "estado" | "inicia_en" | "tiene_enlace">[],
+  ahora = Date.now(),
+): number | null {
+  let menor: number | null = null;
+  for (const c of clases) {
+    if (c.estado !== "programada") continue;
+    const abre = c.inicia_en.getTime() - VENTANA_ENTRADA_MIN * 60_000;
+    const cierra = c.inicia_en.getTime() + VENTANA_SALIDA_MS;
+    if (ahora >= cierra) continue;
+    const falta = c.tiene_enlace
+      ? Math.max(1000, (ahora < abre ? abre : cierra) - ahora)
+      : ahora >= abre
+        ? 60_000
+        : Math.max(1000, abre - ahora);
+    if (menor === null || falta < menor) menor = falta;
+  }
+  return menor;
+}
+
 const ZONA = "America/Bogota";
 export const fechaLarga = (d: Date): string =>
   new Intl.DateTimeFormat("es-CO", { timeZone: ZONA, weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" }).format(d);
@@ -338,4 +359,53 @@ export async function tablero(db: Db, u: Usuario | null): Promise<FilaTablero[]>
       order by d.name nulls first, e.alias`,
   );
   return rows as FilaTablero[];
+}
+
+const formatoICS = (d: Date) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
+const escaparICS = (s: string) =>
+  s.replace(/\\/g, "\\\\").replace(/\r?\n/g, "\\n").replace(/;/g, "\\;").replace(/,/g, "\\,");
+
+// Evento .ics para agregar a cualquier calendario sin conectar cuentas.
+// Nunca incluye el nombre del menor ni el enlace de Meet (solo la dirección de la plataforma).
+export async function eventoCalendarioDe(
+  db: Db,
+  u: Usuario | null,
+  claseId: string,
+  baseUrl: string,
+  ahora = Date.now(),
+): Promise<string> {
+  if (!u || u.debeCambiarClave || !puede(u.roles, "ver_estudiantes")) throw new SinPermiso();
+  const veTodos = u.roles.includes("direccion") || u.roles.includes("coordinacion");
+  const { rows } = await db.query(
+    `select c.id, c.inicia_en, c.duracion_min, c.tema, c.estado
+       from clase c
+       join estudiante e on e.id = c.estudiante_id
+      where c.id = $1 ${veTodos ? "" : "and (e.docente_id = $2 or e.acudiente_id = $2 or e.cuenta_id = $2)"}`,
+    veTodos ? [claseId] : [claseId, u.id],
+  );
+  const c = rows[0] as { id: string; inicia_en: Date; duracion_min: number; tema: string; estado: string } | undefined;
+  if (!c) throw new SinPermiso();
+  if (c.estado !== "programada") throw new DatoInvalido("Solo se pueden agregar al calendario las clases pendientes.");
+
+  const fin = new Date(c.inicia_en.getTime() + (c.duracion_min || 60) * 60_000);
+  const urlEntrada = `${baseUrl.replace(/\/+$/, "")}/inicio`;
+  return [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//Escuela Pequenos Exploradores//Clases//ES",
+    "CALSCALE:GREGORIAN",
+    "METHOD:PUBLISH",
+    "BEGIN:VEVENT",
+    `UID:clase-${c.id}@exploradores`,
+    `DTSTAMP:${formatoICS(new Date(ahora))}`,
+    `DTSTART:${formatoICS(c.inicia_en)}`,
+    `DTEND:${formatoICS(fin)}`,
+    "SUMMARY:Clase de refuerzo - Escuela Pequeños Exploradores",
+    `DESCRIPTION:${escaparICS(`Tema: ${c.tema}\nEntra desde la plataforma 10 minutos antes: ${urlEntrada}`)}`,
+    `LOCATION:${escaparICS(urlEntrada)}`,
+    `URL:${urlEntrada}`,
+    "END:VEVENT",
+    "END:VCALENDAR",
+    "",
+  ].join("\r\n");
 }

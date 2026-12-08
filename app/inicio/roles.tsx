@@ -1,7 +1,7 @@
 // Las pantallas de los adultos. Cada una abre con lo que hay que hacer ahora.
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { clasesDe, fechaLarga, proximas, puedeEntrarAClase, type Clase } from "../../lib/clases.ts";
+import { clasesDe, fechaLarga, proximas, proximoCambioEntradaMs, puedeEntrarAClase, type Clase } from "../../lib/clases.ts";
 import { pool } from "../../lib/db.ts";
 import { listarCuentas, listarPorRol, type Estudiante, type Usuario } from "../../lib/escuela.ts";
 import { tieneDiagnostico } from "../../lib/motor.ts";
@@ -11,7 +11,7 @@ import { diaEnColombia } from "../../lib/racha.ts";
 import { AUTORIZACION, CLASES_MAX, CLASES_MIN, PASOS, PLANES, PLAN_FAMILIA, incluyeDe, paso, pesos, precioDe, puedeEmpezar, type Paso } from "../../lib/reglas.ts";
 import { urlWhatsApp } from "../../lib/whatsapp.ts";
 import { asignarDocente, autorizar, borrarDatos, cambiarPlan, cambiarClases, marcarPago, permitirIA, retirarAutorizacion } from "../acciones.ts";
-import { FormClase } from "../clases/formularios.tsx";
+import { FormClase, RefrescarAgenda } from "../clases/formularios.tsx";
 import { AvanceFamilia } from "../clases/vistas.tsx";
 import { enlaceWhatsApp } from "../clases/whatsapp.ts";
 import { Buscador } from "../componentes/buscador.tsx";
@@ -217,6 +217,7 @@ export async function Docente({ u, estudiantes }: { u: Usuario; estudiantes: Est
       <Banda titulo={`Hola, ${u.name}`} texto={`${estudiantes.length} ${estudiantes.length === 1 ? "estudiante" : "estudiantes"} a tu cargo`} />
       <section className="tarjeta">
         <h2>Tus próximas clases</h2>
+        <RefrescarAgenda esperaMs={proximoCambioEntradaMs(agenda.map((a) => a.c), ahora)} marca={ahora} />
         {!agenda.length && <p className="nota">No hay clases agendadas.</p>}
         <ul className="pendientes">
           {agenda.map(({ e, c }) => (
@@ -224,6 +225,7 @@ export async function Docente({ u, estudiantes }: { u: Usuario; estudiantes: Est
               <div>
                 <strong><span className="cuando">{cuando(c.inicia_en)}</span> {e.alias} · {e.grado}°</strong>
                 <span className="nota">{fechaLarga(c.inicia_en)} · {c.tema}</span>
+                <a className="enlace-clase" href={`/clases/${c.id}/calendario`} download>Agregar a mi calendario</a>
               </div>
               {c.enlace && puedeEntrarAClase(c, ahora)
                 ? <a className="btn naranja" href={c.enlace} target="_blank" rel="noopener noreferrer">Entrar a la clase</a>

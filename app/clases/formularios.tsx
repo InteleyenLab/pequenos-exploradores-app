@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useState, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
+import { useActionState, useEffect, useState, type ReactNode } from "react";
 import type { Estado } from "./acciones.ts";
 import { enlaceWhatsApp } from "./whatsapp.ts";
 
@@ -58,4 +59,32 @@ export function ResumenParaEnviar({ inicial }: { inicial: string }) {
       </a>
     </div>
   );
+}
+
+// Actualiza la vista del servidor cuando llega la hora de entrar a clase, sin recargar la página ni borrar formularios.
+export function RefrescarAgenda({ esperaMs, marca }: { esperaMs: number | null; marca: number }) {
+  const router = useRouter();
+  useEffect(() => {
+    if (esperaMs === null) return;
+    const objetivo = Date.now() + esperaMs + 500;
+    let reloj: ReturnType<typeof setTimeout> | undefined;
+    let enviado = false;
+    const revisar = () => {
+      if (enviado || document.visibilityState === "hidden") return;
+      const falta = objetivo - Date.now();
+      if (falta <= 0) {
+        enviado = true;
+        router.refresh();
+        return;
+      }
+      reloj = setTimeout(revisar, Math.min(falta, 60_000));
+    };
+    revisar();
+    document.addEventListener("visibilitychange", revisar);
+    return () => {
+      clearTimeout(reloj);
+      document.removeEventListener("visibilitychange", revisar);
+    };
+  }, [esperaMs, marca, router]);
+  return null;
 }

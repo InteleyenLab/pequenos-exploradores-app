@@ -293,3 +293,57 @@ test("V2: el enlace llega a estudiante y acudiente solo desde 10 minutos antes y
   assert.strictEqual((await clases.clasesDe(pool, u.alumno, est, cincoAntes)).find((c) => c.id === claseId)?.enlace, null);
   assert.strictEqual((await clases.clasesDe(pool, u.papa, est, cincoAntes)).find((c) => c.id === claseId)?.enlace, null);
 });
+
+test("V2/V3: cálculo de próximo cambio y evento de calendario sin datos del menor ni Meet, solo con permiso", async () => {
+  const ahora = Date.UTC(2027, 2, 10, 15, 0, 0);
+  assert.strictEqual(
+    clases.proximoCambioEntradaMs([{ estado: "programada", inicia_en: new Date(ahora + 15 * 60_000), tiene_enlace: true }], ahora),
+    5 * 60_000,
+  );
+  assert.strictEqual(
+    clases.proximoCambioEntradaMs([{ estado: "programada", inicia_en: new Date(ahora + 5 * 60_000), tiene_enlace: true }], ahora),
+    125 * 60_000,
+  );
+  assert.strictEqual(
+    clases.proximoCambioEntradaMs([{ estado: "programada", inicia_en: new Date(ahora + 5 * 60_000), tiene_enlace: false }], ahora),
+    60_000,
+  );
+  assert.strictEqual(
+    clases.proximoCambioEntradaMs([
+      { estado: "cancelada", inicia_en: new Date(ahora + 5 * 60_000), tiene_enlace: true },
+      { estado: "dada", inicia_en: new Date(ahora + 5 * 60_000), tiene_enlace: true },
+      { estado: "programada", inicia_en: new Date(ahora - 121 * 60_000), tiene_enlace: true },
+    ], ahora),
+    null,
+  );
+
+  const ins = await pool.query(
+    `insert into clase (estudiante_id, docente_id, inicia_en, tema, enlace, duracion_min)
+     values ($1, $2, now() + interval '2 days', 'Ecuaciones lineales', 'https://meet.google.com/cal-endv-tre', 60)
+     returning id`,
+    [est, u.docA.id],
+  );
+  const claseId = ins.rows[0].id as string;
+
+  for (const quien of [u.alumno, u.papa, u.docA, u.coord, u.dir]) {
+    const ics = await clases.eventoCalendarioDe(pool, quien, claseId, "https://escuela.test", ahora);
+    assert.ok(ics.includes("BEGIN:VCALENDAR"));
+    assert.ok(ics.includes("BEGIN:VEVENT"));
+    assert.ok(ics.includes(`UID:clase-${claseId}@exploradores`));
+    assert.ok(ics.includes("DTSTART:"));
+    assert.ok(ics.includes("DTEND:"));
+    assert.ok(ics.includes("https://escuela.test/inicio"));
+    assert.ok(ics.includes("Ecuaciones lineales"));
+    assert.ok(!ics.includes("ClaseUno"));
+    assert.ok(!ics.includes("meet.google.com"));
+    assert.ok(!ics.includes("cal-endv-tre"));
+  }
+
+  for (const ajeno of [u.otroAlumno, u.otro, u.docB, null, { ...u.alumno, debeCambiarClave: true }]) {
+    await assert.rejects(clases.eventoCalendarioDe(pool, ajeno, claseId, "https://escuela.test", ahora), escuela.SinPermiso);
+  }
+  await assert.rejects(clases.eventoCalendarioDe(pool, u.alumno, "clase-inexistente", "https://escuela.test", ahora), escuela.SinPermiso);
+
+  await clases.cancelarClase(pool, u.docA, { estudianteId: est, claseId, quien: "escuela" });
+  await assert.rejects(clases.eventoCalendarioDe(pool, u.alumno, claseId, "https://escuela.test", ahora), clases.DatoInvalido);
+});

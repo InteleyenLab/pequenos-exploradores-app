@@ -5,6 +5,7 @@ import {
   fechaLarga,
   limiteDeAviso,
   proximas,
+  proximoCambioEntradaMs,
   puedeEntrarAClase,
   reglaPara,
   resumenSemanal,
@@ -20,7 +21,7 @@ import { estrellasDe, tareasDe } from "../../lib/practica.ts";
 import { usoDelMes } from "../../lib/pagos.ts";
 import { PLANES, type Plan } from "../../lib/reglas.ts";
 import { cancelar, guardarEnlace, programar, registrar } from "./acciones.ts";
-import { FormClase, ResumenParaEnviar } from "./formularios.tsx";
+import { FormClase, RefrescarAgenda, ResumenParaEnviar } from "./formularios.tsx";
 import { enlaceWhatsApp } from "./whatsapp.ts";
 import "./clases.css";
 
@@ -28,6 +29,10 @@ const fechaDeReposicion = (inicia: Date) =>
   new Intl.DateTimeFormat("es-CO", { timeZone: "America/Bogota", day: "numeric", month: "long" }).format(
     new Date(inicia.getTime() + DIAS_PARA_REPONER * 86400_000),
   );
+
+const EnlaceCalendario = ({ id }: { id: string }) => (
+  <a className="enlace-clase" href={`/clases/${id}/calendario`} download>Agregar a mi calendario</a>
+);
 
 const Enlace = ({ c, mostrarSinEnlace = true }: { c: Clase; mostrarSinEnlace?: boolean }) =>
   c.enlace && puedeEntrarAClase(c) ? (
@@ -77,11 +82,13 @@ export async function ClasesDeLaFicha({
   const historial = clases.filter((c) => c.estado !== "programada");
   const resumen = puedeEditar ? await resumenSemanal(pool, u, estudianteId) : null;
   const oculto = <input type="hidden" name="estudianteId" value={estudianteId} />;
+  const ahora = Date.now();
 
   return (
     <div className="bloque no-imprimir">
       <section id="agenda" className="tarjeta">
         <h2>Agenda</h2>
+        <RefrescarAgenda esperaMs={proximoCambioEntradaMs(pendientes, ahora)} marca={ahora} />
         <p>Este mes lleva <strong>{usoDelMes(clases, plan, undefined, cupo)}</strong> del plan {plan}.</p>
         {puedeEditar && !puedeAgendar && (
           <p className="nota">Para agendar clases nuevas, falta que Dirección confirme la mensualidad o complete el registro.</p>
@@ -99,6 +106,7 @@ export async function ClasesDeLaFicha({
                   Enlace de Meet: <a href={c.enlace} target="_blank" rel="noopener noreferrer">{c.enlace}</a>
                 </p>
               ) : null}
+              <EnlaceCalendario id={c.id} />
               {puedeEditar && (
                 <>
                   <details>
@@ -241,17 +249,20 @@ export async function ClasesDeLaFicha({
 }
 
 export async function AgendaEstudiante({ u, estudianteId }: { u: Usuario; estudianteId: string }) {
-  const siguientes = proximas(await clasesDe(pool, u, estudianteId)).slice(0, 3);
+  const ahora = Date.now();
+  const siguientes = proximas(await clasesDe(pool, u, estudianteId, ahora), ahora).slice(0, 3);
   if (siguientes.length === 0) return null;
   return (
     <section className="tarjeta destacado">
       <h2>Tu próxima clase</h2>
+      <RefrescarAgenda esperaMs={proximoCambioEntradaMs(siguientes, ahora)} marca={ahora} />
       <ul className="simple">
         {siguientes.map((c, i) => (
           <li key={c.id} className="clase">
             <strong>{fechaLarga(c.inicia_en)}</strong>
             <span>{c.tema}</span>
-            {(i === 0 || (c.enlace && puedeEntrarAClase(c))) && <Enlace c={c} />}
+            {(i === 0 || (c.enlace && puedeEntrarAClase(c, ahora))) && <Enlace c={c} />}
+            <EnlaceCalendario id={c.id} />
           </li>
         ))}
       </ul>
@@ -261,12 +272,13 @@ export async function AgendaEstudiante({ u, estudianteId }: { u: Usuario; estudi
 
 // Lo que ve el acudiente: estrellas, prácticas, temas, agenda y mensajes. Sin errores ni notas internas.
 export async function AvanceFamilia({ u, estudiante }: { u: Usuario; estudiante: Estudiante }) {
-  const lista = await clasesDe(pool, u, estudiante.id);
+  const ahora = Date.now();
+  const lista = await clasesDe(pool, u, estudiante.id, ahora);
   // Aunque venza la mensualidad, la familia sigue viendo lo ya avanzado
   const [estrellas, tareas] = estudiante.autorizado_en
     ? await Promise.all([estrellasDe(pool, u, estudiante.id), tareasDe(pool, u, estudiante.id)])
     : [0, []];
-  const siguientes = proximas(lista).slice(0, 3);
+  const siguientes = proximas(lista, ahora).slice(0, 3);
   const mensajes = lista.filter((c) => c.estado === "dada" && c.mensaje_familia).slice(0, 5);
   const temas = [...new Set(tareas.map((t) => t.nombre))].slice(0, 6);
   const terminadas = tareas.filter((t) => !t.pendiente).length;
@@ -293,6 +305,7 @@ export async function AvanceFamilia({ u, estudiante }: { u: Usuario; estudiante:
       {PLANES[estudiante.plan].conDocente && (
         <div className="tarjeta">
           <h2>Próximas clases</h2>
+          <RefrescarAgenda esperaMs={proximoCambioEntradaMs(siguientes, ahora)} marca={ahora} />
           <p>Este mes: <strong>{usoDelMes(lista, estudiante.plan, undefined, estudiante.clases_mes)}</strong>.</p>
           {siguientes.length === 0 && <p className="nota">Todavía no hay clases agendadas.</p>}
           <ul className="simple">
@@ -301,6 +314,7 @@ export async function AvanceFamilia({ u, estudiante }: { u: Usuario; estudiante:
                 <strong>{fechaLarga(c.inicia_en)}</strong>
                 <span>{c.tema}</span>
                 <Enlace c={c} mostrarSinEnlace={false} />
+                <EnlaceCalendario id={c.id} />
               </li>
             ))}
           </ul>
