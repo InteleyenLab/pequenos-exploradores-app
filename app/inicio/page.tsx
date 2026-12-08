@@ -191,7 +191,7 @@ async function InicioEstudiante({ u, estudiantes }: { u: Usuario; estudiantes: E
                   <p className="nota">{t.resueltos}/{t.total} resueltos · {t.aciertos} correctos</p>
                   <div className="acciones-fila">
                     <Link className="btn naranja" href={`/practica/${t.id}`}>
-                      {t.resueltos > 0 ? "Seguir practicando" : "Practicar"}
+                      {t.resueltos > 0 ? "Seguir practicando" : t.habilidad === "F4" ? "Empezar lección" : "Practicar"}
                     </Link>
                   </div>
                 </article>

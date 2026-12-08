@@ -1,0 +1,565 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import type { PreguntaTarea, ResultadoRespuesta } from "../../../lib/practica.ts";
+import { enviarRespuestaPractica } from "../../acciones.ts";
+import { ApoyoSvg } from "../../componentes/apoyos-svg.tsx";
+import { Expresion, FraccionVertical } from "../../componentes/mate.tsx";
+
+const ESTACIONES = ["El reto", "Corta", "Junta", "Entiende", "Practica"] as const;
+const FUENTE_JUNTAR = ["a", "a", "a", "c", "c"] as const;
+
+function BarraHtml({
+  total,
+  pintadas,
+  cls,
+}: {
+  total: number;
+  pintadas: number;
+  cls: "a" | "c";
+}) {
+  return (
+    <div className="leccion-barra">
+      {Array.from({ length: total }, (_, i) => (
+        <div key={i} className={`leccion-pieza ${i < pintadas ? cls : ""}`} />
+      ))}
+    </div>
+  );
+}
+
+function BarraSinCalce({
+  denominador,
+  cortes,
+  cls,
+}: {
+  denominador: number;
+  cortes: number;
+  cls: "a" | "c";
+}) {
+  return (
+    <div className="leccion-barra">
+      <div className={`leccion-relleno ${cls}`} style={{ width: `${100 / denominador}%` }} />
+      {Array.from({ length: cortes - 1 }, (_, i) => (
+        <div key={i} className="leccion-corte" style={{ left: `${((i + 1) * 100) / cortes}%` }} />
+      ))}
+    </div>
+  );
+}
+
+export function LeccionF4({ tareaId, inicial }: { tareaId: string; inicial: PreguntaTarea }) {
+  const [pregunta, setPregunta] = useState<PreguntaTarea>(inicial);
+  const [correccion, setCorreccion] = useState<ResultadoRespuesta | null>(null);
+  const [step, setStep] = useState<number>(() => (inicial.terminada || inicial.orden > 1 ? 4 : 0));
+  const [cuts, setCuts] = useState(2);
+  const [placed, setPlaced] = useState<number[]>([]);
+  const [part, setPart] = useState(0);
+  const [num, setNum] = useState("");
+  const [den, setDen] = useState("");
+  const [aviso, setAviso] = useState("");
+  const [enviando, setEnviando] = useState(false);
+  const [aciertos, setAciertos] = useState(inicial.terminada ? inicial.aciertos : 0);
+
+  const guideRef = useRef<HTMLParagraphElement>(null);
+  const numRef = useRef<HTMLInputElement>(null);
+  const siguienteRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    return () => {
+      if (typeof window !== "undefined" && "speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+    };
+  }, [step, part, correccion, pregunta]);
+
+  useEffect(() => {
+    if (correccion) {
+      siguienteRef.current?.focus();
+    } else if (step === 4 && !pregunta.terminada) {
+      numRef.current?.focus();
+    }
+  }, [correccion, step, pregunta]);
+
+  function escucharGuia() {
+    if (typeof window === "undefined" || !("speechSynthesis" in window) || !guideRef.current) return;
+    const clon = guideRef.current.cloneNode(true) as HTMLElement;
+    clon.querySelectorAll<HTMLElement>("[data-voz]").forEach((el) => {
+      el.textContent = ` ${el.dataset.voz ?? ""} `;
+    });
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(clon.textContent ?? "");
+    u.lang = "es-CO";
+    u.rate = 0.95;
+    window.speechSynthesis.speak(u);
+  }
+
+  const calzaDos = cuts % 2 === 0;
+  const calzaTres = cuts % 3 === 0;
+  const ambosCalzan = calzaDos && calzaTres;
+  const juntarListo = placed.length === 5;
+  const totalPregunta = pregunta.terminada ? pregunta.total : pregunta.total;
+
+  function renderGuia() {
+    if (pregunta.terminada && !correccion) {
+      return <>¡Terminaste! Ya sabes por qué primero hay que tener pedazos del mismo tamaño.</>;
+    }
+    if (step === 0) {
+      return (
+        <>
+          Sofi se comió <b>la mitad</b> de una barra de chocolate. Tomás se comió <b>un tercio</b> de otra igual.
+          ¿Cuánto chocolate se comieron entre los dos? Todavía no respondas: primero lo vamos a descubrir.
+        </>
+      );
+    }
+    if (step === 1) {
+      if (!ambosCalzan) {
+        return (
+          <>
+            Corta las dos barras en la <b>misma cantidad</b> de pedazos. Prueba con − y + hasta que en las dos lo
+            pintado calce justo.
+          </>
+        );
+      }
+      if (cuts === 6) {
+        return (
+          <>
+            ¡Lo encontraste! Con <b>6 pedazos</b> las dos barras calzan. Ahora todos los pedazos miden lo mismo.
+          </>
+        );
+      }
+      return (
+        <>
+          Con {cuts} también calza. ¿Puedes encontrar un número <b>más pequeño</b> que sirva?
+        </>
+      );
+    }
+    if (step === 2) {
+      return juntarListo ? (
+        <>
+          ¡Eso es! Juntos se comieron <FraccionVertical num={5} den={6} />: cinco pedazos de los seis.
+        </>
+      ) : (
+        <>Toca cada pedazo que se comieron para pasarlo a la barra de abajo. Cuéntalos mientras los pones.</>
+      );
+    }
+    if (step === 3) {
+      if (part === 0) return <>Esto es lo que teníamos: dos pedazos de <b>distinto tamaño</b>.</>;
+      if (part === 1) {
+        return <>Cortamos todo en <b>sextos</b>. Mira: no comieron ni más ni menos, solo son pedazos más pequeños.</>;
+      }
+      return (
+        <>
+          Ahora sí contamos: <b>3 pedazos y 2 pedazos son 5</b>. El número de abajo no se suma, porque solo dice de qué
+          tamaño es cada pedazo.
+        </>
+      );
+    }
+    if (correccion) {
+      return correccion.correcta ? (
+        <>¡Correcto! Vas muy bien.</>
+      ) : (
+        <>Revisa el dibujo y la explicación antes de pasar al siguiente reto.</>
+      );
+    }
+    return (
+      <>
+        Tu turno ({!pregunta.terminada ? `${pregunta.orden} de ${pregunta.total}` : ""}). Escribe cuánto da. Si te
+        equivocas no pasa nada: te muestro en qué fijarte.
+      </>
+    );
+  }
+
+  async function manejarSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (enviando || pregunta.terminada) return;
+    const nTrim = num.trim();
+    const dTrim = den.trim();
+    if (!nTrim || !dTrim) {
+      setAviso("Escribe un número arriba y otro abajo.");
+      if (!nTrim) numRef.current?.focus();
+      return;
+    }
+    const nVal = Number(nTrim);
+    const dVal = Number(dTrim);
+    if (!Number.isInteger(nVal) || !Number.isInteger(dVal) || dVal === 0) {
+      setAviso("Usa números enteros arriba y abajo (el de abajo no puede ser 0).");
+      return;
+    }
+    setEnviando(true);
+    setAviso("");
+    const res = await enviarRespuestaPractica(tareaId, pregunta.orden, `${nVal}/${dVal}`).catch(() => null);
+    setEnviando(false);
+    if (!res) {
+      setAviso("No hay conexión. Intenta de nuevo.");
+      return;
+    }
+    if (res.error) {
+      setAviso(res.error);
+      numRef.current?.focus();
+      return;
+    }
+    if (res.resultado) {
+      setAciertos(res.resultado.aciertos);
+      setCorreccion(res.resultado);
+    }
+  }
+
+  const nextDisabled =
+    (step === 1 && cuts !== 6) ||
+    (step === 2 && !juntarListo) ||
+    (step === 4 && !pregunta.terminada && !correccion);
+
+  const nextLabel =
+    step === 0
+      ? "¡A descubrirlo!"
+      : step === 3
+        ? part < 2
+          ? "Siguiente paso"
+          : "Ahora yo solo"
+        : step === 4 && correccion
+          ? pregunta.terminada || correccion.terminada
+            ? "Ver mi logro"
+            : "Otro reto"
+          : "Siguiente";
+
+  function avanzar() {
+    if (step === 3 && part < 2) {
+      setPart((p) => p + 1);
+      return;
+    }
+    if (step === 4 && correccion) {
+      setPregunta(correccion.siguiente);
+      setCorreccion(null);
+      setNum("");
+      setDen("");
+      setAviso("");
+      return;
+    }
+    if (step < 4) setStep((s) => s + 1);
+  }
+
+  function retroceder() {
+    if (step === 3 && part > 0) {
+      setPart((p) => p - 1);
+      return;
+    }
+    if (step === 4) {
+      setCorreccion(null);
+      setStep(3);
+      setPart(2);
+      return;
+    }
+    if (step > 0) setStep((s) => s - 1);
+  }
+
+  return (
+    <div className="leccion">
+      <div className="leccion-top">
+        <b>Sumar fracciones con distinto denominador</b>
+        <span className="estrellas" aria-label={`Aciertos en esta práctica: ${aciertos} de ${totalPregunta}`}>
+          {"★".repeat(Math.min(aciertos, totalPregunta))}
+          {"☆".repeat(Math.max(0, totalPregunta - aciertos))}
+        </span>
+      </div>
+
+      <nav className="leccion-pasos" aria-label="Estaciones de la lección">
+        {ESTACIONES.map((nombre, i) => {
+          const estado =
+            pregunta.terminada && !correccion
+              ? "hecho"
+              : i < step
+                ? "hecho"
+                : i === step
+                  ? "ahora"
+                  : "";
+          return (
+            <div key={nombre} className={`leccion-paso ${estado}`}>
+              {nombre}
+            </div>
+          );
+        })}
+      </nav>
+
+      <div className="leccion-guia">
+        <div className="leccion-cara" aria-hidden="true">🧭</div>
+        <p ref={guideRef} aria-live="polite">
+          {renderGuia()}
+        </p>
+        <button
+          type="button"
+          className="leccion-voz"
+          onClick={escucharGuia}
+          title="Escuchar la explicación"
+          aria-label="Escuchar la explicación"
+        >
+          🔊
+        </button>
+      </div>
+
+      <section className="tarjeta leccion-escenario">
+        {step === 0 && (
+          <>
+            <div className="leccion-fila">
+              <div className="leccion-etiqueta"><span>Sofi</span><FraccionVertical num={1} den={2} /></div>
+              <BarraHtml total={2} pintadas={1} cls="a" />
+            </div>
+            <div className="leccion-fila">
+              <div className="leccion-etiqueta"><span>Tomás</span><FraccionVertical num={1} den={3} /></div>
+              <BarraHtml total={3} pintadas={1} cls="c" />
+            </div>
+            <p className="leccion-centro">
+              Los pedazos <b>no son del mismo tamaño</b>. Por eso no se pueden contar juntos… todavía.
+            </p>
+          </>
+        )}
+
+        {step === 1 && (
+          <>
+            <div className="leccion-fila">
+              <div className="leccion-etiqueta">
+                <span>Sofi <FraccionVertical num={1} den={2} /></span>
+                <span className={calzaDos ? "leccion-ok" : "leccion-no"}>
+                  {calzaDos ? (
+                    <>✓ calza justo: <FraccionVertical num={cuts / 2} den={cuts} /></>
+                  ) : (
+                    "✗ un pedazo queda partido"
+                  )}
+                </span>
+              </div>
+              {calzaDos ? (
+                <BarraHtml total={cuts} pintadas={cuts / 2} cls="a" />
+              ) : (
+                <BarraSinCalce denominador={2} cortes={cuts} cls="a" />
+              )}
+            </div>
+
+            <div className="leccion-fila">
+              <div className="leccion-etiqueta">
+                <span>Tomás <FraccionVertical num={1} den={3} /></span>
+                <span className={calzaTres ? "leccion-ok" : "leccion-no"}>
+                  {calzaTres ? (
+                    <>✓ calza justo: <FraccionVertical num={cuts / 3} den={cuts} /></>
+                  ) : (
+                    "✗ un pedazo queda partido"
+                  )}
+                </span>
+              </div>
+              {calzaTres ? (
+                <BarraHtml total={cuts} pintadas={cuts / 3} cls="c" />
+              ) : (
+                <BarraSinCalce denominador={3} cortes={cuts} cls="c" />
+              )}
+            </div>
+
+            <div className="acciones">
+              <button
+                type="button"
+                className="btn claro"
+                aria-label="Menos pedazos"
+                disabled={cuts <= 2}
+                onClick={() => setCuts((c) => Math.max(2, c - 1))}
+              >
+                −
+              </button>
+              <span className="leccion-cuenta">{cuts}</span>
+              <button
+                type="button"
+                className="btn claro"
+                aria-label="Más pedazos"
+                disabled={cuts >= 12}
+                onClick={() => setCuts((c) => Math.min(12, c + 1))}
+              >
+                +
+              </button>
+            </div>
+            <p className="leccion-centro nota">pedazos en cada barra</p>
+          </>
+        )}
+
+        {step === 2 && (
+          <>
+            <div className="leccion-bandeja">
+              {FUENTE_JUNTAR.map((cls, i) =>
+                placed.includes(i) ? null : (
+                  <button
+                    key={i}
+                    type="button"
+                    className={`leccion-ficha ${cls}`}
+                    aria-label={`Pasar un sexto (${placed.length + 1} de 5)`}
+                    onClick={() => setPlaced((p) => [...p, i])}
+                  >
+                    1/6
+                  </button>
+                ),
+              )}
+            </div>
+            <div className="leccion-fila">
+              <div className="leccion-etiqueta">
+                <span>Entre los dos</span>
+                <FraccionVertical num={placed.length} den={6} />
+              </div>
+              <div className="leccion-barra">
+                {Array.from({ length: 6 }, (_, i) => (
+                  <div
+                    key={i}
+                    className={`leccion-pieza ${i < placed.length ? FUENTE_JUNTAR[placed[i]] : ""}`}
+                  />
+                ))}
+              </div>
+            </div>
+            {placed.length > 0 && !juntarListo && (
+              <div className="acciones">
+                <button type="button" className="enlace" onClick={() => setPlaced([])}>
+                  Empezar esta estación de nuevo
+                </button>
+              </div>
+            )}
+          </>
+        )}
+
+        {step === 3 && (
+          <>
+            {part === 0 && (
+              <>
+                <div className="leccion-fila">
+                  <div className="leccion-etiqueta"><span>Sofi</span><FraccionVertical num={1} den={2} /></div>
+                  <BarraHtml total={2} pintadas={1} cls="a" />
+                </div>
+                <div className="leccion-fila">
+                  <div className="leccion-etiqueta"><span>Tomás</span><FraccionVertical num={1} den={3} /></div>
+                  <BarraHtml total={3} pintadas={1} cls="c" />
+                </div>
+                <p className="ejercicio leccion-centro">
+                  <Expresion texto="1/2 + 1/3" />
+                </p>
+              </>
+            )}
+            {part === 1 && (
+              <>
+                <div className="leccion-fila">
+                  <div className="leccion-etiqueta">
+                    <span>Sofi</span>
+                    <span><FraccionVertical num={1} den={2} /> = <FraccionVertical num={3} den={6} /></span>
+                  </div>
+                  <BarraHtml total={6} pintadas={3} cls="a" />
+                </div>
+                <div className="leccion-fila">
+                  <div className="leccion-etiqueta">
+                    <span>Tomás</span>
+                    <span><FraccionVertical num={1} den={3} /> = <FraccionVertical num={2} den={6} /></span>
+                  </div>
+                  <BarraHtml total={6} pintadas={2} cls="c" />
+                </div>
+                <p className="ejercicio leccion-centro">
+                  <Expresion texto="3/6 + 2/6" />
+                </p>
+              </>
+            )}
+            {part === 2 && (
+              <>
+                <div className="leccion-fila">
+                  <div className="leccion-etiqueta"><span>Entre los dos</span><FraccionVertical num={5} den={6} /></div>
+                  <div className="leccion-barra">
+                    {(["a", "a", "a", "c", "c", ""] as const).map((cls, i) => (
+                      <div key={i} className={`leccion-pieza ${cls}`} />
+                    ))}
+                  </div>
+                </div>
+                <p className="ejercicio leccion-centro">
+                  <Expresion texto="3/6 + 2/6 = 5/6" />
+                </p>
+              </>
+            )}
+            <p className="leccion-centro nota">Paso {part + 1} de 3</p>
+          </>
+        )}
+
+        {step === 4 && correccion && (
+          <div className={`leccion-feedback ${correccion.correcta ? "acierto" : "fallo"}`}>
+            <h1>{correccion.correcta ? "¡Muy bien! ★" : "Casi. Miremos"}</h1>
+            <p className="ejercicio"><Expresion texto={correccion.texto} /></p>
+            {!correccion.correcta && (
+              <>
+                <p>
+                  Respondiste <Expresion texto={correccion.dada} />. La respuesta es{" "}
+                  <Expresion texto={correccion.esperada} />.
+                </p>
+                {correccion.causa && <p>Puede que haya pasado esto: {correccion.causa.toLowerCase()}.</p>}
+                <ApoyoSvg apoyo={correccion.apoyo} />
+                <p className="nota">{correccion.explicacion}</p>
+              </>
+            )}
+            <div className="acciones">
+              <button ref={siguienteRef} type="button" className="btn naranja" onClick={avanzar}>
+                {nextLabel}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {step === 4 && !correccion && pregunta.terminada && (
+          <div className="centro">
+            <h1>¡Práctica terminada!</h1>
+            <p className="estrellas">★ {pregunta.aciertos} de {pregunta.total}</p>
+            <p>
+              <b>¿Para qué te sirve?</b>
+              <br />
+              Para repartir una pizza, medir ingredientes de una receta o sumar tiempos: media hora más un cuarto de
+              hora son tres cuartos de hora.
+            </p>
+            <Link className="btn naranja" href="/inicio">Volver al inicio</Link>
+          </div>
+        )}
+
+        {step === 4 && !correccion && !pregunta.terminada && (
+          <div className="centro">
+            <p className="nota">{pregunta.nombre} · {pregunta.orden} de {pregunta.total}</p>
+            <form onSubmit={manejarSubmit}>
+              <div className="leccion-respuesta">
+                <span className="ejercicio"><Expresion texto={`${pregunta.texto} =`} /></span>
+                <div className="leccion-caja">
+                  <input
+                    ref={numRef}
+                    inputMode="numeric"
+                    aria-label="Número de arriba"
+                    value={num}
+                    onChange={(e) => setNum(e.target.value)}
+                    disabled={enviando}
+                  />
+                  <hr />
+                  <input
+                    inputMode="numeric"
+                    aria-label="Número de abajo"
+                    value={den}
+                    onChange={(e) => setDen(e.target.value)}
+                    disabled={enviando}
+                  />
+                </div>
+                <button className="btn naranja" type="submit" disabled={enviando}>
+                  {enviando ? "Revisando…" : "Revisar"}
+                </button>
+              </div>
+              <p className="aviso" role="alert">{aviso}</p>
+            </form>
+            <Link className="enlace" href="/inicio">Volver al inicio</Link>
+          </div>
+        )}
+      </section>
+
+      {!(step === 4 && pregunta.terminada && !correccion) && (
+        <div className="acciones">
+          {step > 0 && !correccion && (
+            <button type="button" className="btn claro" onClick={retroceder}>
+              Atrás
+            </button>
+          )}
+          {step < 4 && (
+            <button type="button" className="btn naranja" disabled={nextDisabled} onClick={avanzar}>
+              {nextLabel}
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

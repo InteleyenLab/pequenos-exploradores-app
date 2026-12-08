@@ -6,6 +6,7 @@ import { ROLES } from "../../../lib/reglas.ts";
 import { usuarioActual } from "../../../lib/sesion.ts";
 import { Salir } from "../../inicio/formularios.tsx";
 import { ClientePractica } from "./cliente.tsx";
+import { LeccionF4 } from "./leccion-f4.tsx";
 
 export default async function PaginaPractica({ params }: { params: Promise<{ id: string }> }) {
   const u = await usuarioActual();
@@ -31,7 +32,11 @@ export default async function PaginaPractica({ params }: { params: Promise<{ id:
         </div>
       </header>
       <main className="contenido">
-        <ClientePractica tareaId={id} inicial={inicial} />
+        {inicial.skill === "F4" ? (
+          <LeccionF4 tareaId={id} inicial={inicial} />
+        ) : (
+          <ClientePractica tareaId={id} inicial={inicial} />
+        )}
       </main>
     </>
   );
