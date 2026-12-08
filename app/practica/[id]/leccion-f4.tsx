@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { partirExpresion } from "../../../lib/mate.ts";
 import type { PreguntaTarea, ResultadoRespuesta } from "../../../lib/practica.ts";
 import { enviarRespuestaPractica } from "../../acciones.ts";
+import { ExploradorSvg } from "../../componentes/explorador.tsx";
 import { Expresion, FraccionVertical } from "../../componentes/mate.tsx";
 import { PanelPista, TarjetaCorreccion } from "./escalera.tsx";
 
@@ -48,7 +49,17 @@ function BarraSinCalce({
   );
 }
 
-export function LeccionF4({ tareaId, inicial }: { tareaId: string; inicial: PreguntaTarea }) {
+export function LeccionF4({
+  tareaId,
+  inicial,
+  nombreEstudiante,
+}: {
+  tareaId: string;
+  inicial: PreguntaTarea;
+  nombreEstudiante: string;
+}) {
+  const [enBienvenida, setEnBienvenida] = useState(!inicial.terminada && inicial.orden === 1);
+  const [frasesVisibles, setFrasesVisibles] = useState(1);
   const [pregunta, setPregunta] = useState<PreguntaTarea>(inicial);
   const [pista, setPista] = useState<ResultadoRespuesta | null>(null);
   const [correccion, setCorreccion] = useState<ResultadoRespuesta | null>(null);
@@ -66,21 +77,50 @@ export function LeccionF4({ tareaId, inicial }: { tareaId: string; inicial: Preg
   const numRef = useRef<HTMLInputElement>(null);
   const siguienteRef = useRef<HTMLButtonElement>(null);
 
+  const frasesBienvenida = [
+    `¡Hola, ${nombreEstudiante}! ¡Qué bueno verte!`,
+    "Hoy vamos a aprender a sumar fracciones con pedazos de distinto tamaño.",
+    "Primero lo descubrimos jugando con barras, y luego practicas a tu ritmo.",
+  ];
+
+  useEffect(() => {
+    if (!enBienvenida) return;
+    if (typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setFrasesVisibles(frasesBienvenida.length);
+      return;
+    }
+    const t1 = setTimeout(() => setFrasesVisibles(2), 450);
+    const t2 = setTimeout(() => setFrasesVisibles(3), 950);
+    return () => {
+      clearTimeout(t1);
+      clearTimeout(t2);
+    };
+  }, [enBienvenida, frasesBienvenida.length]);
+
   useEffect(() => {
     return () => {
       if (typeof window !== "undefined" && "speechSynthesis" in window) {
         window.speechSynthesis.cancel();
       }
     };
-  }, [step, part, correccion, pregunta]);
+  }, [enBienvenida, step, part, correccion, pregunta]);
+
+  function escucharTexto(textoPlano: string) {
+    if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(textoPlano);
+    u.lang = "es-CO";
+    u.rate = 0.95;
+    window.speechSynthesis.speak(u);
+  }
 
   useEffect(() => {
     if (correccion) {
       siguienteRef.current?.focus();
-    } else if (step === 4 && !pregunta.terminada) {
+    } else if (!enBienvenida && step === 4 && !pregunta.terminada) {
       numRef.current?.focus();
     }
-  }, [correccion, step, pregunta, pista]);
+  }, [enBienvenida, correccion, step, pregunta, pista]);
 
   function escucharGuia() {
     if (typeof window === "undefined" || !("speechSynthesis" in window) || !guideRef.current) return;
@@ -268,6 +308,40 @@ export function LeccionF4({ tareaId, inicial }: { tareaId: string; inicial: Preg
       return;
     }
     if (step > 0) setStep((s) => s - 1);
+  }
+
+  if (enBienvenida) {
+    return (
+      <section className="tarjeta centro bienvenida">
+        <ExploradorSvg expresion="saludo" />
+        <div className="bienvenida-frases" aria-live="polite">
+          {frasesBienvenida.slice(0, frasesVisibles).map((f, i) => (
+            <p key={i} className={i === 0 ? "bienvenida-saludo frase-entra" : "frase-entra"}>
+              {f}
+            </p>
+          ))}
+        </div>
+        <div className="acciones">
+          <button
+            type="button"
+            className="leccion-voz"
+            onClick={() => escucharTexto(frasesBienvenida.join(" "))}
+            title="Escuchar bienvenida"
+            aria-label="Escuchar bienvenida"
+          >
+            🔊
+          </button>
+          <button
+            type="button"
+            className="btn naranja"
+            onClick={() => setEnBienvenida(false)}
+          >
+            Empezar
+          </button>
+        </div>
+        <Link className="enlace" href="/inicio">Volver al inicio</Link>
+      </section>
+    );
   }
 
   return (

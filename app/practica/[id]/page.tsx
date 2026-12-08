@@ -33,7 +33,7 @@ export default async function PaginaPractica({ params }: { params: Promise<{ id:
       </header>
       <main className="contenido">
         {inicial.skill === "F4" ? (
-          <LeccionF4 tareaId={id} inicial={inicial} />
+          <LeccionF4 tareaId={id} inicial={inicial} nombreEstudiante={u.name} />
         ) : (
           <ClientePractica tareaId={id} inicial={inicial} />
         )}

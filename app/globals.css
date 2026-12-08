@@ -107,6 +107,12 @@ th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid #e3ecef;
 .leccion-feedback { border-radius: 16px; padding: 16px; display: grid; gap: 10px; justify-items: center; text-align: center; background: #fff; }
 .pista { width: 100%; background: #fff6d6; border-left: 6px solid var(--orange); border-radius: 14px; padding: 14px; display: grid; gap: 8px; text-align: center; }
 .pasos { width: 100%; text-align: left; display: grid; gap: 6px; padding-left: 20px; }
+.bienvenida { display: grid; gap: 16px; justify-items: center; padding: 28px 20px; }
+.explorador-svg { display: block; margin-inline: auto; height: auto; }
+.bienvenida-frases { display: grid; gap: 10px; max-width: 34ch; }
+.bienvenida-saludo { font-size: clamp(1.35rem, 4vw, 1.75rem); font-weight: 800; color: var(--blue); }
+.frase-entra { animation: fraseEntra .35s ease both; }
+@keyframes fraseEntra { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 .leccion-respuesta { display: flex; gap: 14px; align-items: center; justify-content: center; flex-wrap: wrap; }
 .leccion-caja { display: flex; flex-direction: column; gap: 6px; width: 92px; }
 .leccion-caja input { text-align: center; font-size: 1.5rem; }
@@ -144,7 +150,7 @@ th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid #e3ecef;
   .leccion-paso { font-size: .72rem; }
   .leccion-barra { height: 50px; }
 }
-@media (prefers-reduced-motion: reduce) { .btn, .leccion-pieza { transition: none; } .btn:hover { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .btn, .leccion-pieza, .frase-entra { transition: none; animation: none; } .btn:hover { transform: none; } }
 @media print {
   body { background: #fff; font-size: 11pt; }
   .top, .no-imprimir { display: none !important; }
