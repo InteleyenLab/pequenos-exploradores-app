@@ -8,7 +8,7 @@ import "./publica.css";
 
 const title = "Pequeños Exploradores | Clases virtuales de refuerzo en primaria y secundaria";
 const description =
-  "Clases virtuales individuales de matemáticas, lengua y biología para primaria y secundaria. Desde Medellín, Colombia.";
+  "Clases virtuales individuales de matemáticas, lengua y biología para primaria y secundaria. Hecho en Colombia para colombianos.";
 
 export const metadata = {
   title,
@@ -49,11 +49,14 @@ export default async function PaginaPublica() {
         <section className="hero grad">
           <svg className="doodles" viewBox="0 0 1200 600" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
             <g fill="none" stroke="#fff" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" opacity={0.75}>
+              <g className="anim-cohete">
               <g transform="translate(70 70) rotate(-25)">
                 <path d="M0 22C20 0 60-4 92 10c8 6 8 18 0 24C60 48 20 44 0 22Z" />
                 <circle cx={62} cy={22} r={9} />
                 <path d="M14 8-6-4l6 26-6 26 20-12M-14 14h-22M-14 30h-34" />
               </g>
+              </g>
+              <g className="anim-planeta">
               <g transform="translate(1030 110)">
                 <circle r={52} />
                 <circle cx={-18} cy={-16} r={11} />
@@ -61,11 +64,13 @@ export default async function PaginaPublica() {
                 <circle cx={-14} cy={26} r={7} />
                 <circle cx={22} cy={-26} r={6} />
               </g>
-              <path id="estrella" d="m560 70 8 18 20 2-15 13 5 20-18-11-18 11 5-20-15-13 20-2Z" />
-              <use href="#estrella" transform="translate(180 130) scale(.7)" />
-              <use href="#estrella" transform="translate(-240 230) scale(.6)" />
-              <use href="#estrella" transform="translate(700 330) scale(.65)" />
-              <use href="#estrella" transform="translate(-420 300) scale(.8)" />
+              </g>
+              <path id="estrella" className="anim-estrella" d="m560 70 8 18 20 2-15 13 5 20-18-11-18 11 5-20-15-13 20-2Z" />
+              {["translate(180 130) scale(.7)", "translate(-240 230) scale(.6)", "translate(700 330) scale(.65)", "translate(-420 300) scale(.8)"].map((donde, i) => (
+                <g key={donde} transform={donde}>
+                  <path className="anim-estrella" style={{ animationDelay: `${(i + 1) * 0.55}s` }} d="m560 70 8 18 20 2-15 13 5 20-18-11-18 11 5-20-15-13 20-2Z" />
+                </g>
+              ))}
               <circle cx={470} cy={470} r={8} />
               <circle cx={870} cy={60} r={6} />
               <circle cx={130} cy={420} r={5} />
@@ -86,11 +91,15 @@ export default async function PaginaPublica() {
                 <a className="btn btn-white" href="#planes">Ver planes</a>
               </p>
             </div>
-            <Image className="hero-art" src="/img/explorador.png" width={720} height={820} sizes="360px" loading="eager" alt="" />
+            <div className="hero-art">
+              <Image src="/img/explorador.png" width={720} height={820} sizes="360px" loading="eager" alt="" />
+            </div>
           </div>
 
           <svg className="clouds" viewBox="0 0 1200 160" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-            <g fill="#fff">
+            <g fill="#fff" className="anim-nubes">
+              <circle cx={-60} cy={165} r={80} />
+              <circle cx={1285} cy={165} r={80} />
               <circle cx={40} cy={170} r={80} />
               <circle cx={150} cy={150} r={60} />
               <circle cx={250} cy={180} r={70} />
@@ -102,7 +111,7 @@ export default async function PaginaPublica() {
               <circle cx={940} cy={175} r={60} />
               <circle cx={1060} cy={155} r={75} />
               <circle cx={1180} cy={170} r={80} />
-              <rect y={145} width={1200} height={20} />
+              <rect x={-100} y={145} width={1400} height={20} />
             </g>
           </svg>
         </section>
@@ -217,23 +226,49 @@ export default async function PaginaPublica() {
       </main>
 
       <footer className="grad">
-        <div className="wrap foot-in">
+        <div className="wrap">
           <blockquote>
             “En el libro de la vida, cada niño es una página en blanco esperando ser escrita con historias de grandeza.”
           </blockquote>
-          <p>
-            Hecho con <span aria-label="amor">❤️</span> desde Colombia.
-            <br />
-            Medellín, Colombia.
-            <br />
-            <a href="https://wa.me/573007856514">+57 300 785 6514</a>
-          </p>
-          <p>
-            <a href="mailto:info.pexploradores@gmail.com">
-              <strong>info.pexploradores@gmail.com</strong>
-            </a>
-            <br />
-            <Link href="/privacidad">Política de privacidad</Link>
+
+          <div className="foot-in">
+            <div>
+              <h3>Escuela Pequeños Exploradores</h3>
+              <p>Clases virtuales de refuerzo, uno a uno, para primaria y bachillerato.</p>
+              <p>Cada estudiante practica a su ritmo en la plataforma y su docente le acompaña.</p>
+            </div>
+            <nav aria-label="Qué enseñamos">
+              <h3>Qué enseñamos</h3>
+              <ul>
+                <li>Matemáticas</li>
+                <li>Lengua</li>
+                <li>Biología</li>
+                <li>Primaria y bachillerato</li>
+              </ul>
+            </nav>
+            <nav aria-label="Planes y accesos">
+              <h3>Planes al mes</h3>
+              <ul>
+                <li><a href="#planes">Inicial · $149.000</a></li>
+                <li><a href="#planes">Intermedio · $199.000</a></li>
+                <li><a href="#planes">Avanzado · $399.000</a></li>
+                <li><Link href={hrefEntrar}>Entrar a la plataforma</Link></li>
+              </ul>
+            </nav>
+            <div>
+              <h3>Hablemos</h3>
+              <ul>
+                <li><a href="https://wa.me/573007856514">WhatsApp +57 300 785 6514</a></li>
+                <li><a href="mailto:info.pexploradores@gmail.com">info.pexploradores@gmail.com</a></li>
+                <li><a href="#escribir">Escríbenos tu pregunta</a></li>
+                <li><Link href="/privacidad">Política de privacidad</Link></li>
+              </ul>
+            </div>
+          </div>
+
+          <p className="foot-firma">
+            <span>Hecho con <span role="img" aria-label="amor">❤️</span> en Colombia para colombianos.</span>
+            <span>© {new Date().getFullYear()} Pequeños Exploradores</span>
           </p>
         </div>
       </footer>

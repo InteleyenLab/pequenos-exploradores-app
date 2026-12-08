@@ -2,9 +2,8 @@ import { redirect } from "next/navigation";
 import { pool } from "../../../lib/db.ts";
 import { SinPermiso } from "../../../lib/escuela.ts";
 import { preguntaDeTarea, progresoPropio, type PreguntaTarea } from "../../../lib/practica.ts";
-import { ROLES } from "../../../lib/reglas.ts";
+import { esBachillerato } from "../../../lib/reglas.ts";
 import { usuarioActual } from "../../../lib/sesion.ts";
-import { Salir } from "../../inicio/formularios.tsx";
 import { ClientePractica } from "./cliente.tsx";
 import { LeccionF4 } from "./leccion-f4.tsx";
 
@@ -22,31 +21,10 @@ export default async function PaginaPractica({ params }: { params: Promise<{ id:
     throw e;
   }
 
-  if (inicial.skill === "F4") {
-    const prog = await progresoPropio(pool, u);
-    return (
-      <LeccionF4
-        tareaId={id}
-        inicial={inicial}
-        nombreEstudiante={u.name}
-        estrellasIniciales={prog.estrellas}
-        rachaInicial={prog.racha}
-      />
-    );
-  }
-
-  return (
-    <>
-      <header className="top">
-        <img src="/img/logo.png" width={651} height={160} alt="Escuela Pequeños Exploradores" />
-        <div className="quien">
-          <span>{ROLES[u.rol] === u.name ? u.name : `${ROLES[u.rol]}: ${u.name}`}</span>
-          <Salir />
-        </div>
-      </header>
-      <main className="contenido">
-        <ClientePractica tareaId={id} inicial={inicial} />
-      </main>
-    </>
-  );
+  const prog = await progresoPropio(pool, u);
+  const { rows } = await pool.query(`select grado from estudiante where cuenta_id = $1`, [u.id]);
+  const mayor = !!rows[0] && esBachillerato(rows[0].grado);
+  // La clave hace que al pasar de una práctica a otra se empiece de cero
+  const props = { tareaId: id, inicial, estrellasIniciales: prog.estrellas, rachaInicial: prog.racha, mayor };
+  return inicial.skill === "F4" ? <LeccionF4 key={id} {...props} nombreEstudiante={u.name} /> : <ClientePractica key={id} {...props} />;
 }

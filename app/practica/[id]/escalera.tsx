@@ -4,6 +4,7 @@ import type { RefObject } from "react";
 import type { ResultadoRespuesta } from "../../../lib/practica.ts";
 import { ApoyoSvg } from "../../componentes/apoyos-svg.tsx";
 import { ExploradorSvg } from "../../componentes/explorador.tsx";
+import { Confeti } from "../../componentes/fiesta.tsx";
 import { Expresion } from "../../componentes/mate.tsx";
 
 export function PanelPista({ pista }: { pista: ResultadoRespuesta | null }) {
@@ -50,9 +51,12 @@ export function TarjetaCorreccion({
   return (
     <div className={`leccion-feedback ${correccion.correcta ? "acierto" : "fallo"}`}>
       {celebrar && correccion.correcta && (
-        <div className="celebracion">
-          <ExploradorSvg expresion="feliz" tamano={96} />
-        </div>
+        <>
+          <Confeti />
+          <div className="celebracion">
+            <ExploradorSvg expresion="feliz" tamano={96} />
+          </div>
+        </>
       )}
       <h1>{titulo}</h1>
       <p className="ejercicio"><Expresion texto={correccion.texto} /></p>

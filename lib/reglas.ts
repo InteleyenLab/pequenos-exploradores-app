@@ -62,3 +62,6 @@ export const AUTORIZACION = {
 // Vale solo la autorización dada con el texto vigente; si cambia la versión se vuelve a pedir.
 export const sqlAutorizado = (p = "") =>
   `case when ${p}autorizacion_version = '${AUTORIZACION.version}' then ${p}autorizado_en end as autorizado_en`;
+
+// En Colombia el bachillerato va de 6° a 11°. Cambia el tono y el aspecto, no las reglas.
+export const esBachillerato = (grado: number) => grado >= 6;

@@ -167,6 +167,16 @@ export async function quitarPractica(f: FormData) {
   revalidatePath(`/practica/${tareaId}`);
 }
 
+// Otra práctica pendiente del mismo estudiante, para seguir sin volver al inicio
+export async function siguientePractica(tareaId: string): Promise<{ id: string; nombre: string } | null> {
+  const u = await usuarioActual();
+  if (!u) return null;
+  const { rows } = await pool.query(`select id from estudiante where cuenta_id = $1`, [u.id]);
+  if (!rows[0]) return null;
+  const otra = (await practica.tareasDe(pool, u, rows[0].id)).find((t) => t.pendiente && t.id !== tareaId);
+  return otra ? { id: otra.id, nombre: otra.nombre } : null;
+}
+
 export type ResultadoPractica = { resultado?: practica.ResultadoRespuesta; error?: string };
 
 export async function enviarRespuestaPractica(

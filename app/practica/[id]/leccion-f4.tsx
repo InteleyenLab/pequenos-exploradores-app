@@ -5,12 +5,21 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { partirExpresion } from "../../../lib/mate.ts";
 import type { PreguntaTarea, ResultadoRespuesta } from "../../../lib/practica.ts";
 import { enviarRespuestaPractica } from "../../acciones.ts";
+import { BotonSonido, despertarSonido, sonar } from "../../componentes/sonidos.tsx";
 import { ExploradorSvg } from "../../componentes/explorador.tsx";
+import { animo, BotonesFinal, Logro, Transicion, type Salto } from "../../componentes/fiesta.tsx";
 import { Expresion, FraccionVertical } from "../../componentes/mate.tsx";
 import { PanelPista, TarjetaCorreccion } from "./escalera.tsx";
 
 const ESTACIONES = ["El reto", "Corta", "Junta", "Entiende", "Practica"] as const;
 const FUENTE_JUNTAR = ["a", "a", "a", "c", "c"] as const;
+// Lo que se celebra al pasar de una estación a la siguiente
+const SALTOS = [
+  ["¡A cortar!", "Vamos a buscar pedazos iguales"],
+  ["¡Lo encontraste!", "Ahora a juntar los pedazos"],
+  ["¡Eso es!", "Veamos por qué funciona"],
+  ["¡Tu turno!", "Ya puedes hacerlo por tu cuenta"],
+] as const;
 
 function BarraHtml({
   total,
@@ -55,12 +64,14 @@ export function LeccionF4({
   nombreEstudiante,
   estrellasIniciales = 0,
   rachaInicial = 0,
+  mayor = false,
 }: {
   tareaId: string;
   inicial: PreguntaTarea;
   nombreEstudiante: string;
   estrellasIniciales?: number;
   rachaInicial?: number;
+  mayor?: boolean;
 }) {
   const [enBienvenida, setEnBienvenida] = useState(!inicial.terminada && inicial.orden === 1);
   const [frasesVisibles, setFrasesVisibles] = useState(1);
@@ -77,6 +88,7 @@ export function LeccionF4({
   const [enviando, setEnviando] = useState(false);
   const [estrellasTotales, setEstrellasTotales] = useState(estrellasIniciales);
   const [racha, setRacha] = useState(rachaInicial);
+  const [salto, setSalto] = useState<Salto | null>(null);
 
   const cuerpoRef = useRef<HTMLElement>(null);
   const guideRef = useRef<HTMLParagraphElement>(null);
@@ -117,13 +129,14 @@ export function LeccionF4({
   }, [enBienvenida, step, part, correccion, pregunta]);
 
   useEffect(() => {
+    if (salto) return;
     if (correccion) {
       siguienteRef.current?.focus();
     } else if (!enBienvenida && step === 4 && !pregunta.terminada) {
       // sin desplazar: cada paso (y la pista) se empieza a leer desde arriba
       numRef.current?.focus({ preventScroll: true });
     }
-  }, [enBienvenida, correccion, step, pregunta, pista]);
+  }, [salto, enBienvenida, correccion, step, pregunta, pista]);
 
   function escucharTexto(textoPlano: string) {
     if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
@@ -268,6 +281,7 @@ export function LeccionF4({
     if (res.resultado) {
       setEstrellasTotales(res.resultado.estrellasTotales);
       setRacha(res.resultado.racha);
+      sonar(res.resultado.fase !== "pista" && res.resultado.correcta ? "acierto" : "casi");
       if (res.resultado.fase === "pista") {
         setPista(res.resultado);
         setPregunta(res.resultado.siguiente);
@@ -312,6 +326,15 @@ export function LeccionF4({
       return;
     }
     if (step === 4 && correccion) {
+      const sigue = correccion.siguiente;
+      if (!sigue.terminada) {
+        setSalto({
+          titulo: correccion.fase === "solucion" ? "¡Ahora te toca!" : correccion.correcta ? animo(correccion.orden, mayor) : "¡Seguimos!",
+          detalle: sigue.esRefuerzo ? "Uno parecido, sin ayuda" : `Reto ${sigue.orden} de ${sigue.total}`,
+          antes: progresoPct,
+          despues: 76 + Math.round(((sigue.orden - 1) / Math.max(1, sigue.total)) * 20),
+        });
+      }
       setPregunta(correccion.siguiente);
       setCorreccion(null);
       setNum("");
@@ -319,7 +342,11 @@ export function LeccionF4({
       setAviso("");
       return;
     }
-    if (step < 4) setStep((s) => s + 1);
+    if (step < 4) {
+      const [titulo, detalle] = SALTOS[step];
+      setSalto({ titulo, detalle, antes: progresoPct, despues: [28, 42, 54, 76][step] });
+      setStep((s) => s + 1);
+    }
   }
 
   function retroceder() {
@@ -350,7 +377,8 @@ export function LeccionF4({
             : `s-${step}`;
 
   return (
-    <div className="juego-shell">
+    <div className="juego-shell" data-nivel={mayor ? "bachillerato" : "primaria"} onPointerDownCapture={despertarSonido} onKeyDownCapture={despertarSonido}>
+      {salto && <Transicion salto={salto} alTerminar={() => setSalto(null)} />}
       <header className="juego-hud">
         <Link className="juego-salir" href="/inicio" aria-label="Volver al inicio">←</Link>
         <div
@@ -364,6 +392,7 @@ export function LeccionF4({
           <span style={{ width: `${progresoPct}%` }} />
         </div>
         <div className="juego-marcas">
+          <BotonSonido />
           <span className="juego-dato" aria-label={`Estrellas totales: ${estrellasTotales}`}>★ {estrellasTotales}</span>
           <span className="juego-dato" aria-label={`Racha de días: ${racha}`}>☀ {racha}d</span>
         </div>
@@ -486,7 +515,10 @@ export function LeccionF4({
                       className="btn claro"
                       aria-label="Menos pedazos"
                       disabled={cuts <= 2}
-                      onClick={() => setCuts((c) => Math.max(2, c - 1))}
+                      onClick={() => {
+                        sonar(Math.max(2, cuts - 1) === 6 ? "acierto" : "pieza");
+                        setCuts((c) => Math.max(2, c - 1));
+                      }}
                     >
                       −
                     </button>
@@ -496,7 +528,10 @@ export function LeccionF4({
                       className="btn claro"
                       aria-label="Más pedazos"
                       disabled={cuts >= 12}
-                      onClick={() => setCuts((c) => Math.min(12, c + 1))}
+                      onClick={() => {
+                        sonar(Math.min(12, cuts + 1) === 6 ? "acierto" : "pieza");
+                        setCuts((c) => Math.min(12, c + 1));
+                      }}
                     >
                       +
                     </button>
@@ -515,7 +550,10 @@ export function LeccionF4({
                           type="button"
                           className={`leccion-ficha ${cls}`}
                           aria-label={`Pasar un sexto (${placed.length + 1} de 5)`}
-                          onClick={() => setPlaced((p) => [...p, i])}
+                          onClick={() => {
+                            sonar("pieza");
+                            setPlaced((p) => [...p, i]);
+                          }}
                         >
                           1/6
                         </button>
@@ -608,21 +646,14 @@ export function LeccionF4({
               )}
 
               {step === 4 && !correccion && pregunta.terminada && (
-                <div className="centro">
-                  <div className="celebracion">
-                    <ExploradorSvg expresion="feliz" tamano={110} />
-                  </div>
-                  <h1>¡Práctica terminada!</h1>
-                  <p className="estrellas">
-                    ★ {pregunta.aciertos} de {pregunta.total} · ☀ {racha} {racha === 1 ? "día seguido" : "días seguidos"}
-                  </p>
+                <Logro aciertos={pregunta.aciertos} total={pregunta.total} racha={racha} mayor={mayor}>
                   <p>
                     <b>¿Para qué te sirve?</b>
                     <br />
                     Para repartir una pizza, medir ingredientes de una receta o sumar tiempos: media hora más un cuarto
                     de hora son tres cuartos de hora.
                   </p>
-                </div>
+                </Logro>
               )}
 
               {step === 4 && !correccion && !pregunta.terminada && (() => {
@@ -693,7 +724,7 @@ export function LeccionF4({
           )}
           {/* Las claves evitan que React convierta "Siguiente" en "Revisar" en pleno toque y envíe la respuesta vacía */}
           {!enBienvenida && step === 4 && !correccion && pregunta.terminada ? (
-            <Link className="btn naranja juego-cta" href="/inicio">Volver al inicio</Link>
+            <BotonesFinal tareaId={tareaId} />
           ) : !enBienvenida && step === 4 && !correccion && !pregunta.terminada ? (
             <button key="revisar" className="btn naranja juego-cta" type="submit" form="form-f4" disabled={enviando}>
               {enviando ? "Revisando…" : "Revisar"}

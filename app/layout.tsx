@@ -14,6 +14,8 @@ export const metadata = {
   robots: { index: false, follow: false },
 };
 
+export const viewport = { themeColor: "#26348b", viewportFit: "cover" as const };
+
 export default function Marco({ children }: { children: ReactNode }) {
   return (
     <html lang="es-CO" className={`${poppins.variable} ${allura.variable}`}>

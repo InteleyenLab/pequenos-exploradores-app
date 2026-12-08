@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { PreguntaActual } from "../../../lib/diagnostico.ts";
 import { Expresion } from "../../componentes/mate.tsx";
+import { TeclasMate } from "../../componentes/teclas.tsx";
 import { enviarRespuestaDiagnostico } from "../../acciones.ts";
 
 export function ClienteDiagnostico({
@@ -90,12 +91,13 @@ export function ClienteDiagnostico({
             name="respuesta"
             value={valor}
             onChange={(e) => setValor(e.target.value)}
+            inputMode="decimal"
+            enterKeyHint="send"
             autoComplete="off"
-            aria-describedby="ayuda"
             disabled={enviando}
           />
         </label>
-        <p className="nota" id="ayuda">Fracciones con / (ejemplo: 3/4). Negativos con - (ejemplo: -5).</p>
+        <TeclasMate inputRef={inputRef} valor={valor} cambiar={setValor} desactivado={enviando} />
         <p className="aviso" role="alert">{aviso}</p>
         <div className="acciones">
           <button className="btn naranja" type="submit" disabled={enviando}>

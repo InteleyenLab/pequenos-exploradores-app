@@ -117,13 +117,14 @@ th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid #e3ecef;
 .juego-shell { height: 100dvh; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; overflow: hidden; background: var(--soft); }
 .juego-hud { background: #fff; border-bottom: 1px solid #d9e6ec; padding: 8px max(12px, (100% - 860px) / 2); display: flex; align-items: center; gap: 10px; }
 .juego-salir { min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; border-radius: 12px; border: 1px solid #d9e6ec; text-decoration: none; font-size: 1.25rem; font-weight: 800; color: var(--ink); background: #fff; flex: none; }
+.juego-sonido { cursor: pointer; font-size: 1.1rem; }
 .juego-progreso { flex: 1; height: 12px; background: #dfecef; border-radius: 999px; overflow: hidden; }
-.juego-progreso span { display: block; height: 100%; background: linear-gradient(90deg, var(--teal), var(--lime)); border-radius: 999px; transition: width .3s ease; }
-.juego-marcas { display: flex; gap: 6px; flex: none; }
+.juego-progreso span { display: block; height: 100%; background: linear-gradient(90deg, var(--teal), var(--lime)); border-radius: 999px; transition: width .6s cubic-bezier(.3, 1.4, .5, 1); }
+.juego-marcas { display: flex; gap: 6px; align-items: center; flex: none; }
 .juego-dato { background: var(--soft); border-radius: 999px; padding: 5px 10px; font-weight: 800; font-size: .88rem; white-space: nowrap; }
 .juego-cuerpo { overflow-y: auto; padding: 12px 12px 18px; }
-.juego-paso { width: min(860px, 100%); margin-inline: auto; display: grid; gap: 10px; animation: juegoPaso .22s ease both; }
-@keyframes juegoPaso { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.juego-paso { width: min(860px, 100%); margin-inline: auto; display: grid; gap: 10px; animation: juegoPaso .3s cubic-bezier(.2, 1.2, .4, 1) both; }
+@keyframes juegoPaso { from { opacity: 0; transform: translateX(48px); } to { opacity: 1; transform: none; } }
 .juego-pie { background: #fff; border-top: 1px solid #d9e6ec; padding: 10px max(14px, (100% - 860px) / 2) max(10px, env(safe-area-inset-bottom)); }
 .juego-pie-in { display: flex; gap: 10px; align-items: center; justify-content: flex-end; }
 .juego-cta { flex: 1; max-width: 420px; }
@@ -149,6 +150,81 @@ th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid #e3ecef;
 .insignia.listo { background: #e6efbd; }
 .fila-adm { display: grid; grid-template-columns: 1.3fr 1fr 1fr auto auto; gap: 16px; align-items: center; }
 .datos-adm { grid-column: 1 / -1; max-width: 28rem; }
+
+/* Teclas de apoyo para el teclado numérico */
+.teclas { display: flex; gap: 8px; justify-content: center; margin-block: 4px; }
+.teclas button { flex: 1; max-width: 130px; min-height: 48px; font: inherit; font-weight: 800; font-size: 1.2rem; color: var(--ink); background: #fff; border: 2px solid #b9c8d1; border-bottom-width: 5px; border-radius: 12px; cursor: pointer; touch-action: manipulation; }
+.teclas button:last-child { font-size: .95rem; }
+.teclas button:active { transform: translateY(3px); border-bottom-width: 2px; }
+
+/* Pantalla entre un reto y otro */
+.transicion { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px; border: 0; font: inherit; color: var(--ink); text-align: center; cursor: pointer; background: linear-gradient(160deg, #e5f6f5, #eef4cf); animation: apareceFondo .18s ease both; }
+.transicion > span { display: block; }
+.transicion-heroe { animation: salta .8s cubic-bezier(.2, 1.4, .4, 1) both; }
+.transicion-titulo { font-size: 2rem; font-weight: 800; color: var(--blue); animation: rebota .5s .15s cubic-bezier(.2, 1.6, .4, 1) both; }
+.transicion-detalle { font-weight: 600; font-size: 1.1rem; animation: rebota .5s .28s cubic-bezier(.2, 1.6, .4, 1) both; }
+.transicion-barra { width: min(320px, 80vw); height: 18px; background: #fff; border-radius: 999px; overflow: hidden; }
+.transicion-barra span { display: block; height: 100%; width: var(--despues); border-radius: 999px; background: linear-gradient(90deg, var(--teal), var(--lime)); animation: llena .9s .4s cubic-bezier(.3, 1.2, .5, 1) both; }
+.transicion-toca { font-size: .85rem; color: var(--muted); }
+
+.confeti { position: fixed; inset: 0; z-index: 25; pointer-events: none; overflow: hidden; }
+.confeti i { position: absolute; top: -16px; left: var(--x); width: 10px; height: 15px; border-radius: 3px; background: var(--c); animation: cae var(--t) var(--d) cubic-bezier(.3, .2, .7, 1) both; }
+
+.logro-heroe { animation: salta .8s cubic-bezier(.2, 1.4, .4, 1) both, brinca 1.6s .9s ease-in-out infinite; }
+.logro-cifras { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.logro-cifras div { background: var(--soft); border-radius: 14px; border-bottom: 5px solid var(--lime); padding: 10px 4px; animation: rebota .5s cubic-bezier(.2, 1.6, .4, 1) both; }
+.logro-cifras div:nth-child(1) { animation-delay: .25s; border-color: var(--orange); }
+.logro-cifras div:nth-child(2) { animation-delay: .4s; border-color: var(--teal); }
+.logro-cifras div:nth-child(3) { animation-delay: .55s; }
+.logro-cifras strong { display: block; font-size: 1.6rem; }
+.logro-cifras span { font-size: .8rem; }
+
+.pista { animation: menea .45s ease both; }
+.leccion-feedback { animation: subeHoja .35s cubic-bezier(.2, 1.3, .4, 1) both; }
+.juego-dato { animation: rebota .45s cubic-bezier(.2, 1.8, .4, 1); }
+
+@keyframes apareceFondo { from { opacity: 0; } to { opacity: 1; } }
+@keyframes salta { from { opacity: 0; transform: translateY(80px) scale(.5); } to { opacity: 1; transform: none; } }
+@keyframes brinca { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-12px) rotate(-3deg); } }
+@keyframes rebota { from { opacity: 0; transform: scale(.4); } to { opacity: 1; transform: none; } }
+@keyframes llena { from { width: var(--antes); } to { width: var(--despues); } }
+@keyframes cae { from { transform: translate3d(0, 0, 0) rotate(0); opacity: 1; } 85% { opacity: 1; } to { transform: translate3d(var(--g), 105vh, 0) rotate(720deg); opacity: 0; } }
+@keyframes menea { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-8px); } 40% { transform: translateX(7px); } 60% { transform: translateX(-5px); } 80% { transform: translateX(3px); } }
+@keyframes subeHoja { from { opacity: 0; transform: translateY(60px); } to { opacity: 1; transform: none; } }
+
+.tabla td a { display: inline-flex; align-items: center; min-height: 44px; }
+a, button, summary, label { -webkit-tap-highlight-color: rgba(38, 52, 139, .12); }
+button, .btn { touch-action: manipulation; }
+
+.cargando { min-height: 60vh; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 10px; }
+.cargando span { width: 16px; height: 16px; border-radius: 50%; background: var(--teal); animation: brinca .8s ease-in-out infinite; }
+.cargando span:nth-child(2) { background: var(--orange); animation-delay: .12s; }
+.cargando span:nth-child(3) { background: var(--pink); animation-delay: .24s; }
+.cargando p { flex-basis: 100%; text-align: center; font-weight: 600; color: var(--muted); }
+
+/* Inicio del estudiante */
+.inicio-estudiante { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+.saludo .marcadores { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 6px; }
+.marcadores div { background: rgba(255, 255, 255, .8); border-radius: 14px; padding: 8px 4px; text-align: center; }
+.marcadores strong { display: block; font-size: 1.35rem; }
+.marcadores span { font-size: .78rem; font-weight: 600; }
+.ahora { display: grid; gap: 8px; border: 3px solid var(--orange); }
+.ahora-etiqueta { font-weight: 800; color: #b4530f; }
+.ahora-boton { justify-self: stretch; min-height: 56px; font-size: 1.1rem; }
+.tema { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; }
+.tema progress { grid-column: 1 / -1; width: 100%; height: 10px; accent-color: var(--blue); }
+
+/* Bachillerato: mismo juego, más sobrio y sin muñeco */
+[data-nivel="bachillerato"] .saludo { background: linear-gradient(135deg, #0c2237, #26348b); color: #fff; }
+[data-nivel="bachillerato"] .marcadores div { background: rgba(255, 255, 255, .12); }
+[data-nivel="bachillerato"] .ahora { border-color: var(--blue); }
+[data-nivel="bachillerato"] .ahora-etiqueta { color: var(--blue); }
+[data-nivel="bachillerato"] .ahora-boton { background: var(--blue); border-color: var(--blue); }
+[data-nivel="bachillerato"] .explorador-svg, [data-nivel="bachillerato"] .confeti i:nth-child(n + 19) { display: none; }
+[data-nivel="bachillerato"] .transicion { background: linear-gradient(135deg, #0c2237, #26348b); color: #fff; }
+[data-nivel="bachillerato"] .transicion-titulo { color: #fff; }
+[data-nivel="bachillerato"] .transicion-toca { color: #c9d4e8; }
+[data-nivel="bachillerato"] .transicion-heroe::after, [data-nivel="bachillerato"] .logro-heroe::after { content: "✓"; display: grid; place-items: center; width: 96px; height: 96px; margin-inline: auto; border-radius: 50%; background: var(--lime); color: var(--ink); font-size: 3rem; font-weight: 800; }
 
 @media (max-width: 860px) {
   .tres, .fila-adm { grid-template-columns: 1fr; }
@@ -182,7 +258,7 @@ th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid #e3ecef;
   .practicando .leccion-caja { width: 76px; gap: 2px; }
   .practicando .leccion-caja input { margin: 2px 0; }
 }
-@media (prefers-reduced-motion: reduce) { .btn, .leccion-pieza, .frase-entra, .juego-paso, .celebracion, .juego-progreso span { transition: none; animation: none; } .btn:hover { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .cargando span { animation: none; } .confeti { display: none; } .transicion, .transicion *, .logro-heroe, .logro-cifras div, .pista, .leccion-feedback, .juego-dato { animation: none !important; } .btn, .leccion-pieza, .frase-entra, .juego-paso, .celebracion, .juego-progreso span { transition: none; animation: none; } .btn:hover { transform: none; } }
 @media print {
   body { background: #fff; font-size: 11pt; }
   .top, .no-imprimir { display: none !important; }

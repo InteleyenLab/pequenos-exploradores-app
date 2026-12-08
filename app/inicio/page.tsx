@@ -7,7 +7,7 @@ import { clasesDe } from "../../lib/clases.ts";
 import { tieneDiagnostico } from "../../lib/motor.ts";
 import { historialDePagos, mesActual, mesVecino, nombreMes, usoDelMes } from "../../lib/pagos.ts";
 import { estrellasDe, rachaDe, tareasDe } from "../../lib/practica.ts";
-import { AUTORIZACION, PASOS, PLANES, ROLES, esRol, paso, puedeEmpezar, type Paso, type Rol } from "../../lib/reglas.ts";
+import { AUTORIZACION, PASOS, PLANES, ROLES, esRol, paso, esBachillerato, puedeEmpezar, type Paso, type Rol } from "../../lib/reglas.ts";
 import { usuarioActual } from "../../lib/sesion.ts";
 import { AgendaEstudiante, AvanceFamilia, TableroEscuela } from "../clases/vistas.tsx";
 import { asignarDocente, autorizar, borrarDatos, cambiarPlan, marcarPago, retirarAutorizacion } from "../acciones.ts";
@@ -224,18 +224,58 @@ async function InicioEstudiante({ u, estudiantes }: { u: Usuario; estudiantes: E
   const [estrellas, racha, tareas] = e.autorizado_en
     ? await Promise.all([estrellasDe(pool, u, e.id), rachaDe(pool, u, e.id), tareasDe(pool, u, e.id)])
     : [0, 0, []];
-  const pendientes = tareas.filter((t) => t.pendiente);
+  const mayor = esBachillerato(e.grado);
+  // Primero lo que quedó a medias
+  const pendientes = tareas.filter((t) => t.pendiente).sort((a, b) => b.resueltos - a.resueltos);
   const terminadas = tareas.filter((t) => !t.pendiente);
+  const faltaDiagnostico = listo && tieneDiagnostico(e.grado) && e.diagnostico_estado !== "terminado";
+
+  // Una sola cosa clara para hacer ahora
+  const ahora = !listo
+    ? null
+    : faltaDiagnostico
+      ? {
+          titulo: "Diagnóstico de entrada",
+          texto: e.diagnostico_estado === "en_curso" ? "Quedó a medias. Sigue desde donde ibas." : "Preguntas cortas para saber por qué tema empezar. No es una nota.",
+          href: `/diagnostico/${e.id}`,
+          boton: e.diagnostico_estado === "en_curso" ? "Continuar diagnóstico" : "Empezar diagnóstico",
+        }
+      : pendientes[0]
+        ? {
+            titulo: pendientes[0].nombre,
+            texto: pendientes[0].resueltos > 0 ? `Llevas ${pendientes[0].resueltos} de ${pendientes[0].total}.` : `${pendientes[0].total} ejercicios.`,
+            href: `/practica/${pendientes[0].id}`,
+            boton: pendientes[0].resueltos > 0 ? "Seguir donde iba" : "Empezar",
+          }
+        : null;
+  const otras = faltaDiagnostico ? pendientes : pendientes.slice(1);
+
   return (
-    <>
-      <Banda titulo={`¡Hola, ${u.name}!`} texto="Cada intento cuenta. Equivocarse no quita estrellas.">
-        <p className="estrellas">
-          ★ {estrellas} {estrellas === 1 ? "estrella" : "estrellas"}
-          {racha > 0 && (
-            <> · ☀ {racha} {racha === 1 ? "día seguido" : "días seguidos"}</>
-          )}
-        </p>
-      </Banda>
+    <div className="inicio-estudiante" data-nivel={mayor ? "bachillerato" : "primaria"}>
+      <section className="banda saludo">
+        <h1>{mayor ? `Hola, ${u.name}` : `¡Hola, ${u.name}!`}</h1>
+        <p>{mayor ? "Un poco cada día rinde más que mucho de una vez." : "Cada intento cuenta. Equivocarse no quita estrellas."}</p>
+        <div className="marcadores">
+          <div><strong>★ {estrellas}</strong><span>{mayor ? "puntos" : estrellas === 1 ? "estrella" : "estrellas"}</span></div>
+          <div><strong>☀ {racha}</strong><span>{racha === 1 ? "día seguido" : "días seguidos"}</span></div>
+          <div><strong>✓ {terminadas.length}</strong><span>{terminadas.length === 1 ? "práctica lista" : "prácticas listas"}</span></div>
+        </div>
+      </section>
+
+      {ahora && (
+        <section className="tarjeta ahora">
+          <p className="ahora-etiqueta">{mayor ? "Sigue por aquí" : "¡Te toca!"}</p>
+          <h2>{ahora.titulo}</h2>
+          <p>{ahora.texto}</p>
+          <Link className="btn naranja ahora-boton" href={ahora.href}>{ahora.boton}</Link>
+        </section>
+      )}
+      {listo && !ahora && (
+        <section className="tarjeta ahora">
+          <h2>{mayor ? "Estás al día" : "¡Terminaste todo!"}</h2>
+          <p className="nota">Cuando haya una práctica nueva aparecerá aquí.</p>
+        </section>
+      )}
       {!listo && (
         <section className="tarjeta">
           <h2>Tu perfil</h2>
@@ -244,57 +284,36 @@ async function InicioEstudiante({ u, estudiantes }: { u: Usuario; estudiantes: E
         </section>
       )}
       {e.autorizado_en && e.docente_id && <AgendaEstudiante u={u} estudianteId={e.id} />}
-      {listo && tieneDiagnostico(e.grado) && e.diagnostico_estado !== "terminado" && (
-        <section className="tarjeta destacado">
-          <h2>Diagnóstico de entrada</h2>
-          <p>
-            {e.diagnostico_estado === "en_curso"
-              ? "Ya empezaste tu diagnóstico. Puedes seguir desde donde quedaste."
-              : "Responde estas preguntas cortas para saber por qué tema empezar."}
-          </p>
-          <div className="acciones-fila">
-            <Link className="btn naranja" href={`/diagnostico/${e.id}`}>
-              {e.diagnostico_estado === "en_curso" ? "Continuar diagnóstico" : "Empezar diagnóstico"}
-            </Link>
+
+      {listo && otras.length > 0 && (
+        <section className="bloque">
+          <h2>Después</h2>
+          <div className="rejilla">
+            {otras.map((t) => (
+              <article key={t.id} className="tarjeta">
+                <h3>{t.nombre}</h3>
+                <p className="nota">{t.resueltos} de {t.total} resueltos</p>
+                <Link className="btn claro" href={`/practica/${t.id}`}>{t.resueltos > 0 ? "Seguir" : "Practicar"}</Link>
+              </article>
+            ))}
           </div>
         </section>
       )}
-      {listo && (
-        <section className="bloque">
-          <h2>Tu práctica</h2>
-          {pendientes.length > 0 ? (
-            <div className="rejilla">
-              {pendientes.map((t) => (
-                <article key={t.id} className="tarjeta">
-                  <h3>{t.nombre}</h3>
-                  <p className="nota">{t.resueltos}/{t.total} resueltos · {t.aciertos} correctos</p>
-                  <div className="acciones-fila">
-                    <Link className="btn naranja" href={`/practica/${t.id}`}>
-                      {t.resueltos > 0 ? "Seguir practicando" : t.habilidad === "F4" ? "Empezar lección" : "Practicar"}
-                    </Link>
-                  </div>
-                </article>
-              ))}
-            </div>
-          ) : (
-            <p className="nota">No tienes práctica pendiente.</p>
-          )}
-          {terminadas.length > 0 && (
-            <div className="tarjeta">
-              <h3>Prácticas terminadas</h3>
-              <ul className="simple">
-                {terminadas.map((t) => (
-                  <li key={t.id}>
-                    <strong>{t.nombre}</strong>{" "}
-                    <span className="nota">· {t.aciertos}/{t.total} ★</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
+      {terminadas.length > 0 && (
+        <section className="tarjeta">
+          <h2>{mayor ? "Temas trabajados" : "Lo que ya lograste"}</h2>
+          <ul className="simple">
+            {terminadas.map((t) => (
+              <li key={t.id} className="tema">
+                <strong>{t.nombre}</strong>
+                <span className="nota">{t.aciertos} de {t.total}</span>
+                <progress value={t.aciertos} max={t.total} aria-label={`Aciertos en ${t.nombre}`} />
+              </li>
+            ))}
+          </ul>
         </section>
       )}
-    </>
+    </div>
   );
 }
 
