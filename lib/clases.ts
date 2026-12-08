@@ -2,7 +2,7 @@
 import { SinPermiso, type Db, type Usuario } from "./escuela.ts";
 import { SKILLS, type SkillId } from "./motor.ts";
 import { anotar } from "./privacidad.ts";
-import { puede, puedeEmpezar } from "./reglas.ts";
+import { puede, puedeEmpezar, type Plan } from "./reglas.ts";
 
 // Error con un texto que sí se le puede mostrar a la persona.
 export class DatoInvalido extends Error {}
@@ -14,6 +14,7 @@ export type Clase = {
   enlace: string | null;
   estado: "programada" | "dada" | "cancelada";
   se_repone: boolean | null; // solo en las canceladas
+  duracion_min: number;
   mensaje_familia?: string; // equipo y acudiente
   nota_interna?: string; // solo equipo
 };
@@ -55,15 +56,15 @@ function limpio(texto: string, maximo: number, obligatorio?: string): string {
   return t;
 }
 
-// Solo el docente asignado, y solo cuando el estudiante ya puede empezar.
-async function miEstudiante(db: Db, u: Usuario | null, estudianteId: string) {
+// Solo el docente asignado. Con sinPago puede cerrar lo ya agendado aunque haya vencido la mensualidad.
+async function miEstudiante(db: Db, u: Usuario | null, estudianteId: string, sinPago = false) {
   if (!u || u.debeCambiarClave || !puede(u.roles, "ensenar")) throw new SinPermiso();
   const { rows } = await db.query(
-    `select id, alias, autorizado_en, pagado_en, docente_id from estudiante where id = $1 and docente_id = $2`,
+    `select id, alias, plan, autorizado_en, pago_vigente(id) as pagado_en, docente_id from estudiante where id = $1 and docente_id = $2`,
     [estudianteId, u.id],
   );
-  const e = rows[0] as { id: string; alias: string; autorizado_en: Date | null; pagado_en: Date | null; docente_id: string | null } | undefined;
-  if (!e || !puedeEmpezar(e)) throw new SinPermiso();
+  const e = rows[0] as { id: string; alias: string; plan: Plan; autorizado_en: Date | null; pagado_en: Date | null; docente_id: string | null } | undefined;
+  if (!e || !(sinPago ? e.autorizado_en : puedeEmpezar(e))) throw new SinPermiso();
   return { ...e, usuarioId: u.id };
 }
 
@@ -88,18 +89,20 @@ export async function programarClase(
 export async function registrarClase(
   db: Db,
   u: Usuario | null,
-  d: { estudianteId: string; claseId?: string; fecha?: string; hora?: string; tema: string; notaInterna: string; mensajeFamilia: string },
+  d: { estudianteId: string; claseId?: string; fecha?: string; hora?: string; tema: string; notaInterna: string; mensajeFamilia: string; duracion?: number },
 ): Promise<string> {
-  const e = await miEstudiante(db, u, d.estudianteId);
+  const e = await miEstudiante(db, u, d.estudianteId, true);
+  const duracion = d.duracion ?? 60;
+  if (!Number.isInteger(duracion) || duracion < 15 || duracion > 240) throw new DatoInvalido("La duración debe estar entre 15 y 240 minutos.");
   const tema = limpio(d.tema, 120, "Escribe el tema de la clase.");
   const nota = limpio(d.notaInterna, 2000);
   const mensaje = limpio(d.mensajeFamilia, 1000);
   let id: string;
   if (d.claseId) {
     const r = await db.query(
-      `update clase set estado = 'dada', tema = $3, nota_interna = $4, mensaje_familia = $5
+      `update clase set estado = 'dada', tema = $3, nota_interna = $4, mensaje_familia = $5, duracion_min = $6
         where id = $1 and estudiante_id = $2 and estado = 'programada' returning id`,
-      [d.claseId, e.id, tema, nota, mensaje],
+      [d.claseId, e.id, tema, nota, mensaje, duracion],
     );
     if (!r.rows[0]) throw new DatoInvalido("Esa clase ya no está pendiente.");
     id = r.rows[0].id as string;
@@ -107,9 +110,9 @@ export async function registrarClase(
     const inicia = fechaColombia(d.fecha ?? "", d.hora ?? "");
     if (inicia.getTime() > Date.now() + 3600_000) throw new DatoInvalido("Esa clase todavía no ha pasado: prográmala en la agenda.");
     const r = await db.query(
-      `insert into clase (estudiante_id, docente_id, inicia_en, tema, estado, nota_interna, mensaje_familia)
-       values ($1, $2, $3, $4, 'dada', $5, $6) returning id`,
-      [e.id, e.usuarioId, inicia, tema, nota, mensaje],
+      `insert into clase (estudiante_id, docente_id, inicia_en, tema, estado, nota_interna, mensaje_familia, duracion_min)
+       values ($1, $2, $3, $4, 'dada', $5, $6, $7) returning id`,
+      [e.id, e.usuarioId, inicia, tema, nota, mensaje, duracion],
     );
     id = r.rows[0].id as string;
   }
@@ -120,7 +123,7 @@ export async function registrarClase(
 // Regla de cancelación decidida por la escuela (diciembre de 2026).
 export const AVISO_HORAS = 12;
 export const DIAS_PARA_REPONER = 30;
-export const REGLA_FAMILIAS = [
+const REGLA_GENERAL = [
   "Avisa con mínimo 12 horas y reprogramamos sin costo, hasta 2 veces al mes.",
   "Con menos tiempo, o si no se conectan, la clase se cuenta como dada.",
   "Por enfermedad o calamidad la reponemos aunque el aviso sea tarde, una vez al mes.",
@@ -128,6 +131,15 @@ export const REGLA_FAMILIAS = [
   "Si la escuela cancela, siempre la reponemos sin costo.",
   "Las reposiciones se toman dentro de los 30 días siguientes.",
 ];
+// El Plan Inicial se vende con horarios fijos, sin modificaciones.
+export const reglaPara = (plan: Plan): string[] =>
+  plan === "Inicial"
+    ? [
+        "El Plan Inicial tiene horarios fijos: las clases no se reprograman.",
+        "Por enfermedad o calamidad reponemos una clase al mes.",
+        ...REGLA_GENERAL.slice(3),
+      ]
+    : REGLA_GENERAL;
 
 export const limiteDeAviso = (inicia: Date): Date => new Date(inicia.getTime() - AVISO_HORAS * 3600_000);
 
@@ -137,8 +149,10 @@ export function seRepone(d: {
   aTiempo: boolean;
   salud: boolean;
   previas: { aTiempo: number; salud: number };
+  plan?: Plan;
 }): boolean {
   if (d.quien === "escuela") return true;
+  if (d.plan === "Inicial") return d.salud && d.previas.salud < 1;
   if (d.aTiempo) return d.previas.aTiempo < 2;
   return d.salud && d.previas.salud < 1;
 }
@@ -156,7 +170,7 @@ export async function cancelarClase(
     decision?: string; // "reponer" o "contar": la docente tiene la última palabra; si no, manda la regla
   },
 ): Promise<boolean> {
-  const e = await miEstudiante(db, u, d.estudianteId);
+  const e = await miEstudiante(db, u, d.estudianteId, true);
   const { quien } = d;
   if (quien !== "familia" && quien !== "escuela") throw new DatoInvalido("Elige quién cancela.");
   const aviso = d.avisoFecha || d.avisoHora ? fechaColombia(d.avisoFecha ?? "", d.avisoHora ?? "") : new Date();
@@ -171,15 +185,16 @@ export async function cancelarClase(
 
   const usadas = await db.query(
     `select count(*) filter (where aviso_en <= inicia_en - make_interval(hours => $3))::int as a_tiempo,
-            count(*) filter (where por_salud and aviso_en > inicia_en - make_interval(hours => $3))::int as salud
+            count(*) filter (where por_salud and ($4 or aviso_en > inicia_en - make_interval(hours => $3)))::int as salud
        from clase
       where estudiante_id = $1 and estado = 'cancelada' and cancelada_por = 'familia' and se_repone
         and date_trunc('month', inicia_en at time zone 'America/Bogota')
           = date_trunc('month', $2::timestamptz at time zone 'America/Bogota')`,
-    [e.id, inicia, AVISO_HORAS],
+    [e.id, inicia, AVISO_HORAS, e.plan === "Inicial"],
   );
   const salud = quien === "familia" && !!d.salud;
   let repone = seRepone({
+    plan: e.plan,
     quien,
     aTiempo: aviso <= limiteDeAviso(inicia),
     salud,
@@ -211,7 +226,7 @@ export async function clasesDe(db: Db, u: Usuario | null, estudianteId: string):
   const equipo = puede(u.roles, "ver_ficha");
   const familia = u.roles.includes("acudiente");
   const columnas = [
-    "id, inicia_en, tema, enlace, estado, se_repone",
+    "id, inicia_en, tema, enlace, estado, se_repone, duracion_min",
     equipo || familia ? "mensaje_familia" : "",
     equipo ? "nota_interna" : "",
   ].filter(Boolean).join(", ");
@@ -225,7 +240,7 @@ export const proximas = (clases: Clase[], ahora = Date.now()): Clase[] =>
 
 // Texto sugerido para la familia. La docente lo revisa y lo envía ella; nada sale solo.
 export async function resumenSemanal(db: Db, u: Usuario | null, estudianteId: string): Promise<string> {
-  const e = await miEstudiante(db, u, estudianteId);
+  const e = await miEstudiante(db, u, estudianteId, true);
   const clases = await clasesDe(db, u, e.id);
   const desde = Date.now() - 7 * 86400_000;
   const dadas = clases.filter((c) => c.estado === "dada" && c.inicia_en.getTime() >= desde).reverse();
@@ -281,7 +296,7 @@ export async function tablero(db: Db, u: Usuario | null): Promise<FilaTablero[]>
                      or exists (select 1 from intento_practica i where i.tarea_id = t.id and i.refuerzo_pendiente))) as practicas_pendientes
        from estudiante e
        left join "user" d on d.id = e.docente_id
-      where e.autorizado_en is not null and e.pagado_en is not null
+      where e.autorizado_en is not null and pago_vigente(e.id) is not null
       order by d.name nulls first, e.alias`,
   );
   return rows as FilaTablero[];

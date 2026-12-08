@@ -51,6 +51,7 @@ export async function registrar(_: Estado, f: FormData): Promise<Estado> {
       tema: texto(f, "tema"),
       notaInterna: texto(f, "notaInterna"),
       mensajeFamilia: texto(f, "mensajeFamilia"),
+      duracion: Number(texto(f, "duracion") || 60),
     }),
   );
 }

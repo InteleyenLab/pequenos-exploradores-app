@@ -80,7 +80,7 @@ async function puedeVerEstudiante(db: Db, u: Usuario | null, estudianteId: strin
   if (!u || u.debeCambiarClave || !puede(u.roles, "ver_estudiantes")) throw new SinPermiso();
   const veTodos = u.roles.includes("direccion") || u.roles.includes("coordinacion");
   const { rows } = await db.query(
-    `select id, autorizado_en, pagado_en, docente_id
+    `select id, autorizado_en, pago_vigente(id) as pagado_en, docente_id
        from estudiante
       where id = $1 ${veTodos ? "" : "and (docente_id = $2 or acudiente_id = $2 or cuenta_id = $2)"}`,
     veTodos ? [estudianteId] : [estudianteId, u.id],
@@ -101,7 +101,7 @@ export async function asignarTarea(
   if (!Number.isInteger(total) || total < 1 || total > 20) throw new Error("Cantidad de ejercicios no válida.");
 
   const { rows } = await db.query(
-    `select id, autorizado_en, pagado_en, docente_id
+    `select id, autorizado_en, pago_vigente(id) as pagado_en, docente_id
        from estudiante
       where id = $1 and docente_id = $2`,
     [estudianteId, u.id],
@@ -186,7 +186,7 @@ async function cargarTareaDocente(db: Db, u: Usuario | null, tareaId: string): P
     `select t.id, t.habilidad, t.total,
             (select count(*)::int from respuesta r where r.tarea_id = t.id) as resueltos,
             exists (select 1 from intento_practica ip where ip.tarea_id = t.id) as con_intento,
-            e.autorizado_en, e.pagado_en, e.docente_id
+            e.autorizado_en, pago_vigente(e.id) as pagado_en, e.docente_id
        from tarea t
        join estudiante e on e.id = t.estudiante_id
       where t.id = $1 and e.docente_id = $2`,
@@ -363,7 +363,7 @@ async function cargarTareaEstudiante(db: Db, u: Usuario | null, tareaId: string)
   if (!u || u.debeCambiarClave || !puede(u.roles, "practicar")) throw new SinPermiso();
   const { rows } = await db.query(
     `select t.id, t.estudiante_id, t.habilidad, t.total, t.semilla,
-            e.autorizado_en, e.pagado_en, e.docente_id
+            e.autorizado_en, pago_vigente(e.id) as pagado_en, e.docente_id
        from tarea t
        join estudiante e on e.id = t.estudiante_id
       where t.id = $1 and e.cuenta_id = $2`,

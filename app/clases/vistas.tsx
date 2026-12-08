@@ -5,7 +5,7 @@ import {
   fechaLarga,
   limiteDeAviso,
   proximas,
-  REGLA_FAMILIAS,
+  reglaPara,
   resumenSemanal,
   SIN_CLASE_DIAS,
   sinClaseReciente,
@@ -15,7 +15,8 @@ import {
 import { pool } from "../../lib/db.ts";
 import type { Estudiante, Usuario } from "../../lib/escuela.ts";
 import { estrellasDe, tareasDe } from "../../lib/practica.ts";
-import { puedeEmpezar } from "../../lib/reglas.ts";
+import { usoDelMes } from "../../lib/pagos.ts";
+import type { Plan } from "../../lib/reglas.ts";
 import { cancelar, programar, registrar } from "./acciones.ts";
 import { FormClase, ResumenParaEnviar } from "./formularios.tsx";
 import { enlaceWhatsApp } from "./whatsapp.ts";
@@ -37,6 +38,10 @@ const CamposRegistro = ({ tema = "" }: { tema?: string }) => (
   <>
     <label className="campo"><span>Tema</span><input name="tema" defaultValue={tema} maxLength={120} required /></label>
     <label className="campo">
+      <span>Duración en minutos</span>
+      <input type="number" name="duracion" defaultValue={60} min={15} max={240} step={5} required />
+    </label>
+    <label className="campo">
       <span>Nota interna (solo la escuela la ve)</span>
       <textarea name="notaInterna" rows={3} maxLength={2000} />
     </label>
@@ -52,10 +57,14 @@ export async function ClasesDeLaFicha({
   u,
   estudianteId,
   puedeEditar,
+  puedeAgendar,
+  plan,
 }: {
   u: Usuario;
   estudianteId: string;
   puedeEditar: boolean;
+  puedeAgendar: boolean;
+  plan: Plan;
 }) {
   const clases = await clasesDe(pool, u, estudianteId);
   const pendientes = clases.filter((c) => c.estado === "programada").reverse();
@@ -67,6 +76,10 @@ export async function ClasesDeLaFicha({
     <div className="bloque no-imprimir">
       <section className="tarjeta">
         <h2>Agenda</h2>
+        <p>Este mes lleva <strong>{usoDelMes(clases, plan)}</strong> del plan {plan}.</p>
+        {puedeEditar && !puedeAgendar && (
+          <p className="nota">Para agendar clases nuevas, falta que Dirección confirme la mensualidad o complete el registro.</p>
+        )}
         {pendientes.length === 0 && <p className="nota">No hay clases agendadas.</p>}
         <ul className="simple">
           {pendientes.map((c) => (
@@ -97,7 +110,9 @@ export async function ClasesDeLaFicha({
                         </select>
                       </label>
                       <p className="nota">
-                        La familia avisa a tiempo si lo hace antes de: {fechaLarga(limiteDeAviso(c.inicia_en))}
+                        {plan === "Inicial"
+                          ? "Plan Inicial: solo se repone por enfermedad o calamidad, o si cancela la escuela."
+                          : `La familia avisa a tiempo si lo hace antes de: ${fechaLarga(limiteDeAviso(c.inicia_en))}`}
                       </p>
                       <div className="dos">
                         <label className="campo"><span>Día del aviso</span><input type="date" name="avisoFecha" /></label>
@@ -122,7 +137,7 @@ export async function ClasesDeLaFicha({
             </li>
           ))}
         </ul>
-        {puedeEditar && (
+        {puedeAgendar && (
           <details>
             <summary>Agendar una clase</summary>
             <FormClase accion={programar} boton="Agendar">
@@ -218,7 +233,8 @@ export async function AgendaEstudiante({ u, estudianteId }: { u: Usuario; estudi
 // Lo que ve el acudiente: estrellas, prácticas, temas, agenda y mensajes. Sin errores ni notas internas.
 export async function AvanceFamilia({ u, estudiante }: { u: Usuario; estudiante: Estudiante }) {
   const lista = await clasesDe(pool, u, estudiante.id);
-  const [estrellas, tareas] = puedeEmpezar(estudiante)
+  // Aunque venza la mensualidad, la familia sigue viendo lo ya avanzado
+  const [estrellas, tareas] = estudiante.autorizado_en
     ? await Promise.all([estrellasDe(pool, u, estudiante.id), tareasDe(pool, u, estudiante.id)])
     : [0, []];
   const siguientes = proximas(lista).slice(0, 3);
@@ -244,6 +260,7 @@ export async function AvanceFamilia({ u, estudiante }: { u: Usuario; estudiante:
       </div>
       <div className="tarjeta">
         <h2>Próximas clases</h2>
+        <p>Este mes: <strong>{usoDelMes(lista, estudiante.plan)}</strong>.</p>
         {siguientes.length === 0 && <p className="nota">Todavía no hay clases agendadas.</p>}
         <ul className="simple">
           {siguientes.map((c) => (
@@ -256,7 +273,7 @@ export async function AvanceFamilia({ u, estudiante }: { u: Usuario; estudiante:
         </ul>
         <details>
           <summary>Si necesitas cambiar una clase</summary>
-          <ul>{REGLA_FAMILIAS.map((r) => <li key={r}>{r}</li>)}</ul>
+          <ul>{reglaPara(estudiante.plan).map((r) => <li key={r}>{r}</li>)}</ul>
         </details>
       </div>
       {mensajes.length > 0 && (

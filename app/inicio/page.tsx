@@ -3,7 +3,9 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { pool } from "../../lib/db.ts";
 import { listarCuentas, listarEstudiantes, listarPorRol, type Estudiante, type Usuario } from "../../lib/escuela.ts";
+import { clasesDe } from "../../lib/clases.ts";
 import { tieneDiagnostico } from "../../lib/motor.ts";
+import { historialDePagos, mesActual, mesVecino, nombreMes, usoDelMes } from "../../lib/pagos.ts";
 import { estrellasDe, rachaDe, tareasDe } from "../../lib/practica.ts";
 import { AUTORIZACION, PASOS, PLANES, ROLES, esRol, paso, puedeEmpezar, type Paso, type Rol } from "../../lib/reglas.ts";
 import { usuarioActual } from "../../lib/sesion.ts";
@@ -17,11 +19,15 @@ const Banda = ({ titulo, texto, children }: { titulo: string; texto: string; chi
 );
 
 async function Direccion({ u, estudiantes }: { u: Usuario; estudiantes: Estudiante[] }) {
-  const [docentes, acudientes, cuentas] = await Promise.all([
+  const [docentes, acudientes, cuentas, pagos] = await Promise.all([
     listarPorRol(pool, u, "docente"),
     listarPorRol(pool, u, "acudiente"),
     listarCuentas(pool, u),
+    historialDePagos(pool, u),
   ]);
+  const usos = await Promise.all(estudiantes.map(async (e) => usoDelMes(await clasesDe(pool, u, e.id), e.plan)));
+  const mes = mesActual();
+  const siguiente = mesVecino(mes, 1);
   const planes = Object.keys(PLANES);
   const esTambienDocente = u.roles.includes("docente");
   return (
@@ -33,9 +39,40 @@ async function Direccion({ u, estudiantes }: { u: Usuario; estudiantes: Estudian
           <div key={p} className={`cifra ${p}`}><strong>{estudiantes.filter((e) => paso(e) === p).length}</strong><span>{PASOS[p]}</span></div>
         ))}
       </div>
-      {estudiantes.map((e) => (
+      <p>
+        <strong>Mensualidad de {nombreMes(mes)}:</strong> {estudiantes.filter((e) => e.mes_pagado).length} al día ·{" "}
+        {estudiantes.filter((e) => !e.mes_pagado && e.pagado_en).length} en plazo hasta el 5 ·{" "}
+        {estudiantes.filter((e) => !e.pagado_en).length} sin pagar
+      </p>
+      {estudiantes.map((e, i) => (
         <article key={e.id} className="tarjeta fila-adm">
-          <div><h3>{e.alias} · {e.grado}°</h3><Insignia e={e} /><p className="nota">{e.acudiente}</p></div>
+          <div>
+            <h3>{e.alias} · {e.grado}°</h3>
+            <Insignia e={e} />
+            <p className="nota">{e.acudiente}</p>
+            <p className="nota">
+              {e.mes_pagado ? "Mes pagado" : e.pagado_en ? "Falta este mes (plazo hasta el 5)" : "Sin pagar este mes"} · {usos[i]}
+            </p>
+            <details>
+              <summary>Pagos</summary>
+              <ul className="simple">
+                {pagos.filter((p) => p.estudiante_id === e.id).map((p) => (
+                  <li key={p.mes}>{nombreMes(p.mes)}</li>
+                ))}
+              </ul>
+              {[mesVecino(mes, -1), siguiente].map((m) => {
+                const pagado = pagos.some((p) => p.estudiante_id === e.id && p.mes === m);
+                return (
+                  <form key={m} action={marcarPago}>
+                    <input type="hidden" name="id" value={e.id} />
+                    <input type="hidden" name="mes" value={m} />
+                    <input type="hidden" name="pagado" value={pagado ? "no" : "si"} />
+                    <button className="enlace">{pagado ? "Quitar" : "Confirmar"} {nombreMes(m)}</button>
+                  </form>
+                );
+              })}
+            </details>
+          </div>
           <form action={cambiarPlan}>
             <input type="hidden" name="id" value={e.id} />
             <Selector name="plan" etiqueta="Plan" valor={e.plan} opciones={planes.map((p) => [p, p])} />
@@ -46,8 +83,11 @@ async function Direccion({ u, estudiantes }: { u: Usuario; estudiantes: Estudian
           </form>
           <form action={marcarPago}>
             <input type="hidden" name="id" value={e.id} />
-            <input type="hidden" name="pagado" value={e.pagado_en ? "no" : "si"} />
-            <button className={e.pagado_en ? "btn claro" : "btn"}>{e.pagado_en ? "Quitar pago" : "Confirmar pago"}</button>
+            <input type="hidden" name="mes" value={mes} />
+            <input type="hidden" name="pagado" value={e.mes_pagado ? "no" : "si"} />
+            <button className={e.mes_pagado ? "btn claro" : "btn"}>
+              {e.mes_pagado ? "Quitar pago" : "Confirmar pago"} de {nombreMes(mes).split(" ")[0]}
+            </button>
           </form>
           <Link className="btn claro" href={`/estudiante/${e.id}`}>Ver ficha</Link>
         </article>
@@ -124,9 +164,12 @@ function Acudiente({ u, estudiantes }: { u: Usuario; estudiantes: Estudiante[] }
             <div className="tarjeta">
               <h2>Plan {e.plan}</h2>
               <p>{plan.precio} COP al mes · {plan.incluye}</p>
-              {e.pagado_en ? <p>Pago confirmado por la escuela.</p> : (
+              {e.mes_pagado ? <p>Pago de {nombreMes(mesActual())} confirmado por la escuela.</p> : (
                 <>
-                  <p>Pago pendiente de confirmar.</p>
+                  <p>
+                    Pago de {nombreMes(mesActual())} pendiente de confirmar.
+                    {e.pagado_en && " Las prácticas siguen activas hasta el día 5."}
+                  </p>
                   <a className="btn payu" href={plan.pago} target="_blank" rel="noopener noreferrer">Paga con PayU</a>
                   <p className="nota">Este botón abre el enlace de pago real de la escuela.</p>
                 </>
@@ -150,7 +193,8 @@ async function InicioEstudiante({ u, estudiantes }: { u: Usuario; estudiantes: E
     );
   }
   const listo = puedeEmpezar(e);
-  const [estrellas, racha, tareas] = listo
+  // Las estrellas ganadas se ven aunque venza la mensualidad
+  const [estrellas, racha, tareas] = e.autorizado_en
     ? await Promise.all([estrellasDe(pool, u, e.id), rachaDe(pool, u, e.id), tareasDe(pool, u, e.id)])
     : [0, 0, []];
   const pendientes = tareas.filter((t) => t.pendiente);
@@ -172,7 +216,7 @@ async function InicioEstudiante({ u, estudiantes }: { u: Usuario; estudiantes: E
           <p className="nota">Cuando tu familia y la escuela completen el registro, aquí verás tu diagnóstico y tus prácticas.</p>
         </section>
       )}
-      {listo && <AgendaEstudiante u={u} estudianteId={e.id} />}
+      {e.autorizado_en && e.docente_id && <AgendaEstudiante u={u} estudianteId={e.id} />}
       {listo && tieneDiagnostico(e.grado) && e.diagnostico_estado !== "terminado" && (
         <section className="tarjeta destacado">
           <h2>Diagnóstico de entrada</h2>

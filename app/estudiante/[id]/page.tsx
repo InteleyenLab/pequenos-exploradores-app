@@ -261,7 +261,13 @@ export default async function FichaEstudiante({
           )}
         </section>
 
-        <ClasesDeLaFicha u={u} estudianteId={est.id} puedeEditar={ficha.puedeEditar && ficha.puedeEmpezar} />
+        <ClasesDeLaFicha
+          u={u}
+          estudianteId={est.id}
+          plan={est.plan}
+          puedeEditar={ficha.puedeEditar && !!est.autorizado_en}
+          puedeAgendar={ficha.puedeEditar && ficha.puedeEmpezar}
+        />
       </main>
     </>
   );

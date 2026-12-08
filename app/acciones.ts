@@ -21,7 +21,7 @@ export async function asignarDocente(f: FormData) {
   revalidatePath("/inicio");
 }
 export async function marcarPago(f: FormData) {
-  await escuela.marcarPago(pool, await usuarioActual(), texto(f, "id"), texto(f, "pagado") === "si");
+  await escuela.marcarPago(pool, await usuarioActual(), texto(f, "id"), texto(f, "pagado") === "si", texto(f, "mes") || undefined);
   revalidatePath("/inicio");
 }
 export type ResultadoAviso = { error?: string };

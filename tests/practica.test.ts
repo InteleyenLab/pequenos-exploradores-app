@@ -39,6 +39,7 @@ before(async () => {
     [u.est1.id, u.papa.id, u.docA.id, u.dir.id],
   );
   estListo = r.rows[0].id;
+  await pool.query(`insert into pago (estudiante_id, mes) values ($1, date_trunc('month', now() at time zone 'America/Bogota'))`, [estListo]);
   db = await pool.connect();
   await db.query("begin");
 });

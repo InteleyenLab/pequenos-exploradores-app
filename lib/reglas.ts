@@ -29,9 +29,9 @@ export const puede = (rol: Rol | Rol[], accion: Accion): boolean => {
 };
 
 export const PLANES = {
-  Inicial: { precio: "$149.000", incluye: "6 clases al mes", pago: "https://biz.payulatam.com/L0f5b88EB9473C2" },
-  Intermedio: { precio: "$199.000", incluye: "10 horas al mes", pago: "https://biz.payulatam.com/L0f5b8836CF7BA9" },
-  Avanzado: { precio: "$399.000", incluye: "20 horas al mes", pago: "https://biz.payulatam.com/L0f5b889D71AFD5" },
+  Inicial: { precio: "$149.000", incluye: "6 clases al mes", cupo: 6, unidad: "clases", pago: "https://biz.payulatam.com/L0f5b88EB9473C2" },
+  Intermedio: { precio: "$199.000", incluye: "10 horas al mes", cupo: 10, unidad: "horas", pago: "https://biz.payulatam.com/L0f5b8836CF7BA9" },
+  Avanzado: { precio: "$399.000", incluye: "20 horas al mes", cupo: 20, unidad: "horas", pago: "https://biz.payulatam.com/L0f5b889D71AFD5" },
 } as const;
 export type Plan = keyof typeof PLANES;
 export const esPlan = (x: unknown): x is Plan => typeof x === "string" && Object.hasOwn(PLANES, x);

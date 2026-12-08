@@ -27,10 +27,11 @@ before(async () => {
   await persona("alumno", "estudiante");
   const r = await pool.query(
     `insert into estudiante (alias, grado, plan, cuenta_id, acudiente_id, docente_id, autorizado_en, autorizado_por, autorizacion_version, pagado_en, pagado_por)
-     values ('ClaseUno', 7, 'Inicial', $1, $2, $3, now(), $2, 'borrador-1', now(), $4) returning id`,
+     values ('ClaseUno', 7, 'Intermedio', $1, $2, $3, now(), $2, 'borrador-1', now(), $4) returning id`,
     [u.alumno.id, u.papa.id, u.docA.id, u.dir.id],
   );
   est = r.rows[0].id;
+  await pool.query(`insert into pago (estudiante_id, mes) values ($1, date_trunc('month', now() at time zone 'America/Bogota'))`, [est]);
 });
 
 after(async () => {
@@ -73,6 +74,11 @@ test("regla de cancelación: 12 horas, 2 reposiciones al mes, 1 por salud", asyn
   assert.strictEqual(clases.seRepone(base), false);
   assert.strictEqual(clases.seRepone({ ...base, salud: true }), true);
   assert.strictEqual(clases.seRepone({ ...base, salud: true, previas: { aTiempo: 0, salud: 1 } }), false);
+  // Plan Inicial: horarios fijos, solo salud (una vez) o cancelación de la escuela
+  assert.strictEqual(clases.seRepone({ ...base, plan: "Inicial", aTiempo: true }), false);
+  assert.strictEqual(clases.seRepone({ ...base, plan: "Inicial", aTiempo: true, salud: true }), true);
+  assert.strictEqual(clases.seRepone({ ...base, plan: "Inicial", salud: true, previas: { aTiempo: 0, salud: 1 } }), false);
+  assert.strictEqual(clases.seRepone({ ...base, plan: "Inicial", quien: "escuela" }), true);
 
   // En la base: la tercera a tiempo del mismo mes ya no se repone, y el aviso tarde tampoco
   const mes = new Date(Date.now() + 70 * 86400_000).toISOString().slice(0, 7);

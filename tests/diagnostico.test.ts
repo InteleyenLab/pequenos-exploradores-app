@@ -40,6 +40,7 @@ before(async () => {
     [u.est1.id, u.papa.id, u.docA.id, u.dir.id],
   );
   estListo = r.rows[0].id;
+  await pool.query(`insert into pago (estudiante_id, mes) values ($1, date_trunc('month', now() at time zone 'America/Bogota'))`, [estListo]);
   const r2 = await pool.query(
     `insert into estudiante (alias, grado, plan, cuenta_id, acudiente_id, docente_id, autorizado_en, autorizado_por, autorizacion_version, pagado_en, pagado_por)
      values ('DiagConc', 8, 'Intermedio', $1, $2, $3, now(), $2, 'borrador-1', now(), $4)
@@ -47,6 +48,7 @@ before(async () => {
     [u.est2.id, u.papa.id, u.docA.id, u.dir.id],
   );
   estConc = r2.rows[0].id;
+  await pool.query(`insert into pago (estudiante_id, mes) values ($1, date_trunc('month', now() at time zone 'America/Bogota'))`, [estConc]);
   db = await pool.connect();
   await db.query("begin");
 });
@@ -110,7 +112,7 @@ test("permisos de diagnóstico niegan otro estudiante, otro docente, otros roles
   await negado(diagnostico.preguntaActual(db, u.estSin, sinReq));
   await db.query(`update estudiante set autorizado_en = now(), autorizado_por = $2 where id = $1`, [sinReq, u.papa.id]);
   await negado(diagnostico.preguntaActual(db, u.estSin, sinReq));
-  await db.query(`update estudiante set pagado_en = now(), pagado_por = $2 where id = $1`, [sinReq, u.dir.id]);
+  await db.query(`insert into pago (estudiante_id, mes) values ($1, date_trunc('month', now() at time zone 'America/Bogota'))`, [sinReq]);
   await negado(diagnostico.preguntaActual(db, u.estSin, sinReq));
 
   // Grado de primaria
@@ -121,6 +123,7 @@ test("permisos de diagnóstico niegan otro estudiante, otro docente, otros roles
       [u.estPrim.id, u.papa.id, u.docA.id],
     )
   ).rows[0].id as string;
+  await db.query(`insert into pago (estudiante_id, mes) values ($1, date_trunc('month', now() at time zone 'America/Bogota'))`, [prim]);
   await assert.rejects(diagnostico.preguntaActual(db, u.estPrim, prim), /6° a 11°/);
 
   // Docente asignado y Dirección con rol doble asignada sí pueden

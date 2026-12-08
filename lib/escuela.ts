@@ -1,6 +1,7 @@
 // Operaciones sobre los datos. Cada una comprueba el permiso antes de tocar nada.
 import { randomInt, randomUUID } from "node:crypto";
 import { auth } from "./auth.ts";
+import { mesActual, mesVecino } from "./pagos.ts";
 import { anotar } from "./privacidad.ts";
 import { AUTORIZACION, esPlan, puede, type Accion, type Plan, type Rol } from "./reglas.ts";
 
@@ -10,7 +11,9 @@ export type Estudiante = {
   id: string; alias: string; grado: number; plan: Plan;
   acudiente_id: string; docente_id: string | null;
   acudiente: string; docente: string | null;
-  autorizado_en: Date | null; pagado_en: Date | null;
+  autorizado_en: Date | null;
+  pagado_en: Date | null; // al día, contando los 5 días de plazo
+  mes_pagado: boolean; // el mes en curso
   diagnostico_estado: "ninguno" | "en_curso" | "terminado";
 };
 export type Credencial = { nombre: string; usuario: string; clave: string };
@@ -40,7 +43,9 @@ export async function listarEstudiantes(db: Db, u: Usuario | null, vista?: Rol):
   if (!u.roles.includes(rolActivo)) throw new SinPermiso();
   const filtro = FILTRO[rolActivo];
   const { rows } = await db.query(
-    `select e.id, e.alias, e.grado, e.plan, e.acudiente_id, e.docente_id, e.autorizado_en, e.pagado_en,
+    `select e.id, e.alias, e.grado, e.plan, e.acudiente_id, e.docente_id, e.autorizado_en, pago_vigente(e.id) as pagado_en,
+            exists (select 1 from pago p where p.estudiante_id = e.id
+                     and p.mes = date_trunc('month', now() at time zone 'America/Bogota')::date) as mes_pagado,
             a.name as acudiente, d.name as docente,
             case
               when dg.id is null then 'ninguno'
@@ -123,13 +128,18 @@ export async function activarRolDocente(db: Db, u: Usuario | null, activo: boole
   await anotar(db, u.id, "rol_docente", `cuenta:${u.id}:${activo ? "si" : "no"}`);
 }
 
-export async function marcarPago(db: Db, u: Usuario | null, estudianteId: string, pagado: boolean) {
+// Se puede confirmar el mes en curso, el anterior (pago atrasado) o el siguiente (adelantado).
+export async function marcarPago(db: Db, u: Usuario | null, estudianteId: string, pagado: boolean, mes = mesActual()) {
   exigir(u, "administrar");
+  if (![-1, 0, 1].some((n) => mesVecino(mesActual(), n) === mes)) throw new Error("Mes no válido");
   unaFila(await db.query(
-    `update estudiante set pagado_en = case when $2 then now() end, pagado_por = case when $2 then $3 end where id = $1`,
-    [estudianteId, pagado, u.id],
+    pagado
+      ? `insert into pago (estudiante_id, mes, confirmado_por) select id, $2::date, $3 from estudiante where id = $1
+         on conflict (estudiante_id, mes) do update set confirmado_en = pago.confirmado_en`
+      : `delete from pago where estudiante_id = $1 and mes = $2::date`,
+    pagado ? [estudianteId, `${mes}-01`, u.id] : [estudianteId, `${mes}-01`],
   ));
-  await anotar(db, u.id, "pago", `estudiante:${estudianteId}:${pagado ? "si" : "no"}`);
+  await anotar(db, u.id, "pago", `estudiante:${estudianteId}:${mes}:${pagado ? "si" : "no"}`);
 }
 
 export async function autorizar(db: Db, u: Usuario | null, estudianteId: string) {
