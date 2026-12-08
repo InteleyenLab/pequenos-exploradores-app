@@ -103,3 +103,25 @@ test("solo Dirección lista las cuentas", async () => {
   }
   assert.ok(!cuentas.some((c) => c.rol === "direccion"));
 });
+
+test("nadie puede cambiar su nombre ni su usuario desde update-user", async () => {
+  const entrada = await auth.api.signInUsername({
+    body: { username: credencialAcudiente.usuario, password: credencialAcudiente.clave },
+    returnHeaders: true,
+  });
+  const cookie = entrada.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
+  const headers = new Headers({ cookie });
+  await assert.rejects(auth.api.updateUser({ headers, body: { name: "Otro Nombre" } }));
+  await assert.rejects(auth.api.updateUser({ headers, body: { username: "otro.usuario" } as never }));
+  const res = await auth.handler(
+    new Request("http://127.0.0.1:3100/api/auth/update-user", {
+      method: "POST",
+      headers: { "content-type": "application/json", cookie },
+      body: JSON.stringify({ name: "Hack", username: "hack.user" }),
+    }),
+  );
+  assert.strictEqual(res.status, 403);
+  const { rows } = await pool.query(`select name, username from "user" where id = $1`, [u.papaA.id]);
+  assert.strictEqual(rows[0].name, "T papaA");
+  assert.strictEqual(rows[0].username, credencialAcudiente.usuario);
+});

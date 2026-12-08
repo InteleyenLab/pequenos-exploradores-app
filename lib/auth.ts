@@ -1,4 +1,5 @@
 import { betterAuth } from "better-auth";
+import { APIError, createAuthMiddleware } from "better-auth/api";
 import { admin, username } from "better-auth/plugins";
 import { pool } from "./db.ts";
 
@@ -11,6 +12,13 @@ export const auth = betterAuth({
       rol: { type: "string", required: true, input: false, defaultValue: "estudiante" },
     },
   },
+  hooks: {
+    before: createAuthMiddleware(async (ctx) => {
+      if (ctx.path === "/update-user") {
+        throw new APIError("FORBIDDEN", { message: "No se permite cambiar los datos de la cuenta." });
+      }
+    }),
+  },
   // admin() se usa solo para crear cuentas desde el servidor; ningún usuario tiene su rol "admin"
-  plugins: [username(), admin()],
+  plugins: [username({ immutableUsername: true }), admin()],
 });
