@@ -8,8 +8,9 @@ h3 { font-size: 1.05rem; margin-bottom: 6px; }
 :focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
 
 .entrada { min-height: 100vh; display: grid; place-items: center; padding: 20px; background: linear-gradient(90deg, var(--teal), var(--lime)); }
-.entrada form { width: min(420px, 100%); }
+.entrada .tarjeta { width: min(440px, 100%); display: grid; gap: 12px; }
 .entrada img { width: min(260px, 100%); height: auto; margin-inline: auto; }
+.acciones-fila { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 
 .top { background: #fff; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 12px max(20px, (100% - 1120px) / 2); }
 .top img { width: min(230px, 60vw); height: auto; }

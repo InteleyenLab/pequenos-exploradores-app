@@ -3,7 +3,7 @@ import { randomInt, randomUUID } from "node:crypto";
 import { auth } from "./auth.ts";
 import { AUTORIZACION, esPlan, puede, type Accion, type Plan, type Rol } from "./reglas.ts";
 
-export type Usuario = { id: string; rol: Rol; name: string };
+export type Usuario = { id: string; rol: Rol; name: string; debeCambiarClave: boolean };
 export type Db = { query: (sql: string, valores?: unknown[]) => Promise<{ rows: any[]; rowCount: number | null }> };
 export type Estudiante = {
   id: string; alias: string; grado: number; plan: Plan;
@@ -17,7 +17,7 @@ export class SinPermiso extends Error {
   constructor() { super("Sin permiso"); }
 }
 function exigir(u: Usuario | null, accion: Accion): asserts u is Usuario {
-  if (!u || !puede(u.rol, accion)) throw new SinPermiso();
+  if (!u || u.debeCambiarClave || !puede(u.rol, accion)) throw new SinPermiso();
 }
 function unaFila(r: { rowCount: number | null }) {
   if (r.rowCount !== 1) throw new SinPermiso();
@@ -105,7 +105,7 @@ export async function crearCuenta(rol: Rol, nombre: string, usuario = `${base(no
   const clave = nuevaClave();
   const { user } = await auth.api.createUser({
     // El correo es interno y no recibe mensajes
-    body: { name: nombre, email: `${randomUUID()}@cuentas.invalid`, password: clave, data: { rol, username: usuario } },
+    body: { name: nombre, email: `${randomUUID()}@cuentas.invalid`, password: clave, data: { rol, username: usuario, debe_cambiar_clave: true } },
   });
   return { id: user.id, credencial: { nombre, usuario, clave } as Credencial };
 }
@@ -166,6 +166,18 @@ export async function nuevaClavePara(db: Db, u: Usuario | null, cuentaId: string
   const clave = nuevaClave();
   const ctx = await auth.$context;
   await ctx.internalAdapter.updatePassword(cuentaId, await ctx.password.hash(clave));
+  await db.query(`update "user" set debe_cambiar_clave = true where id = $1`, [cuentaId]);
   await db.query(`delete from session where "userId" = $1`, [cuentaId]);
   return { nombre: rows[0].name, usuario: rows[0].username, clave };
+}
+
+export async function cambiarMiClave(db: Db, u: Usuario | null, headers: Headers, actual: string, nueva: string) {
+  if (!u) throw new SinPermiso();
+  if (nueva.length < 8) throw new Error("La clave nueva debe tener al menos 8 caracteres.");
+  if (nueva === actual) throw new Error("La clave nueva debe ser distinta a la actual.");
+  await auth.api.changePassword({
+    headers,
+    body: { currentPassword: actual, newPassword: nueva, revokeOtherSessions: false },
+  });
+  await db.query(`update "user" set debe_cambiar_clave = false where id = $1`, [u.id]);
 }

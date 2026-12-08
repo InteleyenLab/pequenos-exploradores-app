@@ -8,5 +8,6 @@ export async function usuarioActual(): Promise<Usuario | null> {
   const s = await auth.api.getSession({ headers: await headers() });
   if (!s) return null;
   const rol = (s.user as { rol?: unknown }).rol;
-  return esRol(rol) ? { id: s.user.id, rol, name: s.user.name } : null;
+  const debeCambiarClave = Boolean((s.user as { debe_cambiar_clave?: unknown }).debe_cambiar_clave);
+  return esRol(rol) ? { id: s.user.id, rol, name: s.user.name, debeCambiarClave } : null;
 }

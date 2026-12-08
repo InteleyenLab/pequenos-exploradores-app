@@ -112,6 +112,7 @@ function Acudiente({ estudiantes }: { estudiantes: Estudiante[] }) {
 export default async function Inicio() {
   const u = await usuarioActual();
   if (!u) redirect("/entrar");
+  if (u.debeCambiarClave) redirect("/clave");
   const estudiantes = await listarEstudiantes(pool, u);
   return (
     <>

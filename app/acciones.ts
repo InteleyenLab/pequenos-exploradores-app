@@ -2,6 +2,8 @@
 
 // Lo que el navegador puede pedir. La identidad sale siempre de la sesión, nunca del formulario.
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 import { pool } from "../lib/db.ts";
 import * as escuela from "../lib/escuela.ts";
 import { usuarioActual } from "../lib/sesion.ts";
@@ -56,4 +58,28 @@ export async function crearDocente(_: Resultado, f: FormData) {
 }
 export async function nuevaClave(_: Resultado, f: FormData) {
   return conResultado(async () => [await escuela.nuevaClavePara(pool, await usuarioActual(), texto(f, "cuenta"))]);
+}
+
+export type ResultadoClave = { error?: string };
+
+export async function cambiarClavePropia(_: ResultadoClave, f: FormData): Promise<ResultadoClave> {
+  const u = await usuarioActual();
+  if (!u) return { error: "Tu sesión se cerró. Vuelve a entrar." };
+  const actual = texto(f, "actual");
+  const nueva = texto(f, "nueva");
+  const confirmacion = texto(f, "confirmacion");
+  if (nueva !== confirmacion) return { error: "Las dos claves nuevas no coinciden." };
+  try {
+    await escuela.cambiarMiClave(pool, u, await headers(), actual, nueva);
+  } catch (e) {
+    if (e instanceof Error && /8 caracteres|distinta/.test(e.message)) return { error: e.message };
+    const textoError = e instanceof Error ? e.message : "";
+    const codigo = (e as { body?: { code?: string }; code?: string } | null)?.body?.code ?? (e as { code?: string } | null)?.code ?? "";
+    if (codigo === "INVALID_PASSWORD" || /invalid password/i.test(textoError)) {
+      return { error: "La clave actual no es correcta." };
+    }
+    console.error(e);
+    return { error: "No se pudo cambiar la clave." };
+  }
+  redirect("/inicio");
 }

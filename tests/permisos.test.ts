@@ -14,7 +14,7 @@ let alfa: string; // estudiante de prueba
 async function persona(clave: string, rol: Usuario["rol"]) {
   const c = await escuela.crearCuenta(rol, `T ${clave}`);
   creadas.push(c.id);
-  u[clave] = { id: c.id, rol, name: `T ${clave}` };
+  u[clave] = { id: c.id, rol, name: `T ${clave}`, debeCambiarClave: false };
   return c;
 }
 
@@ -124,4 +124,49 @@ test("nadie puede cambiar su nombre ni su usuario desde update-user", async () =
   const { rows } = await pool.query(`select name, username from "user" where id = $1`, [u.papaA.id]);
   assert.strictEqual(rows[0].name, "T papaA");
   assert.strictEqual(rows[0].username, credencialAcudiente.usuario);
+});
+
+test("clave inicial o regenerada obliga a cambiarla antes de actuar", async () => {
+  const nueva = await escuela.crearCuenta("docente", "T Nueva");
+  creadas.push(nueva.id);
+  const inicial = await pool.query(`select debe_cambiar_clave from "user" where id = $1`, [nueva.id]);
+  assert.strictEqual(inicial.rows[0].debe_cambiar_clave, true);
+
+  const docPendiente: Usuario = { id: nueva.id, rol: "docente", name: "T Nueva", debeCambiarClave: true };
+  await negado(escuela.listarEstudiantes(db, docPendiente));
+
+  const dirPendiente: Usuario = { ...u.dir, debeCambiarClave: true };
+  await negado(escuela.listarCuentas(db, dirPendiente));
+  await negado(escuela.cambiarPlan(db, dirPendiente, alfa, "Avanzado"));
+  await negado(escuela.asignarDocente(db, dirPendiente, alfa, u.docA.id));
+  await negado(escuela.marcarPago(db, dirPendiente, alfa, true));
+  await negado(escuela.inscribir(db, dirPendiente, { alias: "X", grado: 6, plan: "Inicial", acudiente: "Y" }));
+  await negado(escuela.crearDocente(dirPendiente, "X"));
+  await negado(escuela.nuevaClavePara(db, dirPendiente, nueva.id));
+
+  const acPendiente: Usuario = { ...u.papaA, debeCambiarClave: true };
+  await negado(escuela.autorizar(db, acPendiente, alfa));
+
+  const entrada = await auth.api.signInUsername({
+    body: { username: nueva.credencial.usuario, password: nueva.credencial.clave },
+    returnHeaders: true,
+  });
+  const headers = new Headers({ cookie: entrada.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ") });
+  const sesionAntes = await auth.api.getSession({ headers });
+  assert.strictEqual((sesionAntes?.user as { debe_cambiar_clave?: unknown } | undefined)?.debe_cambiar_clave, true);
+
+  await assert.rejects(escuela.cambiarMiClave(pool, docPendiente, headers, "clave-mala", "nueva1234"));
+  await assert.rejects(escuela.cambiarMiClave(pool, docPendiente, headers, nueva.credencial.clave, nueva.credencial.clave));
+  await assert.rejects(escuela.cambiarMiClave(pool, docPendiente, headers, nueva.credencial.clave, "corta"));
+
+  await escuela.cambiarMiClave(pool, docPendiente, headers, nueva.credencial.clave, "clave-nueva-99");
+  const despues = await pool.query(`select debe_cambiar_clave from "user" where id = $1`, [nueva.id]);
+  assert.strictEqual(despues.rows[0].debe_cambiar_clave, false);
+  const sesionDespues = await auth.api.getSession({ headers });
+  assert.strictEqual((sesionDespues?.user as { debe_cambiar_clave?: unknown } | undefined)?.debe_cambiar_clave, false);
+
+  await escuela.nuevaClavePara(pool, u.dir, nueva.id);
+  const regen = await pool.query(`select debe_cambiar_clave from "user" where id = $1`, [nueva.id]);
+  assert.strictEqual(regen.rows[0].debe_cambiar_clave, true);
+  assert.strictEqual(await auth.api.getSession({ headers }), null);
 });
