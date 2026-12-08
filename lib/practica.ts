@@ -7,7 +7,8 @@ import { SinPermiso, type Db, type Usuario } from "./escuela.ts";
 import { explicacionParaEstudiante } from "./explicaciones.ts";
 import { crearItem, igual, instruccionDe, leer, GRADO_DE, mostrar, resumen, SKILLS, type EstadoDiagnostico, type SkillId } from "./motor.ts";
 import { armarMapa, baseDe, dominioDe, siguientePaso, type Dominio, type Mapa } from "./grafo.ts";
-import { explicar, iaActiva } from "./ia.ts";
+import { ayudar, explicar, iaActiva } from "./ia.ts";
+import { AYUDAS, type Ayuda } from "./reglas.ts";
 import { pistaDeError, solucionPasoAPaso } from "./pistas.ts";
 import { anotar } from "./privacidad.ts";
 import { calcularRacha, diaEnColombia } from "./racha.ts";
@@ -890,22 +891,82 @@ export async function rutaDe(db: Db, u: Usuario | null, tema: string): Promise<R
   };
 }
 
-export const TOPE_IA_DIARIO = 10;
+export const TOPE_IA_DIARIO = 30;
 export type RespuestaIA = { explicacion: string; falta: { skill: SkillId; nombre: string } | null } | { aviso: string };
+
+// Cuenta un uso de IA del día; false cuando ya no quedan
+async function gastarIA(db: Db, cuentaId: string, detalle: string) {
+  const usadas = (await db.query(
+    `select count(*)::int as n from auditoria
+      where usuario_id = $1 and accion = 'ia'
+        and (creado_en at time zone 'America/Bogota')::date = (now() at time zone 'America/Bogota')::date`,
+    [cuentaId],
+  )).rows[0].n as number;
+  if (usadas >= TOPE_IA_DIARIO) return false;
+  await anotar(db, cuentaId, "ia", detalle);
+  return true;
+}
+
+export type PedidoAyuda = Ayuda | "parecido";
+export type RespuestaAyuda =
+  | { texto: string; ejemplo: { ejercicio: string; pasos: string[] } | null; deIA: boolean }
+  | { aviso: string };
+
+// ¿El texto suelta la respuesta? Busca "= 7", "es 7", "respuesta: 7"…
+export function diceLaRespuesta(texto: string, respuesta: string) {
+  const n = respuesta.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`(=|\\bes|\\bson|\\bda|respuesta:?|resultado:?)\\s*${n}(?![\\d/]|[.,]\\d)`, "i").test(texto);
+}
+
+// Ayuda dentro del reto actual. El ejercicio y lo que respondió salen del servidor, no de la pantalla.
+// "parecido" resuelve otro ejercicio del mismo tema sin IA; también es el respaldo si la IA no responde.
+export async function ayudaEnReto(db: Db, u: Usuario | null, tareaId: string, pedido: PedidoAyuda, pedir?: typeof fetch): Promise<RespuestaAyuda> {
+  const fila = await cargarTareaEstudiante(db, u, tareaId);
+  const p = await estadoTarea(db, fila);
+  if (p.terminada || p.esRefuerzo) return { aviso: "Este es para que lo intentes sin ayuda. ¡Tú puedes!" };
+  const skill = fila.habilidad;
+  const item = crearItem(skill, (Number(fila.semilla) + (p.orden - 1) * 7919) >>> 0);
+
+  if (pedido !== "parecido" && Object.hasOwn(AYUDAS, pedido) && iaActiva() && (await gastarIA(db, u!.id, `ayuda:${skill}`))) {
+    const grado = (await db.query(`select grado from estudiante where id = $1`, [fila.estudiante_id])).rows[0].grado as number;
+    const fallo = (await db.query(
+      `select ultima_dada, ultimo_error from intento_practica where tarea_id = $1 and orden = $2`,
+      [fila.id, p.orden],
+    )).rows[0];
+    const texto = await ayudar(
+      {
+        grado,
+        tema: SKILLS[skill].nombre,
+        ejercicio: [instruccionDe(skill, item.texto), item.texto].filter(Boolean).join(" "),
+        ayuda: pedido,
+        // Solo sale si es un número; cualquier otro texto se queda aquí
+        respondio: fallo && leer(fallo.ultima_dada) ? String(fallo.ultima_dada).trim() : null,
+        errorProbable: fallo?.ultimo_error ?? null,
+      },
+      pedir,
+    );
+    // Si aun así soltó la respuesta, no se muestra
+    if (texto && !diceLaRespuesta(texto, mostrar(skill, item.respuesta))) return { texto, ejemplo: null, deIA: true };
+  }
+
+  let otro = crearItem(skill, randomInt(1, 2 ** 31));
+  for (let i = 0; i < 5 && otro.texto === item.texto; i++) otro = crearItem(skill, randomInt(1, 2 ** 31));
+  return {
+    texto: "Mira cómo se resuelve uno parecido y después haces el tuyo:",
+    ejemplo: {
+      ejercicio: [instruccionDe(skill, otro.texto), otro.texto].filter(Boolean).join(" "),
+      pasos: solucionPasoAPaso(skill, otro.datos, otro.respuesta),
+    },
+    deIA: false,
+  };
+}
 
 // Explicación alternativa con IA. Usa el último ejercicio fallado del tema, o uno nuevo.
 export async function explicarConIA(db: Db, u: Usuario | null, tema: string, pedir?: typeof fetch): Promise<RespuestaIA> {
   const est = await practicante(db, u, tema);
   const skill = est.skill;
   if (!iaActiva()) return { aviso: "La explicación con IA no está disponible." };
-  const usadas = (await db.query(
-    `select count(*)::int as n from auditoria
-      where usuario_id = $1 and accion = 'ia'
-        and (creado_en at time zone 'America/Bogota')::date = (now() at time zone 'America/Bogota')::date`,
-    [u!.id],
-  )).rows[0].n as number;
-  if (usadas >= TOPE_IA_DIARIO) return { aviso: "Por hoy ya usaste todas las explicaciones. Mañana hay más." };
-  await anotar(db, u!.id, "ia", `tema:${skill}`);
+  if (!(await gastarIA(db, u!.id, `tema:${skill}`))) return { aviso: "Por hoy ya usaste todas las explicaciones. Mañana hay más." };
 
   const fallo = (await db.query(
     `select t.semilla, r.orden, r.dada from respuesta r join tarea t on t.id = r.tarea_id

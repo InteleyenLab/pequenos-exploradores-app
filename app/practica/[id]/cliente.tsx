@@ -11,6 +11,8 @@ import { BotonSonido, sonar, Sonoro } from "../../componentes/sonidos.tsx";
 import { animo, BotonesFinal, Confeti, Logro, Transicion, type Salto } from "../../componentes/fiesta.tsx";
 import { Expresion } from "../../componentes/mate.tsx";
 import { Respuesta } from "../../componentes/respuesta.tsx";
+import { Explicar } from "../../ruta/[skill]/explicar.tsx";
+import { Ayudante } from "./ayudante.tsx";
 import { Descubre, Parejas } from "./calentamiento.tsx";
 import { PanelPista, TarjetaCorreccion } from "./escalera.tsx";
 
@@ -25,6 +27,7 @@ export function ClientePractica({
   rachaInicial = 0,
   meta,
   color,
+  conIA = false,
 }: {
   tareaId: string;
   inicial: PreguntaTarea;
@@ -34,6 +37,7 @@ export function ClientePractica({
   rachaInicial?: number;
   meta?: string;
   color?: string | null;
+  conIA?: boolean;
 }) {
   const mayor = etapa === "bachillerato" || etapa === "media";
   // Se guarda al entrar: al responder, el servidor deja de enviarlo y no debe cambiar la pantalla
@@ -177,6 +181,7 @@ export function ClientePractica({
           ) : correccion && !correccion.correcta ? (
             <section className="tarjeta centro">
               <TarjetaCorreccion correccion={correccion} sinBoton />
+              {conIA && <Explicar skill={pregunta.skill} meta={meta ?? pregunta.skill} />}
               {noEntiendo}
             </section>
           ) : correccion ? (
@@ -196,6 +201,10 @@ export function ClientePractica({
               {instruccion && <p className="instruccion">{instruccion}</p>}
               <p className={`ejercicio ${pregunta.texto.length > 18 ? "largo" : ""}`}><Expresion texto={pregunta.texto} /></p>
               <PanelPista pista={pista} />
+              {!pregunta.esRefuerzo && (
+                // La clave cambia en cada intento: vuelve a contar el tiempo antes de ofrecer la mano
+                <Ayudante key={`${clave}-${pregunta.intento}`} tareaId={tareaId} conIA={conIA} fallo={!!pista} />
+              )}
               {pista && noEntiendo}
               <form id="form-practica" onSubmit={manejarSubmit}>
                 <Respuesta

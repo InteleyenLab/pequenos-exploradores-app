@@ -7,11 +7,19 @@ import { ExploradorSvg } from "../../componentes/explorador.tsx";
 import { Confeti } from "../../componentes/fiesta.tsx";
 import { Expresion } from "../../componentes/mate.tsx";
 
+// Distintas formas de animar; cambia según el ejercicio para que no suene a máquina
+const ANIMOS = [
+  "¡Uy, estuvo cerquita! Otra vez",
+  "Buen intento. Míralo con calma",
+  "Casi, casi. Tú puedes",
+  "Así se aprende: probando. Va de nuevo",
+];
+
 export function PanelPista({ pista }: { pista: ResultadoRespuesta | null }) {
   if (!pista) return null;
   return (
     <div className="pista" role="status">
-      <p><b>Casi. Intenta una vez más</b></p>
+      <p><b>{ANIMOS[pista.orden % ANIMOS.length]}</b></p>
       {pista.pista && <p><Expresion texto={pista.pista} /></p>}
       {pista.causa && <p className="nota">Fíjate: {pista.causa.toLowerCase()}.</p>}
       <ApoyoSvg apoyo={pista.apoyo} />

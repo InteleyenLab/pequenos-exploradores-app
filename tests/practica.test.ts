@@ -513,6 +513,39 @@ test("la ruta de repaso y la explicación con IA: solo el estudiante, sin datos 
   }
 });
 
+test("la ayuda dentro del reto: habla de lo que respondió, no suelta la respuesta y sin IA muestra uno parecido", async () => {
+  assert.ok(practica.diceLaRespuesta("Entonces la respuesta es 12.", "12"));
+  assert.ok(practica.diceLaRespuesta("3 + 4 = 7", "7"));
+  assert.ok(!practica.diceLaRespuesta("Es 125 veces más fácil", "12"));
+  assert.ok(!practica.diceLaRespuesta("Piensa en 7 arepas, ¿cuántas faltan?", "7"));
+
+  const id = await practica.practicarTema(db, u.est1, "E3");
+  const p = await practica.preguntaDeTarea(db, u.est1, id);
+  assert.ok(!p.terminada);
+  await assert.rejects(practica.ayudaEnReto(db, u.docA, id, "pista"), escuela.SinPermiso);
+  const sinIA = await practica.ayudaEnReto(db, u.est1, id, "parecido");
+  assert.ok("ejemplo" in sinIA && sinIA.ejemplo && sinIA.ejemplo.pasos.length > 0 && !sinIA.deIA);
+
+  if (!p.esRefuerzo && p.intento === 1) await practica.responderTarea(db, u.est1, id, p.orden, "98765");
+  await db.query(`delete from auditoria where usuario_id = $1 and accion = 'ia'`, [u.est1.id]);
+  const antes = process.env.DEEP;
+  process.env.DEEP = "clave-de-prueba";
+  let enviado = "";
+  const falso = (async (_: unknown, init?: RequestInit) => {
+    enviado = String(init?.body);
+    return Response.json({ choices: [{ message: { content: JSON.stringify({ texto: "¡Uy! Ibas bien. ¿Qué harías primero?" }) } }] });
+  }) as typeof fetch;
+  try {
+    const r = await practica.ayudaEnReto(db, u.est1, id, "pista", falso);
+    assert.ok("deIA" in r && r.deIA);
+    assert.ok(enviado.includes("98765"), "lleva el número que respondió");
+    for (const secreto of ["PracUno", "P est1", u.est1.id, estListo, id]) assert.ok(!enviado.includes(secreto), secreto);
+  } finally {
+    if (antes) process.env.DEEP = antes;
+    else delete process.env.DEEP;
+  }
+});
+
 test("cada estudiante cambia solo su color y solo a los de la lista", async () => {
   await escuela.cambiarColor(db, u.est1, "morado");
   assert.strictEqual(await escuela.colorDe(db, { id: estListo }), "morado");

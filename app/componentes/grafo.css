@@ -1,24 +1,39 @@
 .grafo { min-width: 0; text-align: left; }
 .grafo-aviso { min-height: 3.2em; margin-bottom: 8px; font-size: .9rem; }
-.grafo-rollo { overflow-x: auto; border: 1px solid #d9e6ec; border-radius: 16px; background: #fff; padding: 0 12px 12px; }
-.grafo-lienzo { position: relative; }
-.grafo-lienzo svg { position: absolute; inset: 0; pointer-events: none; }
-.grafo-lienzo path { fill: none; stroke: #b9c8d1; stroke-width: 2; transition: stroke .2s, opacity .2s; }
-.grafo-lienzo path.luz { stroke: var(--orange); stroke-width: 3.5; }
-.grafo-lienzo path.tenue { opacity: .18; }
-.grafo-grado { position: absolute; top: 6px; text-align: center; font-weight: 800; font-size: .85rem; }
-.grafo-carril { position: absolute; left: 0; right: 0; border-top: 1px dashed #cdd5da; }
-.grafo-carril span { position: sticky; left: 0; display: inline-block; padding-top: 3px; font-size: .72rem; font-weight: 800; color: #51606e; }
-.grafo button.grafo-tema { position: absolute; display: block; overflow: hidden; margin: 0; padding: 3px 6px; font: inherit; font-size: .72rem; font-weight: 700; line-height: 1.2; text-align: center; color: var(--ink); border: 2px solid transparent; border-radius: 12px; cursor: pointer; transition: opacity .2s, transform .12s; }
-.grafo button.grafo-tema:hover { transform: translateY(-2px); }
-.grafo button.grafo-tema.numerico { background: #d9eff2; }
-.grafo button.grafo-tema.variacional { background: #e9defb; }
-.grafo button.grafo-tema.espacial { background: #fde7d4; }
-.grafo button.grafo-tema.metrico { background: #eaf2c4; }
-.grafo button.grafo-tema.aleatorio { background: #fbdce5; }
-/* Con datos del estudiante, el color dice qué sabe */
-.grafo button.grafo-tema.si { background: #d8ecb4; border-color: #6fbf3a; }
-.grafo button.grafo-tema.no { background: #fbd5df; border-color: #c2255c; }
-.grafo button.grafo-tema.nose { background: #eef2f4; }
-.grafo button.grafo-tema[aria-pressed="true"] { border-color: var(--ink); border-width: 3px; }
-.grafo button.grafo-tema.tenue { opacity: .25; }
+.grafo-marco { position: relative; overflow: hidden; border-radius: 20px; background: radial-gradient(circle at 50% 45%, #1d2547, #0d1122 75%); }
+.grafo-marco svg { display: block; width: 100%; height: min(72vh, 600px); touch-action: pan-y; cursor: grab; user-select: none; }
+.grafo-marco svg:active { cursor: grabbing; }
+.grafo line { stroke: #8791b8; stroke-opacity: .35; stroke-width: 1.2; vector-effect: non-scaling-stroke; transition: stroke .2s, stroke-opacity .2s; }
+.grafo line.luz { stroke: #ffc14d; stroke-opacity: 1; stroke-width: 2.4; }
+.grafo line.tenue { stroke-opacity: .08; }
+.grafo .nodo { cursor: pointer; outline: none; transition: opacity .2s; color: #8bd3dd; }
+.grafo .nodo.numerico { color: #4fd1d9; }
+.grafo .nodo.variacional { color: #b794f6; }
+.grafo .nodo.espacial { color: #ff9f5a; }
+.grafo .nodo.metrico { color: #c6dd4e; }
+.grafo .nodo.aleatorio { color: #ff7aa2; }
+.grafo .nodo.si { color: #7ddc5a; }
+.grafo .nodo.no { color: #ff6b8b; }
+.grafo .nodo.nose { color: #8c96b4; }
+.grafo .nodo .punto { fill: currentColor; stroke: #0d1122; stroke-width: 1.5; }
+.grafo .nodo .halo { fill: currentColor; opacity: .14; }
+.grafo .nodo:hover .halo, .grafo .nodo.elegido .halo { opacity: .38; }
+.grafo .nodo.elegido .punto, .grafo .nodo:focus-visible .punto { stroke: #fff; stroke-width: 3; }
+.grafo .nodo.tenue { opacity: .16; }
+.grafo text { fill: #e8ecff; text-anchor: middle; font-weight: 600; paint-order: stroke; stroke: #0d1122; stroke-width: .25em; pointer-events: none; }
+.grafo-botones { position: absolute; right: 10px; top: 10px; display: grid; gap: 6px; }
+.grafo .grafo-botones button { width: 40px; height: 40px; margin: 0; padding: 0; border: 1px solid #3a4470; border-radius: 12px; background: rgba(20, 26, 52, .85); color: #fff; font: inherit; font-size: 1.15rem; cursor: pointer; }
+.grafo-leyenda { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 10px 0 0; padding: 0; list-style: none; font-size: .8rem; font-weight: 700; }
+.grafo-leyenda li::before { content: ""; display: inline-block; width: 11px; height: 11px; margin-right: 5px; border-radius: 50%; }
+.grafo-leyenda .numerico::before { background: #1fa9b3; }
+.grafo-leyenda .variacional::before { background: #8b5cf6; }
+.grafo-leyenda .espacial::before { background: #e8722c; }
+.grafo-leyenda .metrico::before { background: #9bb31a; }
+.grafo-leyenda .aleatorio::before { background: #d6336c; }
+.grafo-leyenda .si::before { background: #54b432; }
+.grafo-leyenda .no::before { background: #c2255c; }
+.grafo-leyenda .nose::before { background: #8c96b4; }
+/* Pantalla completa */
+.grafo.grande { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; padding: 12px; background: #0d1122; color: #fff; }
+.grafo.grande .grafo-marco { flex: 1; min-height: 0; }
+.grafo.grande .grafo-marco svg { height: 100%; touch-action: none; }

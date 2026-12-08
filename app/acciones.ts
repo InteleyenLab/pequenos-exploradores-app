@@ -212,6 +212,15 @@ export async function elegirTema(skill: string, meta?: unknown): Promise<void> {
   redirect(typeof meta === "string" && meta !== skill ? `/practica/${id}?meta=${encodeURIComponent(meta)}` : `/practica/${id}`);
 }
 
+export async function pedirAyuda(tareaId: string, pedido: practica.PedidoAyuda): Promise<practica.RespuestaAyuda> {
+  try {
+    return await practica.ayudaEnReto(pool, await usuarioActual(), tareaId, pedido);
+  } catch (e) {
+    if (!(e instanceof escuela.SinPermiso)) console.error(e);
+    return { aviso: "No pude traer la ayuda. Intenta otra vez." };
+  }
+}
+
 export async function explicarTema(skill: string): Promise<practica.RespuestaIA> {
   try {
     return await practica.explicarConIA(pool, await usuarioActual(), skill);

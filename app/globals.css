@@ -493,3 +493,22 @@ html { scroll-behavior: smooth; }
 .muestra.verde { background: #27804f; }
 .muestra.naranja { background: #bd520c; }
 .muestra-original { min-height: 40px; font: inherit; font-size: .85rem; font-weight: 700; background: none; border: 0; text-decoration: underline; cursor: pointer; color: var(--ink); }
+
+/* Ayuda dentro del reto */
+.ayuda-boton { min-height: 44px; margin: 4px auto 10px; padding: 8px 20px; border: 2px solid var(--ink); border-radius: 999px; background: #fff; color: var(--ink); font: inherit; font-weight: 800; cursor: pointer; display: block; }
+.ayuda-boton.llama { background: #ffe27a; border-color: #d99a00; animation: ayuda-llama 1.6s ease-in-out infinite; }
+@keyframes ayuda-llama { 50% { transform: scale(1.06); } }
+@media (prefers-reduced-motion: reduce) { .ayuda-boton.llama { animation: none; } }
+.ayuda-hoja { position: fixed; z-index: 30; left: 50%; bottom: 0; transform: translateX(-50%); width: min(560px, 100%); max-height: 78dvh; overflow-y: auto; padding: 16px 16px calc(16px + env(safe-area-inset-bottom)); background: #fff; color: var(--ink); text-align: left; border-radius: 24px 24px 0 0; box-shadow: 0 -12px 40px rgba(12, 34, 55, .3); }
+.ayuda-cabeza { display: flex; align-items: center; gap: 12px; }
+.ayuda-cabeza p { flex: 1; margin: 0; }
+.ayuda-explo svg { width: 54px; height: 54px; display: block; }
+.ayuda-cerrar { width: 44px; height: 44px; border: 0; border-radius: 50%; background: #eef4f6; font-size: 1.1rem; cursor: pointer; }
+.ayuda-dicho:not(:empty) { margin-top: 10px; padding: 12px 14px; background: #eef8fa; border-radius: 16px; }
+.ayuda-dicho p, .ayuda-dicho ul { margin: 0 0 8px; }
+.ayuda-dicho ul { padding-left: 18px; }
+.ayuda-ejemplo { font-size: 1.25rem; font-weight: 800; }
+.ayuda-opciones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.ayuda-opciones button { min-height: 44px; padding: 8px 14px; border: 2px solid #c8d8e0; border-radius: 14px; background: #fff; color: var(--ink); font: inherit; font-weight: 700; cursor: pointer; }
+.ayuda-opciones button:disabled { opacity: .5; }
+.ayuda-opciones .volver { background: var(--ink); border-color: var(--ink); color: #fff; }

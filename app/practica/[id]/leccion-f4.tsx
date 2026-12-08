@@ -10,6 +10,7 @@ import { BotonSonido, sonar, Sonoro } from "../../componentes/sonidos.tsx";
 import { ExploradorSvg } from "../../componentes/explorador.tsx";
 import { animo, BotonesFinal, Logro, Transicion, type Salto } from "../../componentes/fiesta.tsx";
 import { Expresion, FraccionVertical } from "../../componentes/mate.tsx";
+import { Ayudante } from "./ayudante.tsx";
 import { PanelPista, TarjetaCorreccion } from "./escalera.tsx";
 import { TecladoFraccion } from "../../componentes/respuesta.tsx";
 import { volverA } from "../../../lib/grafo.ts";
@@ -71,6 +72,7 @@ export function LeccionF4({
   color,
   mayor = false,
   etapa = "primaria",
+  conIA = false,
 }: {
   tareaId: string;
   inicial: PreguntaTarea;
@@ -81,6 +83,7 @@ export function LeccionF4({
   color?: string | null;
   mayor?: boolean;
   etapa?: Etapa;
+  conIA?: boolean;
 }) {
   const [enBienvenida, setEnBienvenida] = useState(!inicial.terminada && inicial.orden === 1);
   const [frasesVisibles, setFrasesVisibles] = useState(1);
@@ -685,6 +688,9 @@ export function LeccionF4({
                       <p className="nota">{pregunta.nombre} · {pregunta.orden} de {pregunta.total}</p>
                       {pregunta.esRefuerzo && <p className="insignia docente">Uno parecido, ahora sin ayuda</p>}
                       <PanelPista pista={pista} />
+                      {!pregunta.esRefuerzo && (
+                        <Ayudante key={`${pregunta.orden}-${pregunta.intento}`} tareaId={tareaId} conIA={conIA} fallo={!!pista} />
+                      )}
                       <form id="form-f4" onSubmit={manejarSubmit}>
                         <TecladoFraccion
                           // Cada intento empieza en la casilla de arriba

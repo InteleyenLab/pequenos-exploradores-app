@@ -95,3 +95,11 @@ export const COLORES = {
 } as const;
 export type Color = keyof typeof COLORES;
 export const esColor = (v: unknown): v is Color => typeof v === "string" && Object.hasOwn(COLORES, v);
+
+// Ayudas que el estudiante pide con un botón mientras resuelve: nunca escribe texto libre.
+export const AYUDAS = {
+  pista: "Dame una pista",
+  vida: "Con algo de la vida real",
+  pregunta: "No entiendo qué me piden",
+} as const;
+export type Ayuda = keyof typeof AYUDAS;

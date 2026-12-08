@@ -49,7 +49,7 @@ export default function Privacidad() {
 
         <h2>Inteligencia artificial</h2>
         <p>
-          Si el estudiante toca «Explícamelo de otra forma», enviamos a DeepSeek, un proveedor de China, solo el ejercicio de
+          Si el estudiante pide ayuda mientras resuelve o toca «Explícamelo de otra forma», enviamos a DeepSeek, un proveedor de China, solo el ejercicio de
           matemáticas, la respuesta numérica que dio, el grado y nombres de temas. No enviamos su nombre, usuario ni ningún dato
           que lo identifique. La IA no califica ni decide la ruta de aprendizaje.
         </p>
