@@ -3,6 +3,7 @@
 // Animaciones entre retos y al terminar una práctica. Todo con CSS sobre transform y opacity.
 import Link from "next/link";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { xpDePractica } from "../../lib/juego.ts";
 import { siguientePractica } from "../acciones.ts";
 import { ExploradorSvg } from "./explorador.tsx";
 import { sonar } from "./sonidos.tsx";
@@ -88,7 +89,7 @@ export function Logro({ aciertos, total, racha, mayor, children }: { aciertos: n
       <h1>{mayor ? "Práctica completada" : "¡Práctica terminada!"}</h1>
       <div className="logro-cifras">
         <div><strong>★ <Contador hasta={aciertos} /></strong><span>{mayor ? "puntos" : aciertos === 1 ? "estrella" : "estrellas"}</span></div>
-        <div><strong><Contador hasta={total} /></strong><span>{total === 1 ? "reto" : "retos"}</span></div>
+        <div><strong>+<Contador hasta={xpDePractica(aciertos, total)} /></strong><span>puntos de experiencia</span></div>
         <div><strong>☀ <Contador hasta={racha} /></strong><span>{racha === 1 ? "día seguido" : "días seguidos"}</span></div>
       </div>
       {children}

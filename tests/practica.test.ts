@@ -471,3 +471,15 @@ test("el calentamiento no adelanta ningún enunciado calificado y desaparece al 
   await practica.responderTarea(db, u.est1, tareaId, 1, "999");
   assert.strictEqual(await practica.calentamientoDeTarea(db, u.est1, tareaId), null);
 });
+
+test("el juego se calcula de lo guardado y el mapa no deja practicar temas de grados superiores", async () => {
+  const antes = await practica.juegoDe(db, u.est1, estListo);
+  assert.ok(antes.temas.length > 0 && antes.logros.length === 8);
+  const grado = (await db.query(`select grado from estudiante where id = $1`, [estListo])).rows[0].grado as number;
+  const propio = antes.temas.find((t) => t.grado === grado)!;
+  const id = await practica.practicarTema(db, u.est1, propio.skill);
+  assert.strictEqual(await practica.practicarTema(db, u.est1, propio.skill), id, "reutiliza la práctica abierta");
+  if (grado < 11) await assert.rejects(practica.practicarTema(db, u.est1, "SUC11"), escuela.SinPermiso);
+  await assert.rejects(practica.practicarTema(db, u.docA, propio.skill), escuela.SinPermiso);
+  await assert.rejects(practica.juegoDe(db, u.est2, estListo), escuela.SinPermiso);
+});

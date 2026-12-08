@@ -6,14 +6,16 @@ import { listarCuentas, listarEstudiantes, listarPorRol, type Estudiante, type U
 import { clasesDe } from "../../lib/clases.ts";
 import { tieneDiagnostico } from "../../lib/motor.ts";
 import { historialDePagos, mesActual, mesVecino, nombreMes, usoDelMes } from "../../lib/pagos.ts";
-import { estrellasDe, rachaDe, tareasDe } from "../../lib/practica.ts";
-import { AUTORIZACION, PASOS, PLANES, ROLES, esRol, paso, esBachillerato, puedeEmpezar, type Paso, type Rol } from "../../lib/reglas.ts";
+import { juegoDe, tareasDe } from "../../lib/practica.ts";
+import { AUTORIZACION, PASOS, PLANES, ROLES, esRol, paso, puedeEmpezar, type Paso, type Rol, etapaDe } from "../../lib/reglas.ts";
 import { usuarioActual } from "../../lib/sesion.ts";
 import { urlWhatsApp } from "../../lib/whatsapp.ts";
 import { AgendaEstudiante, AvanceFamilia, TableroEscuela } from "../clases/vistas.tsx";
 import { asignarDocente, autorizar, borrarDatos, cambiarPlan, marcarPago, retirarAutorizacion } from "../acciones.ts";
 import { FormClase } from "../clases/formularios.tsx";
 import { ClavePerdida, Inscripcion, NuevoDocente, RolDoble, Salir, Selector } from "./formularios.tsx";
+import { Logros, Mapa, Marcador } from "./juego.tsx";
+import { Sonoro } from "../componentes/sonidos.tsx";
 
 const Insignia = ({ e }: { e: Estudiante }) => <span className={`insignia ${paso(e)}`}>{PASOS[paso(e)]}</span>;
 const Banda = ({ titulo, texto, children }: { titulo: string; texto: string; children?: ReactNode }) => (
@@ -222,14 +224,14 @@ async function InicioEstudiante({ u, estudiantes }: { u: Usuario; estudiantes: E
     );
   }
   const listo = puedeEmpezar(e);
-  // Las estrellas ganadas se ven aunque venza la mensualidad
-  const [estrellas, racha, tareas] = e.autorizado_en
-    ? await Promise.all([estrellasDe(pool, u, e.id), rachaDe(pool, u, e.id), tareasDe(pool, u, e.id)])
-    : [0, 0, []];
-  const mayor = esBachillerato(e.grado);
+  // Lo ganado se ve aunque venza la mensualidad
+  const [juego, tareas] = e.autorizado_en
+    ? await Promise.all([juegoDe(pool, u, e.id), tareasDe(pool, u, e.id)])
+    : [null, []];
+  const etapa = etapaDe(e.grado);
+  const mayor = etapa === "bachillerato" || etapa === "media";
   // Primero lo que quedó a medias
   const pendientes = tareas.filter((t) => t.pendiente).sort((a, b) => b.resueltos - a.resueltos);
-  const terminadas = tareas.filter((t) => !t.pendiente);
   const faltaDiagnostico = listo && tieneDiagnostico(e.grado) && e.diagnostico_estado !== "terminado";
 
   // Una sola cosa clara para hacer ahora
@@ -253,16 +255,8 @@ async function InicioEstudiante({ u, estudiantes }: { u: Usuario; estudiantes: E
   const otras = faltaDiagnostico ? pendientes : pendientes.slice(1);
 
   return (
-    <div className="inicio-estudiante" data-nivel={mayor ? "bachillerato" : "primaria"}>
-      <section className="banda saludo">
-        <h1>{mayor ? `Hola, ${u.name}` : `¡Hola, ${u.name}!`}</h1>
-        <p>{mayor ? "Un poco cada día rinde más que mucho de una vez." : "Cada intento cuenta. Equivocarse no quita estrellas."}</p>
-        <div className="marcadores">
-          <div><strong>★ {estrellas}</strong><span>{mayor ? "puntos" : estrellas === 1 ? "estrella" : "estrellas"}</span></div>
-          <div><strong>☀ {racha}</strong><span>{racha === 1 ? "día seguido" : "días seguidos"}</span></div>
-          <div><strong>✓ {terminadas.length}</strong><span>{terminadas.length === 1 ? "práctica lista" : "prácticas listas"}</span></div>
-        </div>
-      </section>
+    <Sonoro etapa={etapa} className="inicio-estudiante">
+      {juego ? <Marcador juego={juego} etapa={etapa} nombre={u.name} /> : <Banda titulo={`¡Hola, ${u.name}!`} texto="Cada intento cuenta." />}
 
       {ahora && (
         <section className="tarjeta ahora">
@@ -301,21 +295,9 @@ async function InicioEstudiante({ u, estudiantes }: { u: Usuario; estudiantes: E
           </div>
         </section>
       )}
-      {terminadas.length > 0 && (
-        <section className="tarjeta">
-          <h2>{mayor ? "Temas trabajados" : "Lo que ya lograste"}</h2>
-          <ul className="simple">
-            {terminadas.map((t) => (
-              <li key={t.id} className="tema">
-                <strong>{t.nombre}</strong>
-                <span className="nota">{t.aciertos} de {t.total}</span>
-                <progress value={t.aciertos} max={t.total} aria-label={`Aciertos en ${t.nombre}`} />
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-    </div>
+      {listo && juego && !faltaDiagnostico && <Mapa temas={juego.temas} etapa={etapa} />}
+      {juego && <Logros logros={juego.logros} etapa={etapa} />}
+    </Sonoro>
   );
 }
 

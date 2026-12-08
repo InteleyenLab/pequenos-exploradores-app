@@ -1,14 +1,15 @@
 // Prácticas por estudiante: asignación por el docente, preguntas y calificación en servidor.
 import { randomInt } from "node:crypto";
 import { construirApoyo, type ApoyoVisual } from "./apoyos.ts";
+import { estadoDeTema, logrosDe, META_DIARIA, nivelDe, XP, type EstadoTema, type Hecha, type Logro } from "./juego.ts";
 import { formatoDe, type Formato } from "./formatos.ts";
 import { SinPermiso, type Db, type Usuario } from "./escuela.ts";
 import { explicacionParaEstudiante } from "./explicaciones.ts";
-import { crearItem, igual, leer, mostrar, resumen, SKILLS, type EstadoDiagnostico, type SkillId } from "./motor.ts";
+import { crearItem, igual, leer, GRADO_DE, mostrar, resumen, SKILLS, type EstadoDiagnostico, type SkillId } from "./motor.ts";
 import { pistaDeError, solucionPasoAPaso } from "./pistas.ts";
 import { anotar } from "./privacidad.ts";
 import { calcularRacha, diaEnColombia } from "./racha.ts";
-import { puede, puedeEmpezar, sqlAutorizado, type Plan } from "./reglas.ts";
+import { puede, etapaDe, puedeEmpezar, sqlAutorizado, type Plan } from "./reglas.ts";
 
 export type RefuerzoFallo = {
   enunciado: string;
@@ -737,4 +738,105 @@ export async function calentamientoDeTarea(db: Db, u: Usuario | null, tareaId: s
     },
     parejas: cortos.length >= 3 ? cortos.map((i) => ({ reto: i.texto.replace("Completa: ", ""), resultado: mostrar(fila.habilidad, i.respuesta) })) : [],
   };
+}
+
+export type Tema = { skill: SkillId; nombre: string; grado: number; estado: EstadoTema; porReforzar: boolean };
+export type Juego = {
+  estrellas: number;
+  racha: number;
+  xp: number;
+  nivel: number;
+  enNivel: number;
+  delNivel: number;
+  hoy: number;
+  meta: number;
+  logros: Logro[];
+  temas: Tema[];
+};
+
+// Su grado, el anterior y lo que el diagnóstico marcó como pendiente
+async function temasPosibles(db: Db, estudianteId: string): Promise<{ grado: number; skills: SkillId[]; refuerzo: Set<SkillId> }> {
+  const est = (await db.query(`select grado from estudiante where id = $1`, [estudianteId])).rows[0];
+  const grado = (est?.grado as number) ?? 1;
+  const diag = (await db.query(
+    `select estado from diagnostico where estudiante_id = $1 and terminado_en is not null order by terminado_en desc limit 1`,
+    [estudianteId],
+  )).rows[0] as { estado: EstadoDiagnostico } | undefined;
+  const r = diag ? resumen(diag.estado) : null;
+  const refuerzo = new Set<SkillId>(r ? [...r.empezar, ...r.vacios] : []);
+  const skills = (Object.keys(SKILLS) as SkillId[])
+    .filter((s) => (GRADO_DE[s] <= grado && GRADO_DE[s] >= grado - 1) || refuerzo.has(s))
+    .sort((a, b) => GRADO_DE[a] - GRADO_DE[b]);
+  return { grado, skills, refuerzo };
+}
+
+export async function juegoDe(db: Db, u: Usuario | null, estudianteId: string): Promise<Juego> {
+  await puedeVerEstudiante(db, u, estudianteId);
+  const { rows } = await db.query(
+    `select t.habilidad, t.total,
+            count(r.id)::int as resueltos,
+            count(r.id) filter (where r.correcta or r.refuerzo_correcta is true)::int as aciertos,
+            count(r.id) filter (where r.correcta)::int as primeras,
+            count(r.id) filter (where r.refuerzo_correcta is true)::int as levantadas,
+            count(r.id) filter (where (r.respondida_en at time zone 'America/Bogota')::date = (now() at time zone 'America/Bogota')::date)::int as hoy,
+            to_char(max(r.respondida_en) at time zone 'America/Bogota', 'YYYY-MM-DD') as dia
+       from tarea t
+       left join respuesta r on r.tarea_id = t.id
+      where t.estudiante_id = $1
+      group by t.id`,
+    [estudianteId],
+  );
+  const hechas = rows as (Hecha & { hoy: number })[];
+  const { grado, skills, refuerzo } = await temasPosibles(db, estudianteId);
+  const temas = skills.map((skill) => ({
+    skill,
+    nombre: SKILLS[skill].nombre,
+    grado: GRADO_DE[skill],
+    estado: estadoDeTema(hechas.filter((h) => h.habilidad === skill)),
+    porReforzar: refuerzo.has(skill),
+  }));
+  const xp = hechas.reduce(
+    (s, h) => s + h.aciertos * XP.resuelto + (h.resueltos - h.aciertos) * XP.intentado + (h.resueltos >= h.total ? XP.practica : 0),
+    0,
+  );
+  const racha = await calcularRachaEst(db, estudianteId);
+  const porTema = new Set(hechas.map((h) => h.habilidad));
+  const dominados = [...porTema].filter((s) => estadoDeTema(hechas.filter((h) => h.habilidad === s)) === "dominado").length;
+  return {
+    estrellas: hechas.reduce((s, h) => s + h.aciertos, 0),
+    racha,
+    xp,
+    ...nivelDe(xp),
+    hoy: hechas.reduce((s, h) => s + h.hoy, 0),
+    meta: META_DIARIA[etapaDe(grado)],
+    logros: logrosDe(hechas, racha, dominados),
+    temas,
+  };
+}
+
+// El estudiante elige un tema del mapa. Si ya tiene una práctica abierta de ese tema, sigue en ella.
+export async function practicarTema(db: Db, u: Usuario | null, skill: string): Promise<string> {
+  if (!u || u.debeCambiarClave || !puede(u.roles, "practicar")) throw new SinPermiso();
+  const est = (await db.query(
+    `select e.id, ${sqlAutorizado("e.")}, pago_vigente(e.id) as pagado_en, e.docente_id, e.plan from estudiante e where e.cuenta_id = $1`,
+    [u.id],
+  )).rows[0];
+  if (!est || !puedeEmpezar(est)) throw new SinPermiso();
+  const { skills } = await temasPosibles(db, est.id);
+  if (!esSkill(skill) || !skills.includes(skill)) throw new SinPermiso();
+  const abierta = (await db.query(
+    `select t.id from tarea t
+      where t.estudiante_id = $1 and t.habilidad = $2
+        and ((select count(*) from respuesta r where r.tarea_id = t.id) < t.total
+             or exists (select 1 from intento_practica ip where ip.tarea_id = t.id and ip.refuerzo_pendiente))
+      order by t.creada_en desc limit 1`,
+    [est.id, skill],
+  )).rows[0];
+  if (abierta) return abierta.id as string;
+  const nueva = await db.query(
+    `insert into tarea (estudiante_id, habilidad, total, semilla, creada_por, automatica)
+     values ($1, $2, 5, $3, null, true) returning id`,
+    [est.id, skill, randomInt(1, 2 ** 31)],
+  );
+  return nueva.rows[0].id as string;
 }

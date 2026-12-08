@@ -198,3 +198,10 @@ export async function enviarRespuestaPractica(
     return { error: "No se pudo guardar la respuesta." };
   }
 }
+
+export async function elegirTema(skill: string): Promise<void> {
+  const u = await usuarioActual();
+  if (!u) redirect("/entrar");
+  const id = await practica.practicarTema(pool, u, skill);
+  redirect(`/practica/${id}`);
+}

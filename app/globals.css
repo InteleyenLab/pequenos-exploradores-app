@@ -317,3 +317,50 @@ button, .btn { touch-action: manipulation; }
   .teclado-pantalla { min-height: 48px; }
 }
 @media (prefers-reduced-motion: reduce) { .juego-pie.hoja, .opcion, .respuesta-buena, .recta-viajero { animation: none !important; transition: none; } }
+
+/* Juego del estudiante */
+.saludo-fila { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.subio { font-weight: 800; font-size: 1.2rem; animation: rebota .6s cubic-bezier(.2, 1.8, .4, 1) both; }
+.medidor { display: grid; gap: 3px; margin-top: 8px; font-size: .85rem; font-weight: 700; }
+.medidor progress { width: 100%; height: 14px; border: 0; border-radius: 999px; overflow: hidden; background: rgba(255, 255, 255, .75); accent-color: var(--blue); }
+.medidor progress::-webkit-progress-bar { background: rgba(255, 255, 255, .75); }
+.medidor progress::-webkit-progress-value { background: var(--blue); border-radius: 999px; transition: width .8s; }
+.medidor progress::-moz-progress-bar { background: var(--blue); }
+.medidor progress.meta::-webkit-progress-value { background: var(--orange); }
+.medidor progress.meta::-moz-progress-bar { background: var(--orange); }
+.mapa { display: grid; justify-items: center; gap: 8px; margin-top: 14px; }
+.mapa-grado { justify-self: stretch; text-align: center; font-weight: 800; background: var(--soft); border-radius: 999px; padding: 4px; }
+.mapa ol { list-style: none; padding: 0 !important; display: grid; gap: 14px; justify-items: center; width: 100%; }
+.mapa li { transform: translateX(calc(var(--curva) * 52px)); }
+.nodo { display: grid; justify-items: center; gap: 2px; width: 170px; border: 0; background: none; font: inherit; color: var(--ink); cursor: pointer; }
+.nodo-circulo { display: grid; place-items: center; width: 70px; height: 70px; border-radius: 50%; font-size: 1.7rem; font-weight: 800; background: #dfecef; border-bottom: 7px solid #b9c8d1; transition: transform .12s; }
+.nodo:active .nodo-circulo { transform: translateY(5px); border-bottom-width: 2px; }
+.nodo-nombre { font-weight: 800; font-size: .9rem; line-height: 1.2; text-align: center; }
+.nodo-estado { font-size: .75rem; color: var(--muted); font-weight: 700; }
+.nodo.en-curso .nodo-circulo, .nodo.practicado .nodo-circulo { background: #fbe0cc; border-color: var(--orange); }
+.nodo.logrado .nodo-circulo { background: #e4f4f4; border-color: var(--teal); }
+.nodo.dominado .nodo-circulo { background: #ffe98a; border-color: #d9a900; }
+.nodo.toca .nodo-circulo { background: var(--orange); border-color: #b4530f; color: #fff; animation: brinca 1.4s ease-in-out infinite; box-shadow: 0 0 0 8px rgba(232, 114, 44, .18); }
+.nodo.toca .nodo-estado { color: #b4530f; }
+.medallas { list-style: none; padding: 0 !important; display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; margin-top: 8px; }
+.medallas button { width: 100%; height: 100%; display: grid; justify-items: center; align-content: start; gap: 2px; padding: 12px 8px; border: 2px solid #d9e6ec; border-bottom-width: 5px; border-radius: 16px; background: #fff; font: inherit; color: var(--ink); text-align: center; cursor: pointer; }
+.medallas span { font-size: 2rem; filter: grayscale(1); opacity: .35; }
+.medallas strong { font-size: .85rem; line-height: 1.2; }
+.medallas small { font-size: .72rem; color: var(--muted); line-height: 1.25; }
+.medallas .ganada button { background: #fff8d9; border-color: #e5bd2f; }
+.medallas .ganada span { filter: none; opacity: 1; }
+[data-etapa="peques"] .nodo-circulo { width: 90px; height: 90px; font-size: 2.3rem; }
+[data-etapa="peques"] .nodo-nombre { font-size: 1.05rem; }
+[data-etapa="bachillerato"] .nodo-circulo, [data-etapa="media"] .nodo-circulo { border-radius: 18px; width: 58px; height: 58px; font-size: 1.3rem; }
+[data-etapa="media"] .mapa li { transform: none; width: 100%; }
+[data-etapa="media"] .mapa ol { gap: 8px; }
+[data-etapa="media"] .nodo { width: 100%; grid-template-columns: auto 1fr; justify-items: start; column-gap: 12px; text-align: left; border: 1px solid #d9e6ec; border-radius: 14px; padding: 8px; }
+[data-etapa="media"] .nodo-circulo { grid-row: span 2; width: 46px; height: 46px; border-bottom-width: 3px; animation: none; }
+[data-etapa="media"] .nodo-nombre { text-align: left; align-self: end; }
+[data-nivel="bachillerato"] .medidor progress, [data-nivel="bachillerato"] .medidor progress::-webkit-progress-bar { background: rgba(255, 255, 255, .22); }
+[data-nivel="bachillerato"] .medidor progress::-webkit-progress-value { background: var(--lime); }
+[data-nivel="bachillerato"] .saludo .juego-sonido { color: var(--ink); }
+@media (max-width: 420px) { .mapa li { transform: translateX(calc(var(--curva) * 38px)); } }
+@media (prefers-reduced-motion: reduce) { .subio, .nodo.toca .nodo-circulo { animation: none; } }
+
+.mapa ol { margin-top: 12px; }
