@@ -3,6 +3,7 @@ import { after, before, test } from "node:test";
 import { pool } from "../lib/db.ts";
 import * as escuela from "../lib/escuela.ts";
 import type { Usuario } from "../lib/escuela.ts";
+import * as motor from "../lib/motor.ts";
 import * as practica from "../lib/practica.ts";
 
 let db: import("pg").PoolClient;
@@ -43,6 +44,7 @@ before(async () => {
 after(async () => {
   await db.query("rollback");
   db.release();
+  await pool.query(`delete from tarea where estudiante_id = $1`, [estListo]);
   await pool.query(`delete from estudiante where id = $1`, [estListo]);
   await pool.query(`delete from auditoria where usuario_id = any($1)`, [creadas]);
   await pool.query(`delete from "user" where id = any($1)`, [creadas]);
@@ -110,4 +112,70 @@ test("solo el docente asignado puede asignar práctica y requiere estudiante lis
   assert.strictEqual(lista.length, 2);
   assert.strictEqual(lista[0].resueltos, 0);
   assert.strictEqual(lista[0].aciertos, 0);
+  await db.query(`update estudiante set docente_id = $2 where id = $1`, [estListo, u.docA.id]);
+});
+
+test("preguntaDeTarea envía solo enunciado y solo al estudiante dueño", async () => {
+  const tareaId = await practica.asignarTarea(db, u.docA, estListo, "N1");
+  const negado = (pr: Promise<unknown>) => assert.rejects(pr, escuela.SinPermiso);
+  for (const quien of [null, u.est2, u.docA, u.dir, u.coord, u.papa, { ...u.est1, debeCambiarClave: true }]) {
+    await negado(practica.preguntaDeTarea(db, quien, tareaId));
+    await negado(practica.responderTarea(db, quien, tareaId, 1, "10"));
+  }
+
+  const p = await practica.preguntaDeTarea(db, u.est1, tareaId);
+  assert.strictEqual(p.terminada, false);
+  assert.deepStrictEqual(Object.keys(p).sort(), ["nombre", "orden", "skill", "tareaId", "terminada", "texto", "total"]);
+  if (!p.terminada) {
+    assert.strictEqual(p.orden, 1);
+    assert.strictEqual(p.total, 5);
+  }
+});
+
+test("responderTarea califica en servidor, no supera total ni cuenta envíos repetidos", async () => {
+  // Usar pool directamente sobre una tarea nueva para probar también envíos simultáneos
+  const tareaId = await practica.asignarTarea(pool, u.docA, estListo, "N3", 3);
+  const tRow = (await pool.query(`select semilla from tarea where id = $1`, [tareaId])).rows[0];
+  const semilla = Number(tRow.semilla);
+
+  await assert.rejects(practica.responderTarea(pool, u.est1, tareaId, 1, "abc"), /Escribe un número/);
+
+  // Ejercicio 1: responder con el error típico (de izquierda a derecha)
+  const item1 = motor.crearItem("N3", semilla);
+  const mal1 = motor.texto(item1.errores[0][0]);
+  const r1 = await practica.responderTarea(pool, u.est1, tareaId, 1, mal1);
+  assert.strictEqual(r1.correcta, false);
+  assert.strictEqual(r1.esperada, motor.texto(item1.respuesta));
+  assert.strictEqual(r1.causa, item1.errores[0][1]);
+  assert.strictEqual(r1.terminada, false);
+  assert.strictEqual(r1.aciertos, 0);
+
+  // Reenviar orden 1 no inserta ni cambia el resultado
+  const rep1 = await practica.responderTarea(pool, u.est1, tareaId, 1, motor.texto(item1.respuesta));
+  assert.strictEqual(rep1.correcta, false);
+  let count = (await pool.query(`select count(*)::int as n from respuesta where tarea_id = $1`, [tareaId])).rows[0].n;
+  assert.strictEqual(count, 1);
+
+  // Ejercicio 2: dos envíos concurrentes en paralelo solo insertan una fila
+  const item2 = motor.crearItem("N3", (semilla + 7919) >>> 0);
+  const [c1, c2] = await Promise.all([
+    practica.responderTarea(pool, u.est1, tareaId, 2, motor.texto(item2.respuesta)),
+    practica.responderTarea(pool, u.est1, tareaId, 2, "999999"),
+  ]);
+  count = (await pool.query(`select count(*)::int as n from respuesta where tarea_id = $1`, [tareaId])).rows[0].n;
+  assert.strictEqual(count, 2);
+  assert.strictEqual(c1.orden, 2);
+  assert.strictEqual(c2.orden, 2);
+
+  // Ejercicio 3: termina la práctica
+  const item3 = motor.crearItem("N3", (semilla + 2 * 7919) >>> 0);
+  const r3 = await practica.responderTarea(pool, u.est1, tareaId, 3, motor.texto(item3.respuesta));
+  assert.strictEqual(r3.correcta, true);
+  assert.strictEqual(r3.terminada, true);
+  assert.strictEqual(r3.siguiente.terminada, true);
+
+  // No acepta orden 4 (> total)
+  await assert.rejects(practica.responderTarea(pool, u.est1, tareaId, 4, "1"), /terminó|no válido/i);
+  count = (await pool.query(`select count(*)::int as n from respuesta where tarea_id = $1`, [tareaId])).rows[0].n;
+  assert.strictEqual(count, 3);
 });
