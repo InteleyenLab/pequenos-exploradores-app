@@ -8,12 +8,21 @@ import { pistaDeError, solucionPasoAPaso } from "./pistas.ts";
 import { anotar } from "./privacidad.ts";
 import { puede, puedeEmpezar } from "./reglas.ts";
 
+export type RefuerzoFallo = {
+  enunciado: string;
+  dada: string;
+  esperada: string;
+  correcta: boolean;
+  causa: string | null;
+};
+
 export type FalloTarea = {
   orden: number;
   enunciado: string;
   dada: string;
   esperada: string;
   causa: string | null;
+  refuerzo: RefuerzoFallo | null;
 };
 
 export type ResumenTarea = {
@@ -226,7 +235,7 @@ export async function tareasDe(db: Db, u: Usuario | null, estudianteId: string):
   const { rows } = await db.query(
     `select t.id, t.habilidad, t.total, t.automatica, t.creada_en,
             count(r.id)::int as resueltos,
-            count(r.id) filter (where r.correcta)::int as aciertos,
+            count(r.id) filter (where r.correcta or r.refuerzo_correcta is true)::int as aciertos,
             exists (select 1 from intento_practica ip where ip.tarea_id = t.id and ip.refuerzo_pendiente) as refuerzo_pendiente
        from tarea t
        left join respuesta r on r.tarea_id = t.id
@@ -240,7 +249,8 @@ export async function tareasDe(db: Db, u: Usuario | null, estudianteId: string):
   if (veFallos && rows.length > 0) {
     const ids = rows.map((x) => x.id as string);
     const fRes = await db.query(
-      `select tarea_id, orden, enunciado, dada, esperada, causa
+      `select tarea_id, orden, enunciado, dada, esperada, causa,
+              refuerzo_enunciado, refuerzo_dada, refuerzo_esperada, refuerzo_correcta, refuerzo_causa
          from respuesta
         where tarea_id = any($1) and correcta = false
         order by orden asc`,
@@ -248,12 +258,22 @@ export async function tareasDe(db: Db, u: Usuario | null, estudianteId: string):
     );
     for (const f of fRes.rows) {
       const lista = fallosPorTarea.get(f.tarea_id as string) ?? [];
+      const conRef = f.refuerzo_correcta !== null && f.refuerzo_correcta !== undefined;
       lista.push({
         orden: f.orden as number,
         enunciado: f.enunciado as string,
         dada: f.dada as string,
         esperada: f.esperada as string,
         causa: (f.causa as string | null) ?? null,
+        refuerzo: conRef
+          ? {
+              enunciado: f.refuerzo_enunciado as string,
+              dada: f.refuerzo_dada as string,
+              esperada: f.refuerzo_esperada as string,
+              correcta: Boolean(f.refuerzo_correcta),
+              causa: (f.refuerzo_causa as string | null) ?? null,
+            }
+          : null,
       });
       fallosPorTarea.set(f.tarea_id as string, lista);
     }
@@ -279,10 +299,10 @@ export async function tareasDe(db: Db, u: Usuario | null, estudianteId: string):
 export async function estrellasDe(db: Db, u: Usuario | null, estudianteId: string): Promise<number> {
   await puedeVerEstudiante(db, u, estudianteId);
   const { rows } = await db.query(
-    `select count(*)::int as n
+    `select count(*) filter (where r.correcta or r.refuerzo_correcta is true)::int as n
        from respuesta r
        join tarea t on t.id = r.tarea_id
-      where t.estudiante_id = $1 and r.correcta = true`,
+      where t.estudiante_id = $1`,
     [estudianteId],
   );
   return (rows[0]?.n as number) ?? 0;
@@ -326,7 +346,8 @@ function itemRefuerzoDe(skill: SkillId, semilla: number, orden: number) {
 
 async function aciertosDe(db: Db, tareaId: string): Promise<{ aciertos: number; total_resp: number }> {
   const { rows } = await db.query(
-    `select count(*) filter (where correcta)::int as aciertos, count(*)::int as total_resp
+    `select count(*) filter (where correcta or refuerzo_correcta is true)::int as aciertos,
+            count(*)::int as total_resp
        from respuesta where tarea_id = $1`,
     [tareaId],
   );
@@ -395,11 +416,17 @@ type FilaRespuesta = {
   esperada: string;
   correcta: boolean;
   causa: string | null;
+  refuerzo_enunciado: string | null;
+  refuerzo_dada: string | null;
+  refuerzo_esperada: string | null;
+  refuerzo_correcta: boolean | null;
+  refuerzo_causa: string | null;
 };
 
 async function leerRespuestaOrden(db: Db, tareaId: string, orden: number): Promise<FilaRespuesta | undefined> {
   const { rows } = await db.query(
-    `select orden, enunciado, dada, esperada, correcta, causa
+    `select orden, enunciado, dada, esperada, correcta, causa,
+            refuerzo_enunciado, refuerzo_dada, refuerzo_esperada, refuerzo_correcta, refuerzo_causa
        from respuesta
       where tarea_id = $1 and orden = $2`,
     [tareaId, orden],
@@ -414,6 +441,26 @@ async function resultadoYaFinalizado(
 ): Promise<ResultadoRespuesta> {
   const siguiente = await estadoTarea(db, fila);
   const { aciertos } = await aciertosDe(db, fila.id);
+  if (r.refuerzo_correcta !== null && r.refuerzo_correcta !== undefined) {
+    const itRef = itemRefuerzoDe(fila.habilidad, Number(fila.semilla), r.orden);
+    return {
+      fase: "refuerzo",
+      orden: r.orden,
+      total: fila.total,
+      texto: r.refuerzo_enunciado ?? itRef.texto,
+      dada: r.refuerzo_dada ?? "",
+      esperada: r.refuerzo_correcta ? null : (r.refuerzo_esperada ?? textoFrac(itRef.respuesta)),
+      correcta: r.refuerzo_correcta,
+      causa: r.refuerzo_causa,
+      pista: null,
+      pasos: r.refuerzo_correcta ? [] : solucionPasoAPaso(fila.habilidad, itRef.datos, itRef.respuesta),
+      explicacion: explicacionParaEstudiante(fila.habilidad),
+      apoyo: null,
+      terminada: siguiente.terminada,
+      aciertos,
+      siguiente,
+    };
+  }
   const item = crearItem(fila.habilidad, (Number(fila.semilla) + (r.orden - 1) * 7919) >>> 0);
   return {
     fase: r.correcta ? "acierto" : "solucion",
@@ -463,32 +510,31 @@ export async function responderTarea(
     const itRef = itemRefuerzoDe(fila.habilidad, Number(fila.semilla), orden);
     const correcta = igual(valor, itRef.respuesta);
     const errMatch = itRef.errores.find(([v]) => igual(v, valor));
-    const del = await db.query(
-      `delete from intento_practica where tarea_id = $1 and orden = $2 returning orden`,
-      [fila.id, orden],
+    const upd = await db.query(
+      `update respuesta
+          set refuerzo_enunciado = $3,
+              refuerzo_dada = $4,
+              refuerzo_esperada = $5,
+              refuerzo_correcta = $6,
+              refuerzo_causa = $7
+        where tarea_id = $1 and orden = $2 and refuerzo_correcta is null
+        returning id`,
+      [
+        fila.id,
+        orden,
+        itRef.texto,
+        String(entrada).trim(),
+        textoFrac(itRef.respuesta),
+        correcta,
+        errMatch ? errMatch[1] : null,
+      ],
     );
-    if (del.rowCount === 1 && orden === fila.total) {
+    await db.query(`delete from intento_practica where tarea_id = $1 and orden = $2`, [fila.id, orden]);
+    if (upd.rowCount === 1 && orden === fila.total) {
       await asignarSiguienteAutomatica(db, fila.estudiante_id);
     }
-    const siguiente = await estadoTarea(db, fila);
-    const { aciertos } = await aciertosDe(db, fila.id);
-    return {
-      fase: "refuerzo",
-      orden,
-      total: fila.total,
-      texto: itRef.texto,
-      dada: String(entrada).trim(),
-      esperada: correcta ? null : textoFrac(itRef.respuesta),
-      correcta,
-      causa: errMatch ? errMatch[1] : null,
-      pista: null,
-      pasos: correcta ? [] : solucionPasoAPaso(fila.habilidad, itRef.datos, itRef.respuesta),
-      explicacion: explicacionParaEstudiante(fila.habilidad),
-      apoyo: null,
-      terminada: siguiente.terminada,
-      aciertos,
-      siguiente,
-    };
+    const rFinal = (await leerRespuestaOrden(db, fila.id, orden)) ?? respExistente;
+    return resultadoYaFinalizado(db, fila, rFinal);
   }
 
   if (respExistente) {

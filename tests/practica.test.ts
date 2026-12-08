@@ -170,9 +170,10 @@ test("responderTarea califica en servidor, no supera total ni cuenta envíos rep
   assert.strictEqual(r1.siguiente.terminada, false);
   if (!r1.siguiente.terminada) assert.strictEqual(r1.siguiente.esRefuerzo, true);
 
-  // Completar ejercicio parecido sin ayuda para poder pasar al orden 2
-  const ref1 = await practica.responderTarea(pool, u.est1, tareaId, 1, "1");
+  // Completar ejercicio parecido sin ayuda (con fallo) para poder pasar al orden 2
+  const ref1 = await practica.responderTarea(pool, u.est1, tareaId, 1, "999999");
   assert.strictEqual(ref1.fase, "refuerzo");
+  assert.strictEqual(ref1.correcta, false);
   assert.strictEqual(ref1.apoyo, null);
 
   // Reenviar orden 1 ya terminado no inserta ni cambia el resultado
@@ -239,12 +240,12 @@ test("estrellasDe cuenta solo aciertos en respuesta y equivocarse no resta", asy
   const tareaId = await practica.asignarTarea(db, u.docA, estListo, "N1", 3);
   const semilla = Number((await db.query(`select semilla from tarea where id = $1`, [tareaId])).rows[0].semilla);
 
-  // Equivocarse dos veces + refuerzo no suma ni resta
+  // Equivocarse dos veces + refuerzo erróneo no suma ni resta
   await practica.responderTarea(db, u.est1, tareaId, 1, "999999");
   assert.strictEqual(await practica.estrellasDe(db, u.est1, estListo), antes);
   await practica.responderTarea(db, u.est1, tareaId, 1, "999999");
   assert.strictEqual(await practica.estrellasDe(db, u.est1, estListo), antes);
-  await practica.responderTarea(db, u.est1, tareaId, 1, "1");
+  await practica.responderTarea(db, u.est1, tareaId, 1, "999999");
   assert.strictEqual(await practica.estrellasDe(db, u.est1, estListo), antes);
 
   // Acertar suma exactamente 1
@@ -394,15 +395,54 @@ test("escalera ante el error: pista sin respuesta al primer fallo, solución al 
   assert.strictEqual(tareasAhora.length, 1);
   assert.strictEqual(tareasAhora[0].pendiente, true);
 
-  // 4) Al responder el ejercicio parecido sin ayuda, cierra sin apoyo visual y dispara la siguiente automática (tiene diag de test anterior)
-  const ref = await practica.responderTarea(db, u.est1, tareaId, 2, "1/2");
+  // 4) Al responder bien el ejercicio parecido sin ayuda, guarda el resultado, suma estrella, aparece en ficha y no cuenta doble
+  const starsAntesRef = await practica.estrellasDe(db, u.est1, estListo);
+  assert.ok(!f2b.siguiente.terminada && f2b.siguiente.esRefuerzo);
+  const [pA, pB] = f2b.siguiente.texto.split(" + ");
+  const frA = motor.leer(pA)!, frB = motor.leer(pB)!;
+  const respRef = motor.texto(motor.F(frA.n * frB.d + frB.n * frA.d, frA.d * frB.d)!);
+
+  const ref = await practica.responderTarea(db, u.est1, tareaId, 2, respRef);
   assert.strictEqual(ref.fase, "refuerzo");
+  assert.strictEqual(ref.correcta, true);
   assert.strictEqual(ref.apoyo, null);
   assert.strictEqual(ref.terminada, true);
   assert.strictEqual(ref.siguiente.terminada, true);
+  assert.strictEqual(await practica.estrellasDe(db, u.est1, estListo), starsAntesRef + 1);
+
+  // Reenviar orden 2 tras completar refuerzo no suma doble ni cambia la fila
+  const repRef = await practica.responderTarea(db, u.est1, tareaId, 2, "1/99");
+  assert.strictEqual(repRef.fase, "refuerzo");
+  assert.strictEqual(repRef.correcta, true);
+  assert.strictEqual(await practica.estrellasDe(db, u.est1, estListo), starsAntesRef + 1);
 
   tareasAhora = await practica.tareasDe(db, u.docA, estListo);
   assert.strictEqual(tareasAhora.length, 2);
+  const tF4 = tareasAhora.find((t) => t.id === tareaId)!;
+  assert.strictEqual(tF4.aciertos, 2);
+  assert.strictEqual(tF4.fallos[0].refuerzo?.correcta, true);
+  assert.strictEqual(tF4.fallos[0].refuerzo?.dada, respRef);
   const auto = tareasAhora.find((t) => t.id !== tareaId)!;
   assert.strictEqual(auto.automatica, true);
+
+  // 5) Si falla también el refuerzo sin ayuda, no suma estrella y la ficha muestra el fallo del refuerzo
+  const tareaPool = await practica.asignarTarea(pool, u.docA, estListo, "N1", 1);
+  const semPool = Number((await pool.query(`select semilla from tarea where id = $1`, [tareaPool])).rows[0].semilla);
+  const itPool = motor.crearItem("N1", semPool);
+  await practica.responderTarea(pool, u.est1, tareaPool, 1, "999999");
+  const solPool = await practica.responderTarea(pool, u.est1, tareaPool, 1, "999999");
+  assert.ok(!solPool.siguiente.terminada && solPool.siguiente.esRefuerzo);
+  const starsAntesPool = await practica.estrellasDe(pool, u.est1, estListo);
+  const [refC1, refC2] = await Promise.all([
+    practica.responderTarea(pool, u.est1, tareaPool, 1, "999999"),
+    practica.responderTarea(pool, u.est1, tareaPool, 1, "888888"),
+  ]);
+  assert.strictEqual(refC1.fase, "refuerzo");
+  assert.strictEqual(refC2.fase, "refuerzo");
+  assert.strictEqual(refC1.correcta, false);
+  assert.strictEqual(await practica.estrellasDe(pool, u.est1, estListo), starsAntesPool);
+  const resumenPool = (await practica.tareasDe(pool, u.docA, estListo)).find((t) => t.id === tareaPool)!;
+  assert.strictEqual(resumenPool.aciertos, 0);
+  assert.strictEqual(resumenPool.fallos[0].esperada, motor.texto(itPool.respuesta));
+  assert.strictEqual(resumenPool.fallos[0].refuerzo?.correcta, false);
 });

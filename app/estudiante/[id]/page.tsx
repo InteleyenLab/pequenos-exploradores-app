@@ -199,9 +199,24 @@ export default async function FichaEstudiante({
                     {t.resueltos}/{t.total} resueltos · {t.aciertos} correctos
                   </span>
                   {t.fallos.map((x) => (
-                    <p key={x.orden} className="nota">
-                      Falló <Expresion texto={x.enunciado} />: respondió <Expresion texto={x.dada} />, era <Expresion texto={x.esperada} />. {x.causa ?? ""}
-                    </p>
+                    <div key={x.orden}>
+                      <p className="nota">
+                        Falló <Expresion texto={x.enunciado} />: respondió <Expresion texto={x.dada} />, era <Expresion texto={x.esperada} />. {x.causa ?? ""}
+                      </p>
+                      {x.refuerzo && (
+                        <p className="nota">
+                          {x.refuerzo.correcta ? (
+                            <>
+                              Refuerzo sin ayuda (<Expresion texto={x.refuerzo.enunciado} />): acertó (<Expresion texto={x.refuerzo.dada} />).
+                            </>
+                          ) : (
+                            <>
+                              Refuerzo sin ayuda (<Expresion texto={x.refuerzo.enunciado} />): respondió <Expresion texto={x.refuerzo.dada} />, era <Expresion texto={x.refuerzo.esperada} />. {x.refuerzo.causa ?? ""}
+                            </>
+                          )}
+                        </p>
+                      )}
+                    </div>
                   ))}
                   {ficha.puedeEditar && ficha.puedeEmpezar && t.resueltos === 0 && (
                     <div className="acciones-fila no-imprimir">
