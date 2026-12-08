@@ -186,8 +186,13 @@ export async function cambiarTemaTarea(
 export async function quitarTarea(db: Db, u: Usuario | null, tareaId: string): Promise<void> {
   const fila = await cargarTareaDocente(db, u, tareaId);
   if (fila.resueltos >= fila.total) throw new Error("No se puede quitar una práctica que ya terminó.");
+  if (fila.resueltos > 0) throw new Error("No se puede quitar una práctica que ya tiene respuestas.");
 
-  await db.query(`delete from tarea where id = $1`, [fila.id]);
+  const del = await db.query(
+    `delete from tarea where id = $1 and not exists (select 1 from respuesta where tarea_id = $1)`,
+    [fila.id],
+  );
+  if (del.rowCount !== 1) throw new Error("No se puede quitar una práctica que ya tiene respuestas.");
   await anotar(db, u!.id, "quitar_tarea", `tarea:${fila.id}:${fila.habilidad}`);
 }
 

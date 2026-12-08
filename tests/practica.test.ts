@@ -276,10 +276,20 @@ test("práctica automática asigna tras diagnóstico y práctica, y la docente p
   assert.strictEqual(t2.resueltos, 0);
   assert.notStrictEqual(t2.habilidad, otroTema);
 
-  // 4) Si ya empezó t2 (1/5), no se puede cambiar el tema, pero la docente sí puede quitarla
-  await practica.responderTarea(db, u.est1, t2.id, 1, "999999");
-  await assert.rejects(practica.cambiarTemaTarea(db, u.docA, t2.id, "N1"), /empezó/i);
-  await practica.quitarTarea(db, u.docA, t2.id);
+  // 4) Si no tiene respuestas (0/5), se puede quitar; si ya tiene respuestas (1/5), ni cambiar ni quitar
+  const tManual = await practica.asignarTarea(db, u.docA, estListo, "N1", 5);
+  await practica.quitarTarea(db, u.docA, tManual);
   tareas = await practica.tareasDe(db, u.docA, estListo);
-  assert.strictEqual(tareas.some((t) => t.id === t2.id), false);
+  assert.strictEqual(tareas.some((t) => t.id === tManual), false);
+
+  const starsAntes = await practica.estrellasDe(db, u.est1, estListo);
+  const sem2 = Number((await db.query(`select semilla from tarea where id = $1`, [t2.id])).rows[0].semilla);
+  const it2 = motor.crearItem(t2.habilidad, sem2 >>> 0);
+  await practica.responderTarea(db, u.est1, t2.id, 1, motor.texto(it2.respuesta));
+
+  await assert.rejects(practica.cambiarTemaTarea(db, u.docA, t2.id, "N1"), /empezó/i);
+  await assert.rejects(practica.quitarTarea(db, u.docA, t2.id), /ya tiene respuestas/i);
+  tareas = await practica.tareasDe(db, u.docA, estListo);
+  assert.strictEqual(tareas.some((t) => t.id === t2.id), true);
+  assert.strictEqual(await practica.estrellasDe(db, u.est1, estListo), starsAntes + 1);
 });

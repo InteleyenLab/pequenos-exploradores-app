@@ -202,20 +202,18 @@ export default async function FichaEstudiante({
                       Falló {x.enunciado}: respondió {x.dada}, era {x.esperada}. {x.causa ?? ""}
                     </p>
                   ))}
-                  {ficha.puedeEditar && ficha.puedeEmpezar && t.resueltos < t.total && (
+                  {ficha.puedeEditar && ficha.puedeEmpezar && t.resueltos === 0 && (
                     <div className="acciones-fila no-imprimir">
-                      {t.resueltos === 0 && (
-                        <form className="acciones-fila" action={cambiarPractica}>
-                          <input type="hidden" name="estudianteId" value={est.id} />
-                          <input type="hidden" name="tareaId" value={t.id} />
-                          <select name="habilidad" defaultValue={t.habilidad} aria-label="Cambiar tema de la práctica">
-                            {(Object.keys(SKILLS) as SkillId[]).map((s) => (
-                              <option key={s} value={s}>{nombreSkill(s)}</option>
-                            ))}
-                          </select>
-                          <button className="btn claro">Cambiar tema</button>
-                        </form>
-                      )}
+                      <form className="acciones-fila" action={cambiarPractica}>
+                        <input type="hidden" name="estudianteId" value={est.id} />
+                        <input type="hidden" name="tareaId" value={t.id} />
+                        <select name="habilidad" defaultValue={t.habilidad} aria-label="Cambiar tema de la práctica">
+                          {(Object.keys(SKILLS) as SkillId[]).map((s) => (
+                            <option key={s} value={s}>{nombreSkill(s)}</option>
+                          ))}
+                        </select>
+                        <button className="btn claro">Cambiar tema</button>
+                      </form>
                       <form action={quitarPractica}>
                         <input type="hidden" name="estudianteId" value={est.id} />
                         <input type="hidden" name="tareaId" value={t.id} />
