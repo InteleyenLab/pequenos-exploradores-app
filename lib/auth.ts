@@ -26,5 +26,7 @@ export const auth = betterAuth({
   rateLimit: {
     enabled: true,
     storage: "database",
+    // Entrar: hasta 10 intentos por minuto desde la misma conexión (una familia comparte internet)
+    customRules: { "/sign-in/username": { window: 60, max: 10 } },
   },
 });

@@ -26,7 +26,7 @@ before(async () => {
   await persona("alumno", "estudiante");
   const r = await pool.query(
     `insert into estudiante (alias, grado, plan, cuenta_id, acudiente_id, docente_id, autorizado_en, autorizado_por, autorizacion_version)
-     values ('PagoUno', 7, 'Guía Virtual', $1, $2, $3, now(), $2, 'borrador-1') returning id`,
+     values ('PagoUno', 7, 'Guía Virtual', $1, $2, $3, now(), $2, 'v1-2027') returning id`,
     [u.alumno.id, u.papa.id, u.doc.id],
   );
   est = r.rows[0].id;

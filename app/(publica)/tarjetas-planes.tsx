@@ -17,8 +17,22 @@ export function TarjetasPlanes() {
           <li>La familia ve el avance.</li>
           <li>No incluye docente.</li>
         </ul>
-        <p className="price">Precio mensual<strong>{pesos(precioDe("Explorador"))} COP</strong></p>
+        <p className="price">Precio de lanzamiento al mes<strong>{pesos(precioDe("Explorador"))} COP</strong></p>
         <a className="btn btn-pay" href={urlWhatsApp(mensajePlan("Explorador"))} target="_blank" rel="noopener noreferrer">Quiero este plan</a>
+      </article>
+
+      <article className="plan">
+        <p className="tag">Para 2 hijos</p>
+        <h3>Explorador en Familia</h3>
+        <h4>Aprender acompañados</h4>
+        <ul>
+          <li>Todo lo del plan Explorador para 2 hijos.</li>
+          <li>Un solo pago al mes.</li>
+          <li><strong>Un adulto de la familia debe acompañarlos.</strong></li>
+          <li>No incluye docente.</li>
+        </ul>
+        <p className="price">Precio de lanzamiento al mes<strong>{pesos(precioDe("Explorador en Familia"))} COP</strong></p>
+        <a className="btn btn-pay" href={urlWhatsApp(mensajePlan("Explorador en Familia"))} target="_blank" rel="noopener noreferrer">Quiero este plan</a>
       </article>
 
       <article className="plan popular">

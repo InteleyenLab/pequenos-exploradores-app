@@ -68,7 +68,7 @@
 .web-publica .plans { padding-block: 72px; margin-top: 24px; }
 .web-publica h2 { font-size: clamp(1.6rem, 3.4vw, 2.4rem); line-height: 1.25; font-weight: 800; }
 .web-publica .plans h2 { text-align: center; text-transform: uppercase; margin-bottom: 52px; }
-.web-publica .plan-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; }
+.web-publica .plan-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px 20px; }
 .web-publica .plan { position: relative; display: flex; flex-direction: column; background: #fff; border-radius: 20px; padding: 44px 24px 20px; box-shadow: 0 12px 30px rgba(12, 34, 55, .12); }
 .web-publica .popular { background: var(--ink); color: #fff; }
 .web-publica .tag { position: absolute; top: -18px; left: 24px; background: var(--ink); color: #fff; font-weight: 700; border-radius: 10px; padding: 7px 24px; }
@@ -134,9 +134,9 @@
 .web-publica .legal { max-width: 760px; padding-block: 40px 72px; }
 .web-publica .legal h1 { font-size: clamp(1.8rem, 5vw, 2.6rem); margin-block: 12px; }
 .web-publica .legal h2 { font-size: 1.25rem; margin-block: 28px 8px; }
-.web-publica .legal p, .web-publica .legal ul { margin-block: 8px; }
+.web-publica .legal p, .web-publica .legal ul { margin-block: 8px; overflow-wrap: anywhere; }
 .web-publica .legal ul { padding-left: 20px; }
-.web-publica .legal .borrador { background: #fff3cd; border-radius: 10px; padding: 10px 14px; font-weight: 600; }
+.web-publica .legal .version-legal { color: var(--muted); font-size: .92rem; font-weight: 600; margin-bottom: 18px; }
 
 @media (max-width: 1100px) {
   .web-publica .plan-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 40px; }
@@ -260,6 +260,8 @@
 .web-publica .trio h3 { font-size: 1.2rem; }
 .web-publica .trio .precio { font-size: 1.5rem; font-weight: 800; }
 .web-publica .trio .btn { margin-top: auto; align-self: flex-start; }
+.web-publica .trio > li:nth-child(4) { --c: #a6c307; }
+@media (min-width: 901px) { .web-publica .trio.cuatro { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .web-publica .cierre { text-align: center; }
 .web-publica .cierre p { margin-bottom: 18px; }
 @media (max-width: 900px) { .web-publica .trio { grid-template-columns: 1fr; } .web-publica .franja { padding-block: 40px; } }

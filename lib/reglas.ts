@@ -33,11 +33,16 @@ export const puede = (rol: Rol | Rol[], accion: Accion): boolean => {
 export const CLASES_MIN = 4;
 export const CLASES_MAX = 20;
 export const PLANES = {
-  "Explorador": { base: 20_000, extra: 0, conDocente: false, modalidad: "la plataforma de práctica, sin docente" },
+  // Explorador y En Familia: precio de lanzamiento
+  "Explorador": { base: 15_000, extra: 0, conDocente: false, modalidad: "la plataforma de práctica, sin docente" },
+  "Explorador en Familia": { base: 25_000, extra: 0, conDocente: false, modalidad: "la plataforma de práctica para 2 hijos, con un adulto que los acompaña, sin docente" },
   "Guía Virtual": { base: 149_000, extra: 35_000, conDocente: true, modalidad: "virtuales" },
   "Guía en Casa": { base: 249_000, extra: 60_000, conDocente: true, modalidad: "en casa" },
 } as const;
 export type Plan = keyof typeof PLANES;
+// Un solo pago cubre a los hermanos que estén en este plan
+export const PLAN_FAMILIA = "Explorador en Familia" satisfies Plan;
+export const HIJOS_FAMILIA = 2;
 export const esPlan = (x: unknown): x is Plan => typeof x === "string" && Object.hasOwn(PLANES, x);
 export const clasesValidas = (n: number) => Number.isInteger(n) && n >= CLASES_MIN && n <= CLASES_MAX;
 export const precioDe = (plan: Plan, clases: number = CLASES_MIN): number =>
@@ -67,9 +72,12 @@ export const puedeEmpezar = (e: Requisitos): boolean =>
 
 // Cambiar la versión cuando cambie el texto: queda guardado cuál aceptó cada acudiente
 export const AUTORIZACION = {
-  version: "borrador-1",
+  version: "v1-2027",
   texto:
-    "La escuela guarda el apodo, el grado, las respuestas y las notas de clase de tu hijo o hija para planear su refuerzo. La información se almacena en servidores en Estados Unidos. Puedes pedir verla, corregirla o borrarla.",
+    "La escuela guarda el apodo, el grado, las respuestas, el avance, la asistencia y las notas de clase de tu hijo o hija para diagnosticar, dar práctica y clases de refuerzo y mostrarte el avance. La información se almacena en servidores fuera de Colombia (Estados Unidos). Puedes consultarla, corregirla, pedir que se borre o retirar esta autorización cuando quieras.",
+  // Casilla aparte y opcional
+  textoIA:
+    "Autorizo el asistente de inteligencia artificial (Explo). Envía a un proveedor en China solo el ejercicio, la respuesta numérica, el grado y el tema, sin datos que identifiquen a mi hijo o hija. Si no lo marco, la práctica funciona igual.",
 };
 
 // Vale solo la autorización dada con el texto vigente; si cambia la versión se vuelve a pedir.

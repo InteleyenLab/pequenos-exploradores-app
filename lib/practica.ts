@@ -818,16 +818,23 @@ export async function juegoDe(db: Db, u: Usuario | null, estudianteId: string): 
 }
 
 // Solo el propio estudiante, con todo en regla, y un tema de los suyos o de la base de uno de los suyos
-async function practicante(db: Db, u: Usuario | null, skill: string): Promise<{ id: string; grado: number; skill: SkillId }> {
+async function practicante(db: Db, u: Usuario | null, skill: string): Promise<{ id: string; grado: number; skill: SkillId; ia: boolean }> {
   if (!u || u.debeCambiarClave || !puede(u.roles, "practicar")) throw new SinPermiso();
   const est = (await db.query(
-    `select e.id, e.grado, ${sqlAutorizado("e.")}, pago_vigente(e.id) as pagado_en, e.docente_id, e.plan from estudiante e where e.cuenta_id = $1`,
+    `select e.id, e.grado, e.ia_autorizada, ${sqlAutorizado("e.")}, pago_vigente(e.id) as pagado_en, e.docente_id, e.plan from estudiante e where e.cuenta_id = $1`,
     [u.id],
   )).rows[0];
   if (!est || !puedeEmpezar(est)) throw new SinPermiso();
   const { skills } = await temasPosibles(db, est.id);
   if (!esSkill(skill) || !(skills.includes(skill) || skills.some((s) => baseDe(s).includes(skill)))) throw new SinPermiso();
-  return { id: est.id, grado: est.grado, skill };
+  return { id: est.id, grado: est.grado, skill, ia: est.ia_autorizada };
+}
+
+// Hay IA para este estudiante solo si está configurada y su acudiente dijo que sí
+export async function iaPara(db: Db, cuentaId: string): Promise<boolean> {
+  if (!iaActiva()) return false;
+  const { rows } = await db.query(`select ia_autorizada from estudiante where cuenta_id = $1`, [cuentaId]);
+  return rows[0]?.ia_autorizada === true;
 }
 
 // El estudiante elige un tema del mapa. Si ya tiene una práctica abierta de ese tema, sigue en ella.
@@ -927,7 +934,7 @@ export async function ayudaEnReto(db: Db, u: Usuario | null, tareaId: string, pe
   const skill = fila.habilidad;
   const item = crearItem(skill, (Number(fila.semilla) + (p.orden - 1) * 7919) >>> 0);
 
-  if (pedido !== "parecido" && Object.hasOwn(AYUDAS, pedido) && iaActiva() && (await gastarIA(db, u!.id, `ayuda:${skill}`))) {
+  if (pedido !== "parecido" && Object.hasOwn(AYUDAS, pedido) && (await iaPara(db, u!.id)) && (await gastarIA(db, u!.id, `ayuda:${skill}`))) {
     const grado = (await db.query(`select grado from estudiante where id = $1`, [fila.estudiante_id])).rows[0].grado as number;
     const fallo = (await db.query(
       `select ultima_dada, ultimo_error from intento_practica where tarea_id = $1 and orden = $2`,
@@ -965,7 +972,7 @@ export async function ayudaEnReto(db: Db, u: Usuario | null, tareaId: string, pe
 export async function explicarConIA(db: Db, u: Usuario | null, tema: string, pedir?: typeof fetch): Promise<RespuestaIA> {
   const est = await practicante(db, u, tema);
   const skill = est.skill;
-  if (!iaActiva()) return { aviso: "La explicación con IA no está disponible." };
+  if (!iaActiva() || !est.ia) return { aviso: "La explicación con IA no está disponible." };
   if (!(await gastarIA(db, u!.id, `tema:${skill}`))) return { aviso: "Por hoy ya usaste todas las explicaciones. Mañana hay más." };
 
   const fallo = (await db.query(

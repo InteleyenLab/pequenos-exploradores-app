@@ -327,7 +327,8 @@ test("el plan Explorador no necesita docente para empezar; Guía Virtual sí", (
 });
 
 test("el precio sube con cada clase adicional y parte de 4", () => {
-  assert.strictEqual(precioDe("Explorador", 4), 20_000);
+  assert.strictEqual(precioDe("Explorador", 4), 15_000);
+  assert.strictEqual(precioDe("Explorador en Familia"), 25_000);
   assert.strictEqual(precioDe("Guía Virtual"), 149_000);
   assert.strictEqual(precioDe("Guía Virtual", 6), 219_000);
   assert.strictEqual(precioDe("Guía en Casa", 5), 309_000);
@@ -341,4 +342,60 @@ test("solo Dirección cambia las clases al mes y nunca menos de 4", async () => 
   await assert.rejects(escuela.cambiarClases(db, u.dir, e.id, 3), /entre 4 y 20/);
   await escuela.cambiarClases(db, u.dir, e.id, 8);
   assert.strictEqual((await db.query(`select clases_mes from estudiante where id = $1`, [e.id])).rows[0].clases_mes, 8);
+});
+
+test("la IA es un permiso aparte: solo su acudiente lo da, lo quita y empieza en no", async () => {
+  const ia = async () => (await db.query(`select ia_autorizada from estudiante where id = $1`, [alfa])).rows[0].ia_autorizada;
+  await db.query(`update estudiante set autorizado_en = null, autorizacion_version = null, ia_autorizada = false where id = $1`, [alfa]);
+  await assert.rejects(escuela.permitirIA(db, u.papaA, alfa, true), escuela.SinPermiso); // sin autorizar los datos
+  await escuela.autorizar(db, u.papaA, alfa);
+  assert.strictEqual(await ia(), false);
+  for (const otro of [u.papaB, u.dir, u.docA, u.hijo]) await assert.rejects(escuela.permitirIA(db, otro, alfa, true), escuela.SinPermiso);
+  await escuela.permitirIA(db, u.papaA, alfa, true);
+  assert.strictEqual(await ia(), true);
+  await escuela.retirarAutorizacion(db, u.papaA, alfa);
+  assert.strictEqual(await ia(), false);
+});
+
+test("solo dirección crea cuentas de coordinación", async () => {
+  for (const otro of [u.coord, u.docA, u.papaA, u.hijo, null]) await assert.rejects(escuela.crearCoordinacion(db, otro, "T Otra"), escuela.SinPermiso);
+  const c = await escuela.crearCoordinacion(db, u.dir, "T Coordina");
+  const fila = (await pool.query(`select id, rol, debe_cambiar_clave from "user" where username = $1`, [c.usuario])).rows[0];
+  creadas.push(fila.id);
+  assert.deepStrictEqual([fila.rol, fila.debe_cambiar_clave], ["coordinacion", true]);
+});
+
+test("entrar: 10 intentos por minuto desde la misma conexión y el 11 espera", async () => {
+  const ip = `203.0.113.${1 + Math.floor(Math.random() * 250)}`;
+  const intentar = () => auth.handler(new Request(`${process.env.BETTER_AUTH_URL ?? "http://localhost:3100"}/api/auth/sign-in/username`, {
+    method: "POST",
+    headers: { "content-type": "application/json", origin: process.env.BETTER_AUTH_URL ?? "http://localhost:3100", "x-forwarded-for": ip },
+    body: JSON.stringify({ username: "no.existe", password: "clave-que-no-es" }),
+  }));
+  await pool.query(`delete from "rateLimit" where key like $1`, [`${ip}%`]);
+  try {
+    for (let i = 1; i <= 10; i++) assert.notStrictEqual((await intentar()).status, 429, `intento ${i}`);
+    assert.strictEqual((await intentar()).status, 429);
+  } finally {
+    await pool.query(`delete from "rateLimit" where key like $1`, [`${ip}%`]);
+  }
+});
+
+test("En Familia: máximo 2 hijos y el pago de uno cubre a los dos", async () => {
+  const plan = "Explorador en Familia";
+  const acudiente = u.papaB.id;
+  const hijos: string[] = [];
+  for (const apodo of ["T Her1", "T Her2"]) {
+    const cuentas = await escuela.inscribir(db, u.dir, { alias: apodo, grado: 6, plan, acudienteId: acudiente });
+    const fila = (await pool.query(`select id from "user" where username = $1`, [cuentas[0].usuario])).rows[0];
+    creadas.push(fila.id);
+    hijos.push((await db.query(`select id from estudiante where cuenta_id = $1`, [fila.id])).rows[0].id);
+  }
+  await assert.rejects(escuela.inscribir(db, u.dir, { alias: "T Her3", grado: 6, plan, acudienteId: acudiente }), /máximo 2/);
+  const pagados = async () => (await db.query(`select count(*)::int as n from pago where estudiante_id = any($1)`, [hijos])).rows[0].n;
+  await escuela.marcarPago(db, u.dir, hijos[0], true);
+  assert.strictEqual(await pagados(), 2);
+  await escuela.marcarPago(db, u.dir, hijos[1], false);
+  assert.strictEqual(await pagados(), 0);
+  await db.query(`delete from estudiante where id = any($1)`, [hijos]);
 });

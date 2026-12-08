@@ -26,6 +26,7 @@ const PASOS = [
 
 const OFERTA = [
   ["Explorador", "Practica a su ritmo en la plataforma, sin docente."],
+  ["Explorador en Familia", "Para 2 hijos, con un adulto que los acompañe."],
   ["Guía Virtual", "Plataforma y clases virtuales de una hora, uno a uno."],
   ["Guía en Casa", "Plataforma y clases de una hora en tu casa."],
 ] as const;
@@ -131,7 +132,7 @@ export default function Inicio() {
         <div className="wrap">
           <h2>Elige cómo quieres aprender</h2>
           <p className="bajada">Precios al mes, en pesos colombianos.</p>
-          <ul className="trio">
+          <ul className="trio cuatro">
             {OFERTA.map(([plan, texto]) => (
               <li key={plan}>
                 <h3>{plan}</h3>

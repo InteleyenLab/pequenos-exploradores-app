@@ -8,14 +8,14 @@ import { tieneDiagnostico } from "../../lib/motor.ts";
 import { historialDePagos, mesActual, mesVecino, nombreMes, usoDelMes } from "../../lib/pagos.ts";
 import { juegoDe } from "../../lib/practica.ts";
 import { diaEnColombia } from "../../lib/racha.ts";
-import { AUTORIZACION, CLASES_MAX, CLASES_MIN, PASOS, PLANES, incluyeDe, paso, pesos, precioDe, puedeEmpezar, type Paso } from "../../lib/reglas.ts";
+import { AUTORIZACION, CLASES_MAX, CLASES_MIN, PASOS, PLANES, PLAN_FAMILIA, incluyeDe, paso, pesos, precioDe, puedeEmpezar, type Paso } from "../../lib/reglas.ts";
 import { urlWhatsApp } from "../../lib/whatsapp.ts";
-import { asignarDocente, autorizar, borrarDatos, cambiarPlan, cambiarClases, marcarPago, retirarAutorizacion } from "../acciones.ts";
+import { asignarDocente, autorizar, borrarDatos, cambiarPlan, cambiarClases, marcarPago, permitirIA, retirarAutorizacion } from "../acciones.ts";
 import { FormClase } from "../clases/formularios.tsx";
 import { AvanceFamilia } from "../clases/vistas.tsx";
 import { enlaceWhatsApp } from "../clases/whatsapp.ts";
 import { Buscador } from "../componentes/buscador.tsx";
-import { ClavePerdida, Inscripcion, NuevoDocente, RolDoble, Selector } from "./formularios.tsx";
+import { ClavePerdida, Inscripcion, NuevaCoordinacion, NuevoDocente, RolDoble, Selector } from "./formularios.tsx";
 
 export const Insignia = ({ e }: { e: Estudiante }) => <span className={`insignia ${paso(e)}`}>{PASOS[paso(e)]}</span>;
 export const Banda = ({ titulo, texto, children }: { titulo: string; texto: string; children?: ReactNode }) => (
@@ -176,10 +176,11 @@ export async function Direccion({ u, estudiantes }: { u: Usuario; estudiantes: E
       </section>
 
       <section id="nuevo" className="bloque">
-        <h2>Inscribir, docentes y claves</h2>
+        <h2>Inscribir, equipo y claves</h2>
         <div className="tres">
           <Inscripcion planes={planes} acudientes={acudientes.map((a) => [a.id, a.name])} />
           <NuevoDocente docentes={docentes.map((d) => `${d.name} (${d.username})`)} />
+          <NuevaCoordinacion personas={cuentas.filter((c) => c.rol === "coordinacion").map((c) => `${c.name} (${c.username})`)} />
           <ClavePerdida cuentas={cuentas.map((c) => [c.id, `${c.name} (${c.username})`])} />
         </div>
         <RolDoble activo={u.roles.includes("docente")} />
@@ -347,9 +348,10 @@ async function Hijo({ u, e }: { u: Usuario; e: Estudiante }) {
           <input type="hidden" name="id" value={e.id} />
           <p>{AUTORIZACION.texto}</p>
           <p><Link href="/privacidad" target="_blank">Leer la política de privacidad</Link></p>
-          <p className="nota">Texto de ejemplo: debe revisarlo un abogado antes de usarlo.</p>
           <label className="casilla"><input type="checkbox" name="acepto" required />Soy su acudiente y autorizo.</label>
           <label className="casilla"><input type="checkbox" name="informado" required />Le expliqué para qué es y está de acuerdo.</label>
+          {e.plan === PLAN_FAMILIA && <label className="casilla"><input type="checkbox" name="acompana" required />Me comprometo a acompañar a mis hijos mientras practican.</label>}
+          <label className="casilla"><input type="checkbox" name="ia" /><span><strong>Opcional.</strong> {AUTORIZACION.textoIA}</span></label>
           <button className="btn naranja">Autorizar</button>
         </form>
       )}
@@ -357,6 +359,7 @@ async function Hijo({ u, e }: { u: Usuario; e: Estudiante }) {
       <div className={`tarjeta ${e.mes_pagado ? "" : "destacado"}`}>
         <h2>{e.mes_pagado ? "✅ Mensualidad al día" : "Pago pendiente"}</h2>
         <p>Plan {e.plan}: {pesos(precioDe(e.plan, e.clases_mes))} COP al mes · {incluyeDe(e.plan, e.clases_mes)}</p>
+        {e.plan === PLAN_FAMILIA && <p className="nota">Es un solo pago por tus 2 hijos, no uno por cada uno.</p>}
         {e.mes_pagado ? <p className="nota">La escuela confirmó el pago de {nombreMes(mesActual())}.</p> : (
           <>
             <p>
@@ -371,6 +374,16 @@ async function Hijo({ u, e }: { u: Usuario; e: Estudiante }) {
       </div>
 
       <AvanceFamilia u={u} estudiante={e} />
+
+      {e.autorizado_en && (
+        <form className="tarjeta" action={permitirIA}>
+          <h2>Asistente Explo: {e.ia_autorizada ? "activado" : "desactivado"}</h2>
+          <p className="nota">{e.ia_autorizada ? "Envía a un proveedor en China solo el ejercicio, la respuesta numérica, el grado y el tema." : AUTORIZACION.textoIA}</p>
+          <input type="hidden" name="id" value={e.id} />
+          <input type="hidden" name="ia" value={e.ia_autorizada ? "no" : "si"} />
+          <button className="btn claro">{e.ia_autorizada ? "Desactivar" : "Autorizo y activo"}</button>
+        </form>
+      )}
 
       {e.autorizado_en && (
         <details className="tarjeta">

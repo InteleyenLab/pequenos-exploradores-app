@@ -26,7 +26,7 @@ async function persona(clave: string, rol: Usuario["rol"]) {
 async function estudiante(alias: string, cuenta: string, acudiente: string) {
   const r = await pool.query(
     `insert into estudiante (alias, grado, plan, cuenta_id, acudiente_id, docente_id, autorizado_en, autorizado_por, autorizacion_version)
-     values ($1, 7, 'Guía Virtual', $2, $3, $4, now(), $3, 'borrador-1') returning id`,
+     values ($1, 7, 'Guía Virtual', $2, $3, $4, now(), $3, 'v1-2027') returning id`,
     [alias, u[cuenta].id, u[acudiente].id, u.doc.id],
   );
   estudiantes.push(r.rows[0].id);

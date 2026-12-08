@@ -12,22 +12,23 @@ export const metadata = {
   robots: { index: !!SITIO, follow: !!SITIO },
 };
 
-const COLUMNAS = ["Explorador", "Guía Virtual", "Guía en Casa"] as const;
+const COLUMNAS = ["Explorador", "En Familia", "Guía Virtual", "Guía en Casa"] as const;
 const si = <span className="si" role="img" aria-label="Sí">✓</span>;
 const no = <span className="no" role="img" aria-label="No">—</span>;
 
-const FILAS: [string, React.ReactNode, React.ReactNode, React.ReactNode][] = [
-  ["Práctica de matemáticas de 1° a 11°", si, si, si],
-  ["Diagnóstico para saber por dónde empezar", si, si, si],
-  ["Retos, estrellas y logros", si, si, si],
-  ["La familia ve el avance", si, si, si],
-  ["Docente que acompaña", no, si, si],
-  ["Clases de una hora, uno a uno", no, "Virtual", "En tu casa"],
-  ["Clases al mes", no, `Desde ${CLASES_MIN}`, `Desde ${CLASES_MIN}`],
-  ["Mensajes de la docente para la familia", no, si, si],
-  ["Un adulto debe estar presente", no, no, si],
-  ["Precio al mes", pesos(precioDe("Explorador")), `Desde ${pesos(precioDe("Guía Virtual"))}`, `Desde ${pesos(precioDe("Guía en Casa"))}`],
-  ["Cada clase adicional", no, pesos(PLANES["Guía Virtual"].extra), pesos(PLANES["Guía en Casa"].extra)],
+const FILAS: [string, React.ReactNode, React.ReactNode, React.ReactNode, React.ReactNode][] = [
+  ["Hijos incluidos", "1", "2", "1", "1"],
+  ["Práctica de matemáticas de 1° a 11°", si, si, si, si],
+  ["Diagnóstico para saber por dónde empezar", si, si, si, si],
+  ["Retos, estrellas y logros", si, si, si, si],
+  ["La familia ve el avance", si, si, si, si],
+  ["Docente que acompaña", no, no, si, si],
+  ["Clases de una hora, uno a uno", no, no, "Virtual", "En tu casa"],
+  ["Clases al mes", no, no, `Desde ${CLASES_MIN}`, `Desde ${CLASES_MIN}`],
+  ["Mensajes de la docente para la familia", no, no, si, si],
+  ["Un adulto debe acompañar", no, si, no, si],
+  ["Precio al mes", pesos(precioDe("Explorador")), pesos(precioDe("Explorador en Familia")), `Desde ${pesos(precioDe("Guía Virtual"))}`, `Desde ${pesos(precioDe("Guía en Casa"))}`],
+  ["Cada clase adicional", no, no, pesos(PLANES["Guía Virtual"].extra), pesos(PLANES["Guía en Casa"].extra)],
 ];
 
 export default function Planes() {

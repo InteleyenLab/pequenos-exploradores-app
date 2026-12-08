@@ -2,7 +2,7 @@
 
 import { useActionState, type ReactNode } from "react";
 import { CLASES_MAX, CLASES_MIN } from "../../lib/reglas.ts";
-import { cambiarTambienDocente, crearDocente, inscribir, nuevaClave, type Resultado, type ResultadoAviso } from "../acciones.ts";
+import { cambiarTambienDocente, crearCoordinacion, crearDocente, inscribir, nuevaClave, type Resultado, type ResultadoAviso } from "../acciones.ts";
 
 export function Salir() {
   async function salir() {
@@ -75,6 +75,15 @@ export function NuevoDocente({ docentes }: { docentes: string[] }) {
     <ConClaves accion={crearDocente} titulo="Docentes" boton="Agregar docente">
       <ul className="simple">{docentes.map((d, i) => <li key={i}>{d}</li>)}</ul>
       <label className="campo"><span>Nombre del nuevo docente</span><input name="nombre" maxLength={30} required /></label>
+    </ConClaves>
+  );
+}
+
+export function NuevaCoordinacion({ personas }: { personas: string[] }) {
+  return (
+    <ConClaves accion={crearCoordinacion} titulo="Coordinación" boton="Agregar coordinación">
+      <ul className="simple">{personas.map((p, i) => <li key={i}>{p}</li>)}</ul>
+      <label className="campo"><span>Nombre de quien coordina</span><input name="nombre" maxLength={30} required /></label>
     </ConClaves>
   );
 }

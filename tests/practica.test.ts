@@ -34,7 +34,7 @@ before(async () => {
 
   const r = await pool.query(
     `insert into estudiante (alias, grado, plan, cuenta_id, acudiente_id, docente_id, autorizado_en, autorizado_por, autorizacion_version, pagado_en, pagado_por)
-     values ('PracUno', 8, 'Guía Virtual', $1, $2, $3, now(), $2, 'borrador-1', now(), $4)
+     values ('PracUno', 8, 'Guía Virtual', $1, $2, $3, now(), $2, 'v1-2027', now(), $4)
      returning id`,
     [u.est1.id, u.papa.id, u.docA.id, u.dir.id],
   );
@@ -500,6 +500,12 @@ test("la ruta de repaso y la explicación con IA: solo el estudiante, sin datos 
     return Response.json({ choices: [{ message: { content: JSON.stringify({ explicacion: "Piensa en una balanza.", falta: "N1" }) } }] });
   }) as typeof fetch;
   try {
+    // Sin el "sí" del acudiente no sale nada hacia la IA
+    assert.strictEqual(await practica.iaPara(db, u.est1.id), false);
+    assert.ok("aviso" in (await practica.explicarConIA(db, u.est1, "E3", falso)));
+    assert.strictEqual(enviados.length, 0);
+    await escuela.permitirIA(db, u.papa, estListo, true);
+    assert.strictEqual(await practica.iaPara(db, u.est1.id), true);
     const r = await practica.explicarConIA(db, u.est1, "E3", falso);
     assert.ok("explicacion" in r && r.falta?.skill === "N1");
     for (const secreto of ["PracUno", "P est1", u.est1.id, estListo]) assert.ok(!enviados[0].includes(secreto), secreto);
@@ -536,6 +542,11 @@ test("la ayuda dentro del reto: habla de lo que respondió, no suelta la respues
     return Response.json({ choices: [{ message: { content: JSON.stringify({ texto: "¡Uy! Ibas bien. ¿Qué harías primero?" }) } }] });
   }) as typeof fetch;
   try {
+    await escuela.permitirIA(db, u.papa, estListo, false);
+    const negada = await practica.ayudaEnReto(db, u.est1, id, "pista", falso);
+    assert.ok("deIA" in negada && !negada.deIA);
+    assert.strictEqual(enviado, "", "con un No, nada sale");
+    await escuela.permitirIA(db, u.papa, estListo, true);
     const r = await practica.ayudaEnReto(db, u.est1, id, "pista", falso);
     assert.ok("deIA" in r && r.deIA);
     assert.ok(enviado.includes("98765"), "lleva el número que respondió");

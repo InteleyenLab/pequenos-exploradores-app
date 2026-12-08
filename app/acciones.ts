@@ -45,7 +45,12 @@ export async function cambiarTambienDocente(_: ResultadoAviso, f: FormData): Pro
 }
 export async function autorizar(f: FormData) {
   if (!f.get("acepto") || !f.get("informado")) return;
-  await escuela.autorizar(pool, await usuarioActual(), texto(f, "id"));
+  await escuela.autorizar(pool, await usuarioActual(), texto(f, "id"), !!f.get("ia"));
+  revalidatePath("/inicio");
+}
+
+export async function permitirIA(f: FormData) {
+  await escuela.permitirIA(pool, await usuarioActual(), texto(f, "id"), texto(f, "ia") === "si");
   revalidatePath("/inicio");
 }
 
@@ -96,6 +101,9 @@ export async function inscribir(_: Resultado, f: FormData) {
 }
 export async function crearDocente(_: Resultado, f: FormData) {
   return conResultado(async () => [await escuela.crearDocente(pool, await usuarioActual(), texto(f, "nombre"))]);
+}
+export async function crearCoordinacion(_: Resultado, f: FormData) {
+  return conResultado(async () => [await escuela.crearCoordinacion(pool, await usuarioActual(), texto(f, "nombre"))]);
 }
 export async function nuevaClave(_: Resultado, f: FormData) {
   return conResultado(async () => [await escuela.nuevaClavePara(pool, await usuarioActual(), texto(f, "cuenta"))]);

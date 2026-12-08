@@ -17,7 +17,7 @@ export function Explicar({ skill, meta }: { skill: string; meta: string }) {
     return (
       <div className="explicacion-ia" aria-live="polite">
         <p>{respuesta.explicacion}</p>
-        <p className="nota">Lo escribió una inteligencia artificial y puede equivocarse. Si tienes dudas, pregunta a tu docente.</p>
+        <p className="nota">Explo, tu asistente virtual. Si te queda la duda, pregúntale a tu docente.</p>
         {respuesta.falta && respuesta.falta.skill !== skill && (
           <form action={elegirTema.bind(null, respuesta.falta.skill, meta)}>
             <button className="btn claro">Repasar: {respuesta.falta.nombre}</button>

@@ -3,8 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { pool } from "../../../lib/db.ts";
 import { colorDe, SinPermiso } from "../../../lib/escuela.ts";
-import { iaActiva } from "../../../lib/ia.ts";
-import { rutaDe, type Escalon, type Ruta } from "../../../lib/practica.ts";
+import { iaPara, rutaDe, type Escalon, type Ruta } from "../../../lib/practica.ts";
 import { etapaDe } from "../../../lib/reglas.ts";
 import { usuarioActual } from "../../../lib/sesion.ts";
 import { elegirTema } from "../../acciones.ts";
@@ -49,7 +48,7 @@ export default async function PaginaRuta({ params }: { params: Promise<{ skill: 
         <form action={elegirTema.bind(null, paso, meta.skill)}>
           <button className="btn naranja">{mayor ? "Practicar ahora" : "¡Vamos!"}</button>
         </form>
-        {iaActiva() && <Explicar skill={paso} meta={meta.skill} />}
+        {(await iaPara(pool, u.id)) && <Explicar skill={paso} meta={meta.skill} />}
       </section>
 
       <section className="tarjeta">

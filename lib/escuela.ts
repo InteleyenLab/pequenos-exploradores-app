@@ -3,7 +3,7 @@ import { randomInt, randomUUID } from "node:crypto";
 import { auth } from "./auth.ts";
 import { mesActual, mesVecino } from "./pagos.ts";
 import { anotar } from "./privacidad.ts";
-import { AUTORIZACION, CLASES_MAX, CLASES_MIN, clasesValidas, esPlan, puede, sqlAutorizado, type Accion, type Plan, type Rol, esColor, type Color } from "./reglas.ts";
+import { AUTORIZACION, CLASES_MAX, CLASES_MIN, HIJOS_FAMILIA, PLAN_FAMILIA, clasesValidas, esPlan, puede, sqlAutorizado, type Accion, type Plan, type Rol, esColor, type Color } from "./reglas.ts";
 
 export type Usuario = { id: string; rol: Rol; roles: Rol[]; name: string; debeCambiarClave: boolean };
 export type Db = { query: (sql: string, valores?: unknown[]) => Promise<{ rows: any[]; rowCount: number | null }> };
@@ -14,6 +14,7 @@ export type Estudiante = {
   autorizado_en: Date | null; // solo si aceptó el texto vigente
   autorizacion_vencida: boolean; // aceptó un texto anterior
   autorizacion_retirada_en: Date | null;
+  ia_autorizada: boolean; // permiso aparte y opcional
   pagado_en: Date | null; // al día, contando los 5 días de plazo
   mes_pagado: boolean; // el mes en curso
   diagnostico_estado: "ninguno" | "en_curso" | "terminado";
@@ -47,7 +48,7 @@ export async function listarEstudiantes(db: Db, u: Usuario | null, vista?: Rol):
   const { rows } = await db.query(
     `select e.id, e.alias, e.grado, e.plan, e.clases_mes, e.acudiente_id, e.docente_id, ${sqlAutorizado("e.")}, pago_vigente(e.id) as pagado_en,
             (e.autorizado_en is not null and e.autorizacion_version is distinct from '${AUTORIZACION.version}') as autorizacion_vencida,
-            e.autorizacion_retirada_en,
+            e.autorizacion_retirada_en, e.ia_autorizada,
             exists (select 1 from pago p where p.estudiante_id = e.id
                      and p.mes = date_trunc('month', now() at time zone 'America/Bogota')::date) as mes_pagado,
             a.name as acudiente, d.name as docente,
@@ -91,9 +92,22 @@ export async function listarCuentas(db: Db, u: Usuario | null) {
   return rows as { id: string; name: string; username: string; rol: Rol }[];
 }
 
+// El plan En Familia es para máximo 2 hijos del mismo acudiente
+async function exigirCupoFamilia(db: Db, acudienteId: string, menos = "") {
+  const { rows } = await db.query(
+    `select count(*)::int as n from estudiante where acudiente_id = $1 and plan = $2 and id <> $3`,
+    [acudienteId, PLAN_FAMILIA, menos],
+  );
+  if (rows[0].n >= HIJOS_FAMILIA) throw new Error(`Plan: ${PLAN_FAMILIA} cubre máximo ${HIJOS_FAMILIA} hijos por acudiente`);
+}
+
 export async function cambiarPlan(db: Db, u: Usuario | null, estudianteId: string, plan: string) {
   exigir(u, "administrar");
   if (!esPlan(plan)) throw new Error("Plan no válido");
+  if (plan === PLAN_FAMILIA) {
+    const e = (await db.query(`select acudiente_id from estudiante where id = $1`, [estudianteId])).rows[0];
+    if (e) await exigirCupoFamilia(db, e.acudiente_id, estudianteId);
+  }
   unaFila(await db.query(`update estudiante set plan = $2 where id = $1`, [estudianteId, plan]));
   await anotar(db, u.id, "plan", `estudiante:${estudianteId}:${plan}`);
 }
@@ -147,31 +161,46 @@ export async function activarRolDocente(db: Db, u: Usuario | null, activo: boole
 export async function marcarPago(db: Db, u: Usuario | null, estudianteId: string, pagado: boolean, mes = mesActual()) {
   exigir(u, "administrar");
   if (![-1, 0, 1].some((n) => mesVecino(mesActual(), n) === mes)) throw new Error("Mes no válido");
-  unaFila(await db.query(
+  // En el plan En Familia, el pago de uno cubre también al hermano
+  const cubiertos = `select h.id from estudiante e
+     join estudiante h on h.id = e.id or (e.plan = '${PLAN_FAMILIA}' and h.plan = e.plan and h.acudiente_id = e.acudiente_id)
+    where e.id = $1`;
+  const r = await db.query(
     pagado
-      ? `insert into pago (estudiante_id, mes, confirmado_por) select id, $2::date, $3 from estudiante where id = $1
+      ? `insert into pago (estudiante_id, mes, confirmado_por) select c.id, $2::date, $3 from (${cubiertos}) c
          on conflict (estudiante_id, mes) do update set confirmado_en = pago.confirmado_en`
-      : `delete from pago where estudiante_id = $1 and mes = $2::date`,
+      : `delete from pago where estudiante_id in (${cubiertos}) and mes = $2::date`,
     pagado ? [estudianteId, `${mes}-01`, u.id] : [estudianteId, `${mes}-01`],
-  ));
+  );
+  if (!r.rowCount) throw new SinPermiso();
   await anotar(db, u.id, "pago", `estudiante:${estudianteId}:${mes}:${pagado ? "si" : "no"}`);
 }
 
-export async function autorizar(db: Db, u: Usuario | null, estudianteId: string) {
+export async function autorizar(db: Db, u: Usuario | null, estudianteId: string, ia = false) {
   exigir(u, "autorizar");
   unaFila(await db.query(
-    `update estudiante set autorizado_en = now(), autorizado_por = $2, autorizacion_version = $3, autorizacion_retirada_en = null
+    `update estudiante set autorizado_en = now(), autorizado_por = $2, autorizacion_version = $3, autorizacion_retirada_en = null, ia_autorizada = $4
       where id = $1 and acudiente_id = $2 and (autorizado_en is null or autorizacion_version is distinct from $3)`,
-    [estudianteId, u.id, AUTORIZACION.version],
+    [estudianteId, u.id, AUTORIZACION.version, ia],
   ));
-  await anotar(db, u.id, "autorizar", `estudiante:${estudianteId}:${AUTORIZACION.version}`);
+  await anotar(db, u.id, "autorizar", `estudiante:${estudianteId}:${AUTORIZACION.version}:ia-${ia ? "si" : "no"}`);
+}
+
+// El acudiente puede cambiar de opinión sobre la IA cuando quiera
+export async function permitirIA(db: Db, u: Usuario | null, estudianteId: string, si: boolean) {
+  exigir(u, "autorizar");
+  unaFila(await db.query(
+    `update estudiante set ia_autorizada = $3 where id = $1 and acudiente_id = $2 and autorizado_en is not null`,
+    [estudianteId, u.id, si],
+  ));
+  await anotar(db, u.id, "permiso_ia", `estudiante:${estudianteId}:${si ? "si" : "no"}`);
 }
 
 // El acudiente puede retirarla cuando quiera: se detiene el trabajo y se cancelan las clases por venir.
 export async function retirarAutorizacion(db: Db, u: Usuario | null, estudianteId: string) {
   exigir(u, "autorizar");
   unaFila(await db.query(
-    `update estudiante set autorizado_en = null, autorizado_por = null, autorizacion_version = null, autorizacion_retirada_en = now()
+    `update estudiante set autorizado_en = null, autorizado_por = null, autorizacion_version = null, autorizacion_retirada_en = now(), ia_autorizada = false
       where id = $1 and acudiente_id = $2 and autorizado_en is not null`,
     [estudianteId, u.id],
   ));
@@ -213,6 +242,13 @@ export async function crearDocente(db: Db, u: Usuario | null, nombre: string) {
   return creada.credencial;
 }
 
+export async function crearCoordinacion(db: Db, u: Usuario | null, nombre: string) {
+  exigir(u, "inscribir");
+  const creada = await crearCuenta("coordinacion", limpio(nombre, "Nombre"));
+  await anotar(db, u.id, "crear_coordinacion", `cuenta:${creada.id}`);
+  return creada.credencial;
+}
+
 export async function inscribir(
   db: Db,
   u: Usuario | null,
@@ -230,6 +266,7 @@ export async function inscribir(
     let acudienteId = d.acudienteId;
     if (acudienteId) {
       unaFila(await db.query(`select 1 from "user" where id = $1 and rol = 'acudiente'`, [acudienteId]));
+      if (d.plan === PLAN_FAMILIA) await exigirCupoFamilia(db, acudienteId);
     } else {
       const a = await crearCuenta("acudiente", limpio(d.acudiente ?? "", "Acudiente"));
       acudienteId = a.id;

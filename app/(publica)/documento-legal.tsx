@@ -1,13 +1,13 @@
 // Página de un documento legal. El texto vive en lib/legal.ts.
 import Link from "next/link";
 import { DOCUMENTOS, VERSION_LEGAL, type Documento } from "../../lib/legal.ts";
+import { SITIO } from "../../lib/sitio.ts";
 import "./publica.css";
 
 export const metadatos = (d: Documento) => ({
   title: `${d.titulo} | Pequeños Exploradores`,
   alternates: { canonical: d.ruta },
-  // Mientras sea borrador no se indexa
-  robots: { index: false, follow: true },
+  robots: { index: !!SITIO, follow: !!SITIO },
 });
 
 export function DocumentoLegal({ doc }: { doc: Documento }) {
@@ -16,7 +16,7 @@ export function DocumentoLegal({ doc }: { doc: Documento }) {
       <main className="legal wrap">
         <p><Link href="/">← Volver al inicio</Link></p>
         <h1>{doc.titulo}</h1>
-        <p className="borrador">{VERSION_LEGAL}. Falta la revisión de un abogado.</p>
+        <p className="version-legal">{VERSION_LEGAL}</p>
         {doc.secciones.map(([titulo, bloques]) => (
           <section key={titulo}>
             <h2>{titulo}</h2>

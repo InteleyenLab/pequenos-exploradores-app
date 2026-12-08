@@ -72,7 +72,7 @@ export function Ayudante({ tareaId, conIA, fallo }: { tareaId: string; conIA: bo
                     <ul>{respuesta.ejemplo.pasos.map((paso, i) => <li key={i}><Expresion texto={paso} /></li>)}</ul>
                   </>
                 )}
-                {respuesta.deIA && <p className="nota">Respuesta de una inteligencia artificial: puede equivocarse.</p>}
+                {respuesta.deIA && <p className="nota">Explo, tu asistente virtual</p>}
               </>
             ))}
           </div>
