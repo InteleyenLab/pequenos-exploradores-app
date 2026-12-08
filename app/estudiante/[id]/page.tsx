@@ -197,6 +197,7 @@ export default async function FichaEstudiante({
                   <span className="nota">
                     {" "}
                     {t.resueltos}/{t.total} resueltos · {t.aciertos} correctos
+                    {t.iniciada && t.resueltos === 0 ? " · en curso" : ""}
                   </span>
                   {t.fallos.map((x) => (
                     <div key={x.orden}>
@@ -218,7 +219,7 @@ export default async function FichaEstudiante({
                       )}
                     </div>
                   ))}
-                  {ficha.puedeEditar && ficha.puedeEmpezar && t.resueltos === 0 && (
+                  {ficha.puedeEditar && ficha.puedeEmpezar && !t.iniciada && (
                     <div className="acciones-fila no-imprimir">
                       <form className="acciones-fila" action={cambiarPractica}>
                         <input type="hidden" name="estudianteId" value={est.id} />

@@ -341,6 +341,8 @@ test("práctica automática asigna tras diagnóstico y práctica, y la docente p
 test("escalera ante el error: pista sin respuesta al primer fallo, solución al segundo y refuerzo sin ayuda", async () => {
   await db.query(`delete from tarea where estudiante_id = $1`, [estListo]);
   const tareaId = await practica.asignarTarea(db, u.docA, estListo, "F4", 2);
+  let tareasAntes = await practica.tareasDe(db, u.docA, estListo);
+  assert.strictEqual(tareasAntes[0].iniciada, false);
   const semilla = Number((await db.query(`select semilla from tarea where id = $1`, [tareaId])).rows[0].semilla);
 
   // 1) Primer fallo en ejercicio 1: entrega pista y oculta la respuesta
@@ -359,6 +361,11 @@ test("escalera ante el error: pista sin respuesta al primer fallo, solución al 
   }
   const respCount1 = (await db.query(`select count(*)::int as n from respuesta where tarea_id = $1`, [tareaId])).rows[0].n;
   assert.strictEqual(respCount1, 0);
+  tareasAntes = await practica.tareasDe(db, u.docA, estListo);
+  assert.strictEqual(tareasAntes[0].resueltos, 0);
+  assert.strictEqual(tareasAntes[0].iniciada, true);
+  await assert.rejects(practica.cambiarTemaTarea(db, u.docA, tareaId, "N1"), /empezó/i);
+  await assert.rejects(practica.quitarTarea(db, u.docA, tareaId), /ya tiene respuestas/i);
 
   // 2) Se recupera en el segundo intento: guarda intentos = 2 y con_ayuda = true, avanza sin refuerzo
   const acierto2 = await practica.responderTarea(db, u.est1, tareaId, 1, motor.texto(it1.respuesta));

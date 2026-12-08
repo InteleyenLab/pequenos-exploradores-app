@@ -34,6 +34,7 @@ export type ResumenTarea = {
   aciertos: number;
   automatica: boolean;
   pendiente: boolean;
+  iniciada: boolean;
   creada_en: Date;
   fallos: FalloTarea[];
 };
@@ -236,6 +237,7 @@ export async function tareasDe(db: Db, u: Usuario | null, estudianteId: string):
     `select t.id, t.habilidad, t.total, t.automatica, t.creada_en,
             count(r.id)::int as resueltos,
             count(r.id) filter (where r.correcta or r.refuerzo_correcta is true)::int as aciertos,
+            exists (select 1 from intento_practica ip where ip.tarea_id = t.id) as con_intento,
             exists (select 1 from intento_practica ip where ip.tarea_id = t.id and ip.refuerzo_pendiente) as refuerzo_pendiente
        from tarea t
        left join respuesta r on r.tarea_id = t.id
@@ -290,6 +292,7 @@ export async function tareasDe(db: Db, u: Usuario | null, estudianteId: string):
       aciertos: row.aciertos as number,
       automatica: Boolean(row.automatica),
       pendiente: (row.resueltos as number) < (row.total as number) || Boolean(row.refuerzo_pendiente),
+      iniciada: (row.resueltos as number) > 0 || Boolean(row.con_intento),
       creada_en: row.creada_en as Date,
       fallos: fallosPorTarea.get(row.id as string) ?? [],
     };
