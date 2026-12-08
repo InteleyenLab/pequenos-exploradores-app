@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { pool } from "../../lib/db.ts";
 import { listarCuentas, listarEstudiantes, listarPorRol, type Estudiante, type Usuario } from "../../lib/escuela.ts";
 import { tieneDiagnostico } from "../../lib/motor.ts";
-import { estrellasDe, tareasDe } from "../../lib/practica.ts";
+import { estrellasDe, rachaDe, tareasDe } from "../../lib/practica.ts";
 import { AUTORIZACION, PASOS, PLANES, ROLES, esRol, paso, puedeEmpezar, type Paso, type Rol } from "../../lib/reglas.ts";
 import { usuarioActual } from "../../lib/sesion.ts";
 import { asignarDocente, autorizar, cambiarPlan, marcarPago } from "../acciones.ts";
@@ -148,15 +148,20 @@ async function InicioEstudiante({ u, estudiantes }: { u: Usuario; estudiantes: E
     );
   }
   const listo = puedeEmpezar(e);
-  const [estrellas, tareas] = listo
-    ? await Promise.all([estrellasDe(pool, u, e.id), tareasDe(pool, u, e.id)])
-    : [0, []];
+  const [estrellas, racha, tareas] = listo
+    ? await Promise.all([estrellasDe(pool, u, e.id), rachaDe(pool, u, e.id), tareasDe(pool, u, e.id)])
+    : [0, 0, []];
   const pendientes = tareas.filter((t) => t.pendiente);
   const terminadas = tareas.filter((t) => !t.pendiente);
   return (
     <>
       <Banda titulo={`¡Hola, ${u.name}!`} texto="Cada intento cuenta. Equivocarse no quita estrellas.">
-        <p className="estrellas">★ {estrellas} {estrellas === 1 ? "estrella" : "estrellas"}</p>
+        <p className="estrellas">
+          ★ {estrellas} {estrellas === 1 ? "estrella" : "estrellas"}
+          {racha > 0 && (
+            <> · ☀ {racha} {racha === 1 ? "día seguido" : "días seguidos"}</>
+          )}
+        </p>
       </Banda>
       {!listo && (
         <section className="tarjeta">

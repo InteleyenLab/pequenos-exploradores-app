@@ -113,6 +113,22 @@ th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid #e3ecef;
 .bienvenida-saludo { font-size: clamp(1.35rem, 4vw, 1.75rem); font-weight: 800; color: var(--blue); }
 .frase-entra { animation: fraseEntra .35s ease both; }
 @keyframes fraseEntra { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+.juego-shell { height: 100dvh; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; overflow: hidden; background: var(--soft); }
+.juego-hud { background: #fff; border-bottom: 1px solid #d9e6ec; padding: 8px max(12px, (100% - 860px) / 2); display: flex; align-items: center; gap: 10px; }
+.juego-salir { min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; border-radius: 12px; border: 1px solid #d9e6ec; text-decoration: none; font-size: 1.25rem; font-weight: 800; color: var(--ink); background: #fff; flex: none; }
+.juego-progreso { flex: 1; height: 12px; background: #dfecef; border-radius: 999px; overflow: hidden; }
+.juego-progreso span { display: block; height: 100%; background: linear-gradient(90deg, var(--teal), var(--lime)); border-radius: 999px; transition: width .3s ease; }
+.juego-marcas { display: flex; gap: 6px; flex: none; }
+.juego-dato { background: var(--soft); border-radius: 999px; padding: 5px 10px; font-weight: 800; font-size: .88rem; white-space: nowrap; }
+.juego-cuerpo { overflow-y: auto; padding: 12px 12px 18px; }
+.juego-paso { width: min(860px, 100%); margin-inline: auto; display: grid; gap: 10px; animation: juegoPaso .22s ease both; }
+@keyframes juegoPaso { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.juego-pie { background: #fff; border-top: 1px solid #d9e6ec; padding: 10px max(14px, (100% - 860px) / 2) max(10px, env(safe-area-inset-bottom)); }
+.juego-pie-in { display: flex; gap: 10px; align-items: center; justify-content: flex-end; }
+.juego-cta { flex: 1; max-width: 420px; }
+.celebracion { animation: celebrarSalto .45s ease both; }
+@keyframes celebrarSalto { 0% { opacity: 0; transform: scale(.85); } 65% { transform: scale(1.06); } 100% { opacity: 1; transform: none; } }
 .leccion-respuesta { display: flex; gap: 14px; align-items: center; justify-content: center; flex-wrap: wrap; }
 .leccion-caja { display: flex; flex-direction: column; gap: 6px; width: 92px; }
 .leccion-caja input { text-align: center; font-size: 1.5rem; }
@@ -148,9 +164,14 @@ th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid #e3ecef;
 }
 @media (max-width: 520px) {
   .leccion-paso { font-size: .72rem; }
-  .leccion-barra { height: 50px; }
+  .leccion-barra { height: 46px; }
+  .leccion-guia { padding: 10px 12px; font-size: .92rem; }
+  .leccion-cara { flex: 0 0 38px; height: 38px; font-size: 1.15rem; }
+  .leccion-escenario { padding: 14px; gap: 10px; }
+  .leccion-ficha { min-width: 54px; min-height: 50px; }
+  .ejercicio { font-size: 1.75rem; padding: 4px 0; }
 }
-@media (prefers-reduced-motion: reduce) { .btn, .leccion-pieza, .frase-entra { transition: none; animation: none; } .btn:hover { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .btn, .leccion-pieza, .frase-entra, .juego-paso, .celebracion, .juego-progreso span { transition: none; animation: none; } .btn:hover { transform: none; } }
 @media print {
   body { background: #fff; font-size: 11pt; }
   .top, .no-imprimir { display: none !important; }

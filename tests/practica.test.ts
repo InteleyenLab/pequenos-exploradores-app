@@ -257,9 +257,12 @@ test("estrellasDe cuenta solo aciertos en respuesta y equivocarse no resta", asy
   await practica.responderTarea(db, u.est1, tareaId, 3, "999999");
   assert.strictEqual(await practica.estrellasDe(db, u.est1, estListo), antes + 1);
 
-  // Quien puede ver al estudiante lee sus estrellas; otros reciben SinPermiso
+  // Quien puede ver al estudiante lee sus estrellas y racha; otros reciben SinPermiso
   assert.strictEqual(await practica.estrellasDe(db, u.docA, estListo), antes + 1);
+  assert.ok((await practica.rachaDe(db, u.est1, estListo)) >= 1);
   await assert.rejects(practica.estrellasDe(db, u.est2, estListo), escuela.SinPermiso);
+  await assert.rejects(practica.rachaDe(db, u.est2, estListo), escuela.SinPermiso);
+  await assert.rejects(practica.rachaDe(db, u.docB, estListo), escuela.SinPermiso);
   await assert.rejects(practica.estrellasDe(db, u.docB, estListo), escuela.SinPermiso);
   await assert.rejects(practica.estrellasDe(db, { ...u.est1, debeCambiarClave: true }, estListo), escuela.SinPermiso);
 });

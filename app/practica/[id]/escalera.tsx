@@ -3,6 +3,7 @@
 import type { RefObject } from "react";
 import type { ResultadoRespuesta } from "../../../lib/practica.ts";
 import { ApoyoSvg } from "../../componentes/apoyos-svg.tsx";
+import { ExploradorSvg } from "../../componentes/explorador.tsx";
 import { Expresion } from "../../componentes/mate.tsx";
 
 export function PanelPista({ pista }: { pista: ResultadoRespuesta | null }) {
@@ -22,11 +23,15 @@ export function TarjetaCorreccion({
   botonRef,
   onSiguiente,
   etiquetaFinal = "Siguiente",
+  sinBoton = false,
+  celebrar = false,
 }: {
   correccion: ResultadoRespuesta;
-  botonRef: RefObject<HTMLButtonElement | null>;
-  onSiguiente: () => void;
+  botonRef?: RefObject<HTMLButtonElement | null>;
+  onSiguiente?: () => void;
   etiquetaFinal?: string;
+  sinBoton?: boolean;
+  celebrar?: boolean;
 }) {
   const titulo =
     correccion.fase === "acierto"
@@ -44,6 +49,11 @@ export function TarjetaCorreccion({
 
   return (
     <div className={`leccion-feedback ${correccion.correcta ? "acierto" : "fallo"}`}>
+      {celebrar && correccion.correcta && (
+        <div className="celebracion">
+          <ExploradorSvg expresion="feliz" tamano={96} />
+        </div>
+      )}
       <h1>{titulo}</h1>
       <p className="ejercicio"><Expresion texto={correccion.texto} /></p>
       {!correccion.correcta && (
@@ -69,11 +79,13 @@ export function TarjetaCorreccion({
           )}
         </>
       )}
-      <div className="acciones">
-        <button ref={botonRef} type="button" className="btn naranja" onClick={onSiguiente}>
-          {botonTexto}
-        </button>
-      </div>
+      {!sinBoton && onSiguiente && (
+        <div className="acciones">
+          <button ref={botonRef} type="button" className="btn naranja" onClick={onSiguiente}>
+            {botonTexto}
+          </button>
+        </div>
+      )}
     </div>
   );
 }
