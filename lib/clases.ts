@@ -39,13 +39,24 @@ export function fechaColombia(fecha: string, hora: string): Date {
 export function enlaceSeguro(texto: string): string | null {
   const t = texto.trim();
   if (!t) return null;
+  if (t.length > 300) throw new DatoInvalido("El enlace de Google Meet es muy largo.");
   let url: URL;
   try {
     url = new URL(t);
   } catch {
-    throw new DatoInvalido("El enlace de la videollamada no es válido.");
+    throw new DatoInvalido("Usa un enlace válido de Google Meet (https://meet.google.com/...).");
   }
-  if (url.protocol !== "https:" || t.length > 300) throw new DatoInvalido("El enlace debe empezar por https://");
+  const ruta = url.pathname.replace(/\/+$/, "");
+  if (
+    url.protocol !== "https:" ||
+    url.hostname !== "meet.google.com" ||
+    url.port !== "" ||
+    url.username !== "" ||
+    url.password !== "" ||
+    !/^\/[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_-]+)*$/.test(ruta)
+  ) {
+    throw new DatoInvalido("Solo se aceptan enlaces de Google Meet (https://meet.google.com/...).");
+  }
   return url.href;
 }
 
@@ -83,6 +94,23 @@ export async function programarClase(
   );
   await anotar(db, e.usuarioId, "programar_clase", `estudiante:${e.id}`);
   return rows[0].id as string;
+}
+
+export async function guardarEnlaceClase(
+  db: Db,
+  u: Usuario | null,
+  d: { estudianteId: string; claseId: string; enlace: string },
+): Promise<string | null> {
+  const e = await miEstudiante(db, u, d.estudianteId, true);
+  const enlace = enlaceSeguro(d.enlace);
+  const r = await db.query(
+    `update clase set enlace = $3
+      where id = $1 and estudiante_id = $2 and estado = 'programada'`,
+    [d.claseId, e.id, enlace],
+  );
+  if (r.rowCount !== 1) throw new DatoInvalido("Esa clase ya no está pendiente.");
+  await anotar(db, e.usuarioId, "guardar_enlace_clase", `estudiante:${e.id}`);
+  return enlace;
 }
 
 // Registra una clase ya dada. Con claseId completa una que estaba en la agenda.

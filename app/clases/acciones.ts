@@ -40,6 +40,18 @@ export async function programar(_: Estado, f: FormData): Promise<Estado> {
   );
 }
 
+export async function guardarEnlace(_: Estado, f: FormData): Promise<Estado> {
+  const u = await usuarioActual();
+  const enlace = texto(f, "enlace");
+  return intentar(f, enlace.trim() ? "Enlace de Meet guardado." : "Enlace de Meet quitado.", () =>
+    clases.guardarEnlaceClase(pool, u, {
+      estudianteId: texto(f, "estudianteId"),
+      claseId: texto(f, "claseId"),
+      enlace,
+    }),
+  );
+}
+
 export async function registrar(_: Estado, f: FormData): Promise<Estado> {
   const u = await usuarioActual();
   return intentar(f, "Clase registrada.", () =>

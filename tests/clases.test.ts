@@ -136,3 +136,103 @@ test("el tablero es solo de dirección y coordinación", async () => {
     await assert.rejects(clases.tablero(pool, quien), escuela.SinPermiso);
   }
 });
+
+test("enlaceSeguro solo acepta Google Meet y guardarEnlaceClase exige ser el docente asignado", async () => {
+  assert.strictEqual(clases.enlaceSeguro(""), null);
+  assert.strictEqual(clases.enlaceSeguro("   "), null);
+  for (const valido of [
+    "https://meet.google.com/abc",
+    "https://meet.google.com/abc-defg-hij",
+    "https://meet.google.com/abc-defg-hij?authuser=0",
+    "https://meet.google.com/lookup/abcd1234",
+  ]) {
+    assert.strictEqual(clases.enlaceSeguro(valido), valido);
+  }
+  assert.strictEqual(clases.enlaceSeguro("HTTPS://MEET.GOOGLE.COM/abc-defg-hij"), "https://meet.google.com/abc-defg-hij");
+
+  for (const invalido of [
+    "https://zoom.us/j/123456",
+    "http://meet.google.com/abc-defg-hij",
+    "https://meet.google.com",
+    "https://meet.google.com/",
+    "https://meet.google.com/?authuser=0",
+    "https://meet.google.com.evil.com/abc-defg-hij",
+    "https://sub.meet.google.com/abc-defg-hij",
+    "https://user:pass@meet.google.com/abc-defg-hij",
+    "https://meet.google.com:8443/abc-defg-hij",
+    "https://meet.google.com/..",
+    "https://meet.google.com/" + "a".repeat(300),
+  ]) {
+    assert.throws(() => clases.enlaceSeguro(invalido), clases.DatoInvalido);
+  }
+
+  await assert.rejects(
+    clases.programarClase(pool, u.docA, {
+      estudianteId: est,
+      fecha: enUnaSemana,
+      hora: "18:00",
+      tema: "Meet inválido",
+      enlace: "https://zoom.us/j/123",
+    }),
+    clases.DatoInvalido,
+  );
+
+  const claseId = await clases.programarClase(pool, u.docA, {
+    estudianteId: est,
+    fecha: enUnaSemana,
+    hora: "18:00",
+    tema: "Con Meet",
+    enlace: "https://meet.google.com/abc-defg-hij",
+  });
+  let guardada = (await clases.clasesDe(pool, u.docA, est)).find((c) => c.id === claseId);
+  assert.strictEqual(guardada?.enlace, "https://meet.google.com/abc-defg-hij");
+
+  for (const quien of [u.docB, u.dir, u.coord, u.papa, u.alumno, null, { ...u.docA, debeCambiarClave: true }]) {
+    await assert.rejects(
+      clases.guardarEnlaceClase(pool, quien, {
+        estudianteId: est,
+        claseId,
+        enlace: "https://meet.google.com/xyz-uvwx-rst",
+      }),
+      escuela.SinPermiso,
+    );
+  }
+
+  await assert.rejects(
+    clases.guardarEnlaceClase(pool, u.docA, {
+      estudianteId: est,
+      claseId,
+      enlace: "https://zoom.us/j/123",
+    }),
+    clases.DatoInvalido,
+  );
+
+  const nuevo = await clases.guardarEnlaceClase(pool, u.docA, {
+    estudianteId: est,
+    claseId,
+    enlace: "https://meet.google.com/xyz-uvwx-rst",
+  });
+  assert.strictEqual(nuevo, "https://meet.google.com/xyz-uvwx-rst");
+  guardada = (await clases.clasesDe(pool, u.docA, est)).find((c) => c.id === claseId);
+  assert.strictEqual(guardada?.enlace, "https://meet.google.com/xyz-uvwx-rst");
+
+  const aud = await pool.query(
+    `select 1 from auditoria where usuario_id = $1 and accion = 'guardar_enlace_clase' and objeto = $2`,
+    [u.docA.id, `estudiante:${est}`],
+  );
+  assert.ok(aud.rowCount && aud.rowCount >= 1);
+
+  assert.strictEqual(await clases.guardarEnlaceClase(pool, u.docA, { estudianteId: est, claseId, enlace: "" }), null);
+  guardada = (await clases.clasesDe(pool, u.docA, est)).find((c) => c.id === claseId);
+  assert.strictEqual(guardada?.enlace, null);
+
+  await clases.cancelarClase(pool, u.docA, { estudianteId: est, claseId, quien: "escuela" });
+  await assert.rejects(
+    clases.guardarEnlaceClase(pool, u.docA, {
+      estudianteId: est,
+      claseId,
+      enlace: "https://meet.google.com/xyz-uvwx-rst",
+    }),
+    clases.DatoInvalido,
+  );
+});

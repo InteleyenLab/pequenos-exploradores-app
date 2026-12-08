@@ -17,7 +17,7 @@ import type { Estudiante, Usuario } from "../../lib/escuela.ts";
 import { estrellasDe, tareasDe } from "../../lib/practica.ts";
 import { usoDelMes } from "../../lib/pagos.ts";
 import { PLANES, type Plan } from "../../lib/reglas.ts";
-import { cancelar, programar, registrar } from "./acciones.ts";
+import { cancelar, guardarEnlace, programar, registrar } from "./acciones.ts";
 import { FormClase, ResumenParaEnviar } from "./formularios.tsx";
 import { enlaceWhatsApp } from "./whatsapp.ts";
 import "./clases.css";
@@ -88,9 +88,28 @@ export async function ClasesDeLaFicha({
             <li key={c.id} className="clase">
               <strong>{fechaLarga(c.inicia_en)}</strong>
               <span>{c.tema}</span>
-              {c.enlace && <a className="enlace-clase" href={c.enlace} target="_blank" rel="noopener noreferrer">Abrir videollamada</a>}
+              {c.enlace && <a className="enlace-clase" href={c.enlace} target="_blank" rel="noopener noreferrer">Abrir en Google Meet</a>}
               {puedeEditar && (
                 <>
+                  <details>
+                    <summary>{c.enlace ? "Cambiar enlace de Meet" : "Agregar enlace de Meet"}</summary>
+                    <FormClase accion={guardarEnlace} boton="Guardar enlace" claseBoton="btn claro">
+                      {oculto}
+                      <input type="hidden" name="claseId" value={c.id} />
+                      <label className="campo">
+                        <span>Enlace de Google Meet</span>
+                        <input
+                          key={c.enlace ?? ""}
+                          type="url"
+                          name="enlace"
+                          defaultValue={c.enlace ?? ""}
+                          placeholder="https://meet.google.com/abc-defg-hij"
+                          maxLength={300}
+                        />
+                      </label>
+                      <p className="nota">Solo enlaces de https://meet.google.com/. Déjalo vacío para quitarlo.</p>
+                    </FormClase>
+                  </details>
                   <details>
                     <summary>Ya se dio: registrarla</summary>
                     <FormClase accion={registrar} boton="Guardar clase">
@@ -148,8 +167,8 @@ export async function ClasesDeLaFicha({
               </div>
               <label className="campo"><span>Tema</span><input name="tema" maxLength={120} required /></label>
               <label className="campo">
-                <span>Enlace de Meet o Zoom (opcional)</span>
-                <input type="url" name="enlace" placeholder="https://…" maxLength={300} />
+                <span>Enlace de Google Meet (opcional)</span>
+                <input type="url" name="enlace" placeholder="https://meet.google.com/abc-defg-hij" maxLength={300} />
               </label>
             </FormClase>
           </details>
