@@ -5,10 +5,9 @@ import { FormularioClave } from "./formulario.tsx";
 export default async function Clave() {
   const u = await usuarioActual();
   if (!u) redirect("/entrar");
-  if (!u.debeCambiarClave) redirect("/inicio");
   return (
     <main className="entrada">
-      <FormularioClave nombre={u.name} />
+      <FormularioClave nombre={u.name} obligatorio={u.debeCambiarClave} />
     </main>
   );
 }

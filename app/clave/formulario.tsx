@@ -1,10 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState } from "react";
 import { cambiarClavePropia, type ResultadoClave } from "../acciones.ts";
 import { Salir } from "../inicio/formularios.tsx";
 
-export function FormularioClave({ nombre }: { nombre: string }) {
+export function FormularioClave({ nombre, obligatorio }: { nombre: string; obligatorio: boolean }) {
   const [r, enviar, enviando] = useActionState<ResultadoClave, FormData>(cambiarClavePropia, {});
 
   return (
@@ -12,7 +13,7 @@ export function FormularioClave({ nombre }: { nombre: string }) {
       <img src="/img/logo.png" width={651} height={160} alt="Escuela Pequeños Exploradores" />
       <h1>Cambia tu clave</h1>
       <p className="nota">
-        Hola, {nombre}. Antes de entrar por primera vez o usar una clave nueva, elige una clave personal de al menos 8 caracteres.
+        Hola, {nombre}. {obligatorio ? "Antes de entrar por primera vez o usar una clave nueva, elige" : "Elige"} una clave personal de al menos 8 caracteres.
       </p>
       <label className="campo">
         <span>Clave actual</span>
@@ -29,6 +30,7 @@ export function FormularioClave({ nombre }: { nombre: string }) {
       <p className="aviso" role="alert">{r.error}</p>
       <div className="acciones-fila">
         <button className="btn naranja" disabled={enviando}>{enviando ? "Guardando…" : "Guardar clave nueva"}</button>
+        {!obligatorio && <Link className="btn claro" href="/inicio">Volver</Link>}
         <Salir />
       </div>
     </form>

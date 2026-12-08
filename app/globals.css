@@ -480,6 +480,7 @@ html { scroll-behavior: smooth; }
   .top > img { grid-area: 1 / 1; }
   .quien > button { grid-area: 1 / 2; justify-self: end; align-self: start; }
   .quien > span, .quien > nav { grid-column: 1 / -1; }
+  .quien > a { grid-column: 1 / -1; justify-self: start; padding-block: 6px; }
 }
 @media print { .top.top { display: none; } }
 .mi-color form { position: absolute; right: 0; top: calc(100% + 6px); z-index: 5; width: 196px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; justify-items: center; padding: 12px; background: #fff; color: var(--ink); border-radius: 16px; box-shadow: 0 14px 30px rgba(12, 34, 55, .28); }

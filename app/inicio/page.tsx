@@ -124,6 +124,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
             </nav>
           )}
           <span>{ROLES[vistaActiva] === u.name ? u.name : `${ROLES[vistaActiva]}: ${u.name}`}</span>
+          {vistaActiva !== "estudiante" && <Link className="btn claro" href="/clave">Mi clave</Link>}
           <Salir />
         </div>
       </header>
