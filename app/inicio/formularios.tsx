@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, type ReactNode } from "react";
-import { crearDocente, inscribir, nuevaClave, type Resultado } from "../acciones.ts";
+import { cambiarTambienDocente, crearDocente, inscribir, nuevaClave, type Resultado, type ResultadoAviso } from "../acciones.ts";
 
 export function Salir() {
   async function salir() {
@@ -82,5 +82,22 @@ export function ClavePerdida({ cuentas }: { cuentas: [string, string][] }) {
         <select name="cuenta" required>{cuentas.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select>
       </label>
     </ConClaves>
+  );
+}
+
+export function RolDoble({ activo }: { activo: boolean }) {
+  const [r, enviar, enviando] = useActionState<ResultadoAviso, FormData>(cambiarTambienDocente, {});
+  return (
+    <form className="tarjeta fila-doble" action={enviar}>
+      <div>
+        <h3>Mi rol en la plataforma</h3>
+        <p className="nota">{activo ? "Esta cuenta también puede entrar como Docente." : "Activa esta opción si también das clases."}</p>
+      </div>
+      <input type="hidden" name="activo" value={activo ? "no" : "si"} />
+      <button className={activo ? "btn claro" : "btn"} disabled={enviando}>
+        {enviando ? "Guardando…" : activo ? "Dejar de ser docente" : "También doy clases"}
+      </button>
+      {r.error && <p className="aviso aviso-completo" role="alert">{r.error}</p>}
+    </form>
   );
 }

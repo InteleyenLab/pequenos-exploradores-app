@@ -4,8 +4,8 @@ import { pool } from "../../lib/db.ts";
 import { listarCuentas, listarEstudiantes, listarPorRol, type Estudiante, type Usuario } from "../../lib/escuela.ts";
 import { AUTORIZACION, PASOS, PLANES, ROLES, esRol, paso, type Paso } from "../../lib/reglas.ts";
 import { usuarioActual } from "../../lib/sesion.ts";
-import { asignarDocente, autorizar, cambiarPlan, cambiarTambienDocente, marcarPago } from "../acciones.ts";
-import { ClavePerdida, Inscripcion, NuevoDocente, Salir, Selector } from "./formularios.tsx";
+import { asignarDocente, autorizar, cambiarPlan, marcarPago } from "../acciones.ts";
+import { ClavePerdida, Inscripcion, NuevoDocente, RolDoble, Salir, Selector } from "./formularios.tsx";
 
 const Insignia = ({ e }: { e: Estudiante }) => <span className={`insignia ${paso(e)}`}>{PASOS[paso(e)]}</span>;
 const Banda = ({ titulo, texto }: { titulo: string; texto: string }) => (
@@ -23,14 +23,7 @@ async function Direccion({ u, estudiantes }: { u: Usuario; estudiantes: Estudian
   return (
     <>
       <Banda titulo="Dirección" texto="El camino de cada estudiante hasta empezar sus clases." />
-      <form className="tarjeta fila-doble" action={cambiarTambienDocente}>
-        <div>
-          <h3>Mi rol en la plataforma</h3>
-          <p className="nota">{esTambienDocente ? "Esta cuenta también puede entrar como Docente." : "Activa esta opción si también das clases."}</p>
-        </div>
-        <input type="hidden" name="activo" value={esTambienDocente ? "no" : "si"} />
-        <button className={esTambienDocente ? "btn claro" : "btn"}>{esTambienDocente ? "Dejar de ser docente" : "También doy clases"}</button>
-      </form>
+      <RolDoble activo={esTambienDocente} />
       <div className="cifras">
         {(Object.keys(PASOS) as Paso[]).map((p) => (
           <div key={p} className={`cifra ${p}`}><strong>{estudiantes.filter((e) => paso(e) === p).length}</strong><span>{PASOS[p]}</span></div>

@@ -89,10 +89,24 @@ export async function asignarDocente(db: Db, u: Usuario | null, estudianteId: st
 
 export async function activarRolDocente(db: Db, u: Usuario | null, activo: boolean) {
   exigir(u, "administrar");
-  unaFila(await db.query(
-    `update "user" set tambien_docente = $2 where id = $1 and rol = 'direccion'`,
+  if (!activo) {
+    const { rows } = await db.query(`select count(*)::int as n from estudiante where docente_id = $1`, [u.id]);
+    if (rows[0].n > 0) {
+      throw new Error("Primero reasigna los estudiantes que tienes a cargo antes de dejar de ser docente.");
+    }
+  }
+  const r = await db.query(
+    `update "user" set tambien_docente = $2
+      where id = $1 and rol = 'direccion'
+        and ($2 = true or not exists (select 1 from estudiante where docente_id = $1))`,
     [u.id, activo],
-  ));
+  );
+  if (r.rowCount !== 1) {
+    if (!activo) {
+      throw new Error("Primero reasigna los estudiantes que tienes a cargo antes de dejar de ser docente.");
+    }
+    throw new SinPermiso();
+  }
   await anotar(db, u.id, "rol_docente", `cuenta:${u.id}:${activo ? "si" : "no"}`);
 }
 

@@ -22,9 +22,19 @@ export async function marcarPago(f: FormData) {
   await escuela.marcarPago(pool, await usuarioActual(), texto(f, "id"), texto(f, "pagado") === "si");
   revalidatePath("/inicio");
 }
-export async function cambiarTambienDocente(f: FormData) {
-  await escuela.activarRolDocente(pool, await usuarioActual(), texto(f, "activo") === "si");
-  revalidatePath("/inicio");
+export type ResultadoAviso = { error?: string };
+
+export async function cambiarTambienDocente(_: ResultadoAviso, f: FormData): Promise<ResultadoAviso> {
+  try {
+    await escuela.activarRolDocente(pool, await usuarioActual(), texto(f, "activo") === "si");
+    revalidatePath("/inicio");
+    return {};
+  } catch (e) {
+    if (e instanceof escuela.SinPermiso) return { error: "No tienes permiso para esto." };
+    if (e instanceof Error && /reasigna/i.test(e.message)) return { error: e.message };
+    console.error(e);
+    return { error: "No se pudo guardar el cambio." };
+  }
 }
 export async function autorizar(f: FormData) {
   if (!f.get("acepto") || !f.get("informado")) return;

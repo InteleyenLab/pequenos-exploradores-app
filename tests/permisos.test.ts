@@ -299,3 +299,21 @@ test("las acciones importantes dejan registro en auditoria", async () => {
   }
   assert.ok(!rows.some((r) => r.usuario_id === u.docA.id));
 });
+
+test("no se desactiva el rol docente mientras tenga estudiantes asignados", async () => {
+  const duena = await escuela.crearCuenta("direccion", "T Reasignar");
+  creadas.push(duena.id);
+  const duenaU: Usuario = { id: duena.id, rol: "direccion", roles: ["direccion"], name: "T Reasignar", debeCambiarClave: false };
+  await escuela.activarRolDocente(db, duenaU, true);
+  const duenaDoble: Usuario = { ...duenaU, roles: ["direccion", "docente"] };
+  await escuela.asignarDocente(db, duenaDoble, alfa, duena.id);
+
+  await assert.rejects(escuela.activarRolDocente(db, duenaDoble, false), /reasigna/i);
+  const antes = await db.query(`select tambien_docente from "user" where id = $1`, [duena.id]);
+  assert.strictEqual(antes.rows[0].tambien_docente, true);
+
+  await escuela.asignarDocente(db, duenaDoble, alfa, u.docA.id);
+  await escuela.activarRolDocente(db, duenaDoble, false);
+  const despues = await db.query(`select tambien_docente from "user" where id = $1`, [duena.id]);
+  assert.strictEqual(despues.rows[0].tambien_docente, false);
+});
