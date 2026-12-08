@@ -8,6 +8,7 @@ import { tareasDe } from "../../../lib/practica.ts";
 import { PASOS, paso, ROLES } from "../../../lib/reglas.ts";
 import { usuarioActual } from "../../../lib/sesion.ts";
 import { asignarPractica, cambiarPractica, quitarPractica } from "../../acciones.ts";
+import { Expresion } from "../../componentes/mate.tsx";
 import { Salir } from "../../inicio/formularios.tsx";
 import { BotonImprimir } from "./imprimir.tsx";
 
@@ -143,9 +144,9 @@ export default async function FichaEstudiante({
                     <tbody>
                       {d.fallos.map((x, i) => (
                         <tr key={i}>
-                          <td>{x.texto}</td>
-                          <td data-t="Respondió">{x.dada}</td>
-                          <td data-t="Correcta">{x.esperada}</td>
+                          <td><Expresion texto={x.texto} /></td>
+                          <td data-t="Respondió"><Expresion texto={x.dada} /></td>
+                          <td data-t="Correcta"><Expresion texto={x.esperada} /></td>
                           <td data-t="Posible causa">{x.causa || (x.dada === "No sé" ? "No lo intentó" : "Revisar en clase")}</td>
                         </tr>
                       ))}
@@ -166,8 +167,8 @@ export default async function FichaEstudiante({
                         const it = crearItem(s, (d.semilla + 100003 * (tanda * 4 + i + 1)) >>> 0);
                         return (
                           <li key={i}>
-                            <span>{it.texto}</span>
-                            <span className="clave">R: {textoFrac(it.respuesta)}</span>
+                            <span><Expresion texto={it.texto} /></span>
+                            <span className="clave">R: <Expresion texto={textoFrac(it.respuesta)} /></span>
                           </li>
                         );
                       })}
@@ -199,7 +200,7 @@ export default async function FichaEstudiante({
                   </span>
                   {t.fallos.map((x) => (
                     <p key={x.orden} className="nota">
-                      Falló {x.enunciado}: respondió {x.dada}, era {x.esperada}. {x.causa ?? ""}
+                      Falló <Expresion texto={x.enunciado} />: respondió <Expresion texto={x.dada} />, era <Expresion texto={x.esperada} />. {x.causa ?? ""}
                     </p>
                   ))}
                   {ficha.puedeEditar && ficha.puedeEmpezar && t.resueltos === 0 && (

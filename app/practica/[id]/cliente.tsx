@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { PreguntaTarea, ResultadoRespuesta } from "../../../lib/practica.ts";
+import { Expresion } from "../../componentes/mate.tsx";
 import { enviarRespuestaPractica } from "../../acciones.ts";
 
 export function ClientePractica({ tareaId, inicial }: { tareaId: string; inicial: PreguntaTarea }) {
@@ -26,10 +27,10 @@ export function ClientePractica({ tareaId, inicial }: { tareaId: string; inicial
     return (
       <section className={`tarjeta centro ${correccion.correcta ? "acierto" : "fallo"}`}>
         <h1>{correccion.correcta ? "¡Muy bien! ★" : "Casi. Miremos"}</h1>
-        <p className="ejercicio">{correccion.texto}</p>
+        <p className="ejercicio"><Expresion texto={correccion.texto} /></p>
         {!correccion.correcta && (
           <>
-            <p>Respondiste {correccion.dada}. La respuesta es {correccion.esperada}.</p>
+            <p>Respondiste <Expresion texto={correccion.dada} />. La respuesta es <Expresion texto={correccion.esperada} />.</p>
             {correccion.causa && <p>Puede que haya pasado esto: {correccion.causa.toLowerCase()}.</p>}
             <p className="nota">{correccion.explicacion}</p>
           </>
@@ -99,7 +100,7 @@ export function ClientePractica({ tareaId, inicial }: { tareaId: string; inicial
     <section className="tarjeta centro">
       <p className="nota">{pregunta.nombre} · {pregunta.orden} de {pregunta.total}</p>
       {instruccion && <p>{instruccion}</p>}
-      <p className="ejercicio">{pregunta.texto}</p>
+      <p className="ejercicio"><Expresion texto={pregunta.texto} /></p>
       <form onSubmit={manejarSubmit}>
         <label className="campo" htmlFor="respuesta">
           <span>Tu respuesta</span>

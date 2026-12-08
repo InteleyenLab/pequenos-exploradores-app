@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { PreguntaActual } from "../../../lib/diagnostico.ts";
+import { Expresion } from "../../componentes/mate.tsx";
 import { enviarRespuestaDiagnostico } from "../../acciones.ts";
 
 export function ClienteDiagnostico({
@@ -79,7 +80,7 @@ export function ClienteDiagnostico({
     <section className="tarjeta centro">
       <p className="nota">Pregunta {pregunta.numero} · Esto no es una nota. Si no sabes, está bien decirlo.</p>
       {instruccion && <p>{instruccion}</p>}
-      <p className="ejercicio">{pregunta.texto}</p>
+      <p className="ejercicio"><Expresion texto={pregunta.texto} /></p>
       <form onSubmit={manejarSubmit}>
         <label className="campo" htmlFor="respuesta">
           <span>Tu respuesta</span>

@@ -58,7 +58,7 @@ code { font-size: 1.05rem; font-weight: 700; }
 table { width: 100%; border-collapse: collapse; font-size: .92rem; }
 th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid #e3ecef; }
 .ejercicios { list-style-position: inside; margin-bottom: 14px; }
-.ejercicios li { padding: 6px 0; }
+.ejercicios li { padding: 8px 0; line-height: 1.9; clear: both; }
 .clave { float: right; color: var(--muted); }
 .enlace { display: inline-flex; align-items: center; justify-content: center; justify-self: center; font: inherit; background: none; border: 0; color: var(--ink); text-decoration: underline; cursor: pointer; min-height: 44px; padding: 0 8px; }
 .acciones { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; align-items: center; }
@@ -67,6 +67,12 @@ th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid #e3ecef;
 .centro form { display: grid; gap: 10px; align-content: start; }
 .centro input:not([type="checkbox"]) { font-size: 1.6rem; text-align: center; margin: 6px 0; }
 .ejercicio { font-size: 2.2rem; font-weight: 800; padding: 8px 0; overflow-wrap: anywhere; }
+.frac-wrap { display: inline-flex; align-items: center; gap: 3px; vertical-align: middle; margin: 0 2px; }
+.frac { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; text-align: center; font-weight: 800; line-height: 1.1; }
+.frac-num { display: block; padding: 0 5px 2px; border-bottom: 2.5px solid currentColor; width: 100%; }
+.frac-den { display: block; padding: 2px 5px 0; }
+.ejercicio .frac-num { border-bottom-width: 3px; padding: 0 8px 3px; }
+.ejercicio .frac-den { padding: 3px 8px 0; }
 .estrellas { font-size: 1.4rem; font-weight: 800; }
 .acierto { border-top: 10px solid var(--lime); }
 .fallo { border-top: 10px solid var(--orange); }
