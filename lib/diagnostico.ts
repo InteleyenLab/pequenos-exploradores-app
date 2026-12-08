@@ -86,9 +86,13 @@ export async function responderDiagnostico(
   db: Db,
   u: Usuario | null,
   estudianteId: string,
+  numeroPregunta: number,
   entrada: string | null,
 ): Promise<PreguntaActual> {
   const est = await cargarEstudianteAutorizado(db, u, estudianteId);
+  if (!Number.isInteger(numeroPregunta) || numeroPregunta < 1) {
+    throw new Error("Número de pregunta no válido.");
+  }
   if (entrada !== null && leer(entrada) === null) {
     throw new Error("Escribe un número, por ejemplo 7, -3 o 3/4.");
   }
@@ -96,15 +100,24 @@ export async function responderDiagnostico(
   if (!diag) throw new Error("No hay un diagnóstico iniciado.");
   if (diag.terminado_en || diag.estado.terminado) return proyectar(est.alias, diag);
 
+  const esperada = diag.estado.respuestas.length + 1;
+  if (numeroPregunta !== esperada) return proyectar(est.alias, diag);
+
   const estado: EstadoDiagnostico = structuredClone(diag.estado);
   responder(estado, entrada);
-  await db.query(
+  const res = await db.query(
     `update diagnostico
         set estado = $2::jsonb,
             terminado_en = case when $3 then now() else null end
-      where id = $1`,
-    [diag.id, JSON.stringify(estado), estado.terminado],
+      where id = $1
+        and terminado_en is null
+        and jsonb_array_length(estado->'respuestas') = $4`,
+    [diag.id, JSON.stringify(estado), estado.terminado, numeroPregunta - 1],
   );
+  if (res.rowCount !== 1) {
+    const vigente = await leerUltimoDiagnostico(db, est.id);
+    if (vigente) return proyectar(est.alias, vigente);
+  }
   return proyectar(est.alias, {
     id: diag.id,
     estado,

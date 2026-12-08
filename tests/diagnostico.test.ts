@@ -10,6 +10,7 @@ let db: import("pg").PoolClient;
 const u: Record<string, Usuario> = {};
 const creadas: string[] = [];
 let estListo: string;
+let estConc: string;
 
 async function persona(clave: string, rol: Usuario["rol"]) {
   const c = await escuela.crearCuenta(rol, `D ${clave}`);
@@ -39,6 +40,13 @@ before(async () => {
     [u.est1.id, u.papa.id, u.docA.id, u.dir.id],
   );
   estListo = r.rows[0].id;
+  const r2 = await pool.query(
+    `insert into estudiante (alias, grado, plan, cuenta_id, acudiente_id, docente_id, autorizado_en, autorizado_por, autorizacion_version, pagado_en, pagado_por)
+     values ('DiagConc', 8, 'Intermedio', $1, $2, $3, now(), $2, 'borrador-1', now(), $4)
+     returning id`,
+    [u.est2.id, u.papa.id, u.docA.id, u.dir.id],
+  );
+  estConc = r2.rows[0].id;
   db = await pool.connect();
   await db.query("begin");
 });
@@ -46,7 +54,8 @@ before(async () => {
 after(async () => {
   await db.query("rollback");
   db.release();
-  await pool.query(`delete from estudiante where id = $1`, [estListo]);
+  await pool.query(`delete from diagnostico where estudiante_id = any($1)`, [[estListo, estConc]]);
+  await pool.query(`delete from estudiante where id = any($1)`, [[estListo, estConc]]);
   await pool.query(`delete from auditoria where usuario_id = any($1)`, [creadas]);
   await pool.query(`delete from "user" where id = any($1)`, [creadas]);
   await pool.end();
@@ -85,7 +94,7 @@ test("permisos de diagnóstico niegan otro estudiante, otro docente, otros roles
 
   for (const quien of [null, u.est2, u.docB, u.papa, u.coord, u.dir]) {
     await negado(diagnostico.preguntaActual(db, quien, estListo));
-    await negado(diagnostico.responderDiagnostico(db, quien, estListo, null));
+    await negado(diagnostico.responderDiagnostico(db, quien, estListo, 1, null));
   }
   await negado(diagnostico.preguntaActual(db, { ...u.est1, debeCambiarClave: true }, estListo));
   await negado(diagnostico.preguntaActual(db, { ...u.docA, debeCambiarClave: true }, estListo));
@@ -127,12 +136,12 @@ test("responderDiagnostico avanza, acepta No sé y termina sin decir si acertó"
   let actual = await diagnostico.preguntaActual(db, u.est1, estListo);
   assert.strictEqual(actual.terminado, false);
 
-  await assert.rejects(diagnostico.responderDiagnostico(db, u.est1, estListo, "abc"), /Escribe un número/);
+  await assert.rejects(diagnostico.responderDiagnostico(db, u.est1, estListo, 1, "abc"), /Escribe un número/);
   const sigue = await diagnostico.preguntaActual(db, u.est1, estListo);
   assert.strictEqual(sigue.terminado, false);
   if (!sigue.terminado) assert.strictEqual(sigue.numero, 1);
 
-  const p2 = await diagnostico.responderDiagnostico(db, u.est1, estListo, "10");
+  const p2 = await diagnostico.responderDiagnostico(db, u.est1, estListo, 1, "10");
   assert.strictEqual(p2.terminado, false);
   assert.deepStrictEqual(Object.keys(p2).sort(), ["alias", "numero", "terminado", "texto"]);
   if (!p2.terminado) assert.strictEqual(p2.numero, 2);
@@ -140,7 +149,7 @@ test("responderDiagnostico avanza, acepta No sé y termina sin decir si acertó"
   actual = p2;
   let guard = 0;
   while (!actual.terminado && guard < motor.MAXIMO + 2) {
-    actual = await diagnostico.responderDiagnostico(db, u.est1, estListo, null);
+    actual = await diagnostico.responderDiagnostico(db, u.est1, estListo, actual.numero, null);
     guard++;
   }
   assert.strictEqual(actual.terminado, true);
@@ -148,4 +157,32 @@ test("responderDiagnostico avanza, acepta No sé y termina sin decir si acertó"
 
   const { rows } = await db.query(`select terminado_en from diagnostico where estudiante_id = $1`, [estListo]);
   assert.ok(rows[0].terminado_en instanceof Date);
+  await db.query(`delete from diagnostico where estudiante_id = $1`, [estListo]);
+});
+
+test("enviar la misma pregunta dos veces no cuenta doble", async () => {
+  const p1 = await diagnostico.preguntaActual(pool, u.est2, estConc);
+  assert.strictEqual(p1.terminado, false);
+  if (p1.terminado) return;
+  assert.strictEqual(p1.numero, 1);
+
+  const r1 = await diagnostico.responderDiagnostico(pool, u.est2, estConc, 1, "5");
+  assert.strictEqual(r1.terminado, false);
+  if (!r1.terminado) assert.strictEqual(r1.numero, 2);
+
+  // Reenvío del mismo número de pregunta: no suma otra respuesta
+  const repetida = await diagnostico.responderDiagnostico(pool, u.est2, estConc, 1, "9");
+  assert.strictEqual(repetida.terminado, false);
+  if (!repetida.terminado) assert.strictEqual(repetida.numero, 2);
+
+  let fila = await pool.query(`select jsonb_array_length(estado->'respuestas')::int as n from diagnostico where estudiante_id = $1 and terminado_en is null`, [estConc]);
+  assert.strictEqual(fila.rows[0].n, 1);
+
+  // Dos envíos simultáneos para la pregunta 2: solo uno avanza
+  await Promise.all([
+    diagnostico.responderDiagnostico(pool, u.est2, estConc, 2, "7"),
+    diagnostico.responderDiagnostico(pool, u.est2, estConc, 2, null),
+  ]);
+  fila = await pool.query(`select jsonb_array_length(estado->'respuestas')::int as n from diagnostico where estudiante_id = $1 and terminado_en is null`, [estConc]);
+  assert.strictEqual(fila.rows[0].n, 2);
 });
