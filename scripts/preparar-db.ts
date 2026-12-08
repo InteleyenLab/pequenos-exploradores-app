@@ -1,29 +1,46 @@
-// Crea las tablas y, si no hay usuarios, cuentas de prueba con nombres inventados.
-import { writeFileSync } from "node:fs";
+// Aplica las migraciones y, si no hay usuarios, crea cuentas de prueba con nombres inventados.
+import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { getMigrations } from "better-auth/db/migration";
 import { auth } from "../lib/auth.ts";
 import { pool } from "../lib/db.ts";
 import { asignarDocente, crearCuenta, inscribir, type Credencial, type Usuario } from "../lib/escuela.ts";
 
-const { runMigrations } = await getMigrations(auth.options);
-await runMigrations();
+const ba = await getMigrations(auth.options);
+const pendientesBa = ba.toBeCreated.length + ba.toBeAdded.length + ba.toBeAddedIndexes.length;
+if (pendientesBa > 0) {
+  await ba.runMigrations();
+  console.log(`Better Auth: aplicadas ${pendientesBa} operaciones.`);
+} else {
+  console.log("Better Auth: sin cambios.");
+}
 
 await pool.query(`
-  create table if not exists estudiante (
-    id text primary key default gen_random_uuid()::text,
-    alias text not null check (length(alias) between 1 and 30),
-    grado int not null check (grado between 1 and 11),
-    plan text not null check (plan in ('Inicial','Intermedio','Avanzado')),
-    cuenta_id text not null unique references "user"(id) on delete cascade,
-    acudiente_id text not null references "user"(id),
-    docente_id text references "user"(id) on delete set null,
-    autorizado_en timestamptz,
-    autorizado_por text references "user"(id),
-    autorizacion_version text,
-    pagado_en timestamptz,
-    pagado_por text references "user"(id),
-    creado_en timestamptz not null default now()
+  create table if not exists migracion (
+    nombre text primary key,
+    aplicada_en timestamptz not null default now()
   )`);
+
+const carpeta = new URL("./migraciones/", import.meta.url);
+const archivos = readdirSync(carpeta).filter((n) => n.endsWith(".sql")).sort();
+const ya = new Set((await pool.query(`select nombre from migracion`)).rows.map((r) => r.nombre as string));
+const nuevas = archivos.filter((n) => !ya.has(n));
+
+for (const nombre of nuevas) {
+  const sql = readFileSync(new URL(nombre, carpeta), "utf8");
+  const client = await pool.connect();
+  try {
+    await client.query("begin");
+    await client.query(sql);
+    await client.query(`insert into migracion (nombre) values ($1)`, [nombre]);
+    await client.query("commit");
+  } catch (error) {
+    await client.query("rollback");
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+console.log(nuevas.length ? `Aplicadas ${nuevas.length} migraciones: ${nuevas.join(", ")}` : "Migraciones: sin cambios.");
 
 const { rows } = await pool.query(`select count(*)::int as n from "user"`);
 if (rows[0].n === 0) {
