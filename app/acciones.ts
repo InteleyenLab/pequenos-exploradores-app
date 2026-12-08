@@ -128,3 +128,25 @@ export async function asignarPractica(f: FormData) {
   revalidatePath("/inicio");
   revalidatePath(`/estudiante/${estudianteId}`);
 }
+
+export type ResultadoPractica = { resultado?: practica.ResultadoRespuesta; error?: string };
+
+export async function enviarRespuestaPractica(
+  tareaId: string,
+  orden: number,
+  entrada: string,
+): Promise<ResultadoPractica> {
+  try {
+    const resultado = await practica.responderTarea(pool, await usuarioActual(), tareaId, orden, entrada);
+    revalidatePath("/inicio");
+    revalidatePath(`/practica/${tareaId}`);
+    return { resultado };
+  } catch (e) {
+    if (e instanceof escuela.SinPermiso) return { error: "No tienes permiso para responder esta práctica." };
+    if (e instanceof Error && /Escribe un número|Esta práctica ya terminó|Número de ejercicio/.test(e.message)) {
+      return { error: e.message };
+    }
+    console.error(e);
+    return { error: "No se pudo guardar la respuesta." };
+  }
+}
