@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "db": "node --env-file=.env.local scripts/preparar-db.ts",
-    "test": "node --env-file=.env.local --test tests/*.test.ts"
+    "test": "node --env-file=.env.test.local --test tests/*.test.ts"
   },
   "dependencies": {
     "better-auth": "^1.7.30",
