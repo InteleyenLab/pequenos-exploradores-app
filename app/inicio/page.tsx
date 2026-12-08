@@ -169,6 +169,7 @@ function Acudiente({ u, estudiantes }: { u: Usuario; estudiantes: Estudiante[] }
                 {e.autorizacion_vencida && <p><strong>El texto cambió: léelo y autoriza de nuevo para que pueda seguir.</strong></p>}
                 <input type="hidden" name="id" value={e.id} />
                 <p>{AUTORIZACION.texto}</p>
+                <p><Link href="/privacidad" target="_blank">Leer la política de privacidad</Link></p>
                 <p className="nota">Texto de ejemplo: debe revisarlo un abogado antes de usarlo.</p>
                 <label className="casilla"><input type="checkbox" name="acepto" required />Soy su acudiente y autorizo.</label>
                 <label className="casilla"><input type="checkbox" name="informado" required />Le expliqué para qué es y está de acuerdo.</label>

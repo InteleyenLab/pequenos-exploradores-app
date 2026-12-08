@@ -1,14 +1,21 @@
+import Image from "next/image";
 import Link from "next/link";
 import { usuarioActual } from "../../lib/sesion.ts";
+import { SITIO } from "../../lib/sitio.ts";
 import { mensajePlan, urlWhatsApp } from "../../lib/whatsapp.ts";
 import { FormularioWhatsApp } from "./whatsapp.tsx";
 import "./publica.css";
 
+const title = "Pequeños Exploradores | Clases virtuales de refuerzo en primaria y secundaria";
+const description =
+  "Clases virtuales individuales de matemáticas, lengua y biología para primaria y secundaria. Desde Medellín, Colombia.";
+
 export const metadata = {
-  title: "Pequeños Exploradores | Clases virtuales de refuerzo en primaria y secundaria",
-  description:
-    "Clases virtuales individuales de matemáticas, lengua y biología para primaria y secundaria. Desde Medellín, Colombia.",
-  robots: { index: false, follow: false },
+  title,
+  description,
+  alternates: { canonical: "/" },
+  openGraph: { title, description, type: "website", locale: "es_CO", url: "/", images: [{ url: "/img/compartir.jpg", width: 1200, height: 630 }] },
+  robots: { index: !!SITIO, follow: !!SITIO },
 };
 
 const waPlan = (plan: string) => urlWhatsApp(mensajePlan(plan));
@@ -24,7 +31,7 @@ export default async function PaginaPublica() {
       <header className="top">
         <div className="wrap top-in">
           <a className="brand" href="#contenido">
-            <img src="/img/logo.png" width={651} height={160} alt="Pequeños Exploradores" />
+            <Image src="/img/logo.png" width={651} height={160} sizes="250px" loading="eager" alt="Pequeños Exploradores" />
           </a>
           <nav aria-label="Secciones">
             <a href="#contenido">Inicio</a>
@@ -79,7 +86,7 @@ export default async function PaginaPublica() {
                 <a className="btn btn-white" href="#planes">Ver planes</a>
               </p>
             </div>
-            <img className="hero-art" src="/img/explorador.png" width={720} height={820} alt="" />
+            <Image className="hero-art" src="/img/explorador.png" width={720} height={820} sizes="360px" loading="eager" alt="" />
           </div>
 
           <svg className="clouds" viewBox="0 0 1200 160" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
@@ -172,7 +179,7 @@ export default async function PaginaPublica() {
               </div>
               <div className="laptop">
                 <div className="screen">
-                  <img src="/img/aula.jpg" width={1280} height={720} alt="Una docente trabaja con dos niños en un aula" />
+                  <Image src="/img/aula.jpg" width={1280} height={720} sizes="(max-width: 900px) 90vw, 560px" alt="Una docente trabaja con dos niños en un aula" />
                 </div>
                 <div className="base" />
               </div>
@@ -190,7 +197,7 @@ export default async function PaginaPublica() {
               <br />
               Emprendedora
             </p>
-            <img src="/img/explorador.png" width={720} height={820} alt="" />
+            <Image src="/img/explorador.png" width={720} height={820} sizes="190px" alt="" />
           </div>
           <div className="tiles">
             <article className="c1"><h3>Matemáticas</h3><p>Operaciones, fracciones y álgebra.</p></article>
@@ -225,6 +232,8 @@ export default async function PaginaPublica() {
             <a href="mailto:info.pexploradores@gmail.com">
               <strong>info.pexploradores@gmail.com</strong>
             </a>
+            <br />
+            <Link href="/privacidad">Política de privacidad</Link>
           </p>
         </div>
       </footer>

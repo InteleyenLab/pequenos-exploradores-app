@@ -1,7 +1,7 @@
 /* Mismo diseño de la web de la escuela */
 :root { --ink: #0c2237; --blue: #26348b; --muted: #47586b; --teal: #44b9b7; --lime: #b3cc30; --orange: #e8722c; --pink: #e7396d; --soft: #f1f8f9; }
 * { box-sizing: border-box; margin: 0; padding: 0; }
-body { font-family: "Poppins", "Segoe UI", system-ui, sans-serif; font-size: 16px; line-height: 1.55; color: var(--ink); background: var(--soft); }
+body { font-family: var(--f-poppins), "Segoe UI", system-ui, sans-serif; font-size: 16px; line-height: 1.55; color: var(--ink); background: var(--soft); }
 h1 { font-size: clamp(1.7rem, 4vw, 2.5rem); line-height: 1.2; font-weight: 800; }
 h2 { font-size: 1.3rem; line-height: 1.3; font-weight: 700; margin-bottom: 4px; }
 h3 { font-size: 1.05rem; margin-bottom: 6px; }

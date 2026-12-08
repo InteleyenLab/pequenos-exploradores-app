@@ -76,7 +76,7 @@
 /* Mosaico */
 .web-publica .mosaic { display: grid; grid-template-columns: 2fr 3fr; }
 .web-publica .teacher { background: linear-gradient(135deg, #ffd75e, #ffb347); color: #fff; text-align: center; padding: 40px 20px; display: grid; justify-items: center; align-content: center; gap: 12px; }
-.web-publica .signature { font-family: "Allura", cursive; font-size: clamp(3.4rem, 7vw, 5.4rem); line-height: 1; color: var(--ink); }
+.web-publica .signature { font-family: var(--f-allura), cursive; font-size: clamp(3.4rem, 7vw, 5.4rem); line-height: 1; color: var(--ink); }
 .web-publica .role { text-transform: uppercase; letter-spacing: .16em; font-weight: 600; font-size: .85rem; color: var(--ink); }
 .web-publica .teacher img { width: min(190px, 55%); margin-top: 18px; }
 .web-publica .tiles { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(200px, 1fr); }
@@ -105,6 +105,14 @@
 .web-publica blockquote { font-size: 1.6rem; font-weight: 700; line-height: 1.35; }
 
 .web-publica .wa-bar { display: none; }
+
+/* Política de privacidad */
+.web-publica .legal { max-width: 760px; padding-block: 40px 72px; }
+.web-publica .legal h1 { font-size: clamp(1.8rem, 5vw, 2.6rem); margin-block: 12px; }
+.web-publica .legal h2 { font-size: 1.25rem; margin-block: 28px 8px; }
+.web-publica .legal p, .web-publica .legal ul { margin-block: 8px; }
+.web-publica .legal ul { padding-left: 20px; }
+.web-publica .legal .borrador { background: #fff3cd; border-radius: 10px; padding: 10px 14px; font-weight: 600; }
 
 @media (max-width: 900px) {
   .web-publica .wa-bar { display: flex; align-items: center; justify-content: center; position: fixed; left: 12px; right: 12px; bottom: 12px; z-index: 15; min-height: 52px; border-radius: 999px; background: var(--blue); color: #fff; border: 2px solid #fff; font-weight: 700; text-decoration: none; box-shadow: 0 8px 24px rgba(12, 34, 55, .3); }
