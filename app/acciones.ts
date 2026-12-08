@@ -129,6 +129,24 @@ export async function asignarPractica(f: FormData) {
   revalidatePath(`/estudiante/${estudianteId}`);
 }
 
+export async function cambiarPractica(f: FormData) {
+  const estudianteId = texto(f, "estudianteId");
+  const tareaId = texto(f, "tareaId");
+  await practica.cambiarTemaTarea(pool, await usuarioActual(), tareaId, texto(f, "habilidad"));
+  revalidatePath("/inicio");
+  revalidatePath(`/estudiante/${estudianteId}`);
+  revalidatePath(`/practica/${tareaId}`);
+}
+
+export async function quitarPractica(f: FormData) {
+  const estudianteId = texto(f, "estudianteId");
+  const tareaId = texto(f, "tareaId");
+  await practica.quitarTarea(pool, await usuarioActual(), tareaId);
+  revalidatePath("/inicio");
+  revalidatePath(`/estudiante/${estudianteId}`);
+  revalidatePath(`/practica/${tareaId}`);
+}
+
 export type ResultadoPractica = { resultado?: practica.ResultadoRespuesta; error?: string };
 
 export async function enviarRespuestaPractica(

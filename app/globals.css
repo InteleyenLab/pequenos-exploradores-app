@@ -11,6 +11,7 @@ h3 { font-size: 1.05rem; margin-bottom: 6px; }
 .entrada .tarjeta { width: min(440px, 100%); display: grid; gap: 12px; }
 .entrada img { width: min(260px, 100%); height: auto; margin-inline: auto; }
 .acciones-fila { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.acciones-fila select { width: auto; max-width: 100%; flex: 1 1 220px; }
 
 .top { background: #fff; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 12px max(20px, (100% - 1120px) / 2); }
 .top img { width: min(230px, 60vw); height: auto; }

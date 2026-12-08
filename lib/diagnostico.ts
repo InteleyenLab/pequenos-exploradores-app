@@ -2,6 +2,7 @@
 import { randomInt } from "node:crypto";
 import { SinPermiso, type Db, type Usuario } from "./escuela.ts";
 import { actual, iniciar, leer, resumen, responder, SKILLS, tieneDiagnostico, type EstadoDiagnostico, type ResumenDiagnostico, type SkillId } from "./motor.ts";
+import { asignarSiguienteAutomatica } from "./practica.ts";
 import { puede, puedeEmpezar, type Plan } from "./reglas.ts";
 
 export type PreguntaActual =
@@ -117,6 +118,9 @@ export async function responderDiagnostico(
   if (res.rowCount !== 1) {
     const vigente = await leerUltimoDiagnostico(db, est.id);
     if (vigente) return proyectar(est.alias, vigente);
+  }
+  if (estado.terminado) {
+    await asignarSiguienteAutomatica(db, est.id);
   }
   return proyectar(est.alias, {
     id: diag.id,

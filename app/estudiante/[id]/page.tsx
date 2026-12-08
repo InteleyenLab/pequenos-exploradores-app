@@ -7,7 +7,7 @@ import { crearItem, SKILLS, texto as textoFrac, type SkillId } from "../../../li
 import { tareasDe } from "../../../lib/practica.ts";
 import { PASOS, paso, ROLES } from "../../../lib/reglas.ts";
 import { usuarioActual } from "../../../lib/sesion.ts";
-import { asignarPractica } from "../../acciones.ts";
+import { asignarPractica, cambiarPractica, quitarPractica } from "../../acciones.ts";
 import { Salir } from "../../inicio/formularios.tsx";
 import { BotonImprimir } from "./imprimir.tsx";
 
@@ -192,6 +192,7 @@ export default async function FichaEstudiante({
               {tareas.map((t) => (
                 <li key={t.id}>
                   <strong>{t.nombre}</strong>
+                  {t.automatica && <> <span className="insignia docente">Automática</span></>}
                   <span className="nota">
                     {" "}
                     {t.resueltos}/{t.total} resueltos · {t.aciertos} correctos
@@ -201,6 +202,27 @@ export default async function FichaEstudiante({
                       Falló {x.enunciado}: respondió {x.dada}, era {x.esperada}. {x.causa ?? ""}
                     </p>
                   ))}
+                  {ficha.puedeEditar && ficha.puedeEmpezar && t.resueltos < t.total && (
+                    <div className="acciones-fila no-imprimir">
+                      {t.resueltos === 0 && (
+                        <form className="acciones-fila" action={cambiarPractica}>
+                          <input type="hidden" name="estudianteId" value={est.id} />
+                          <input type="hidden" name="tareaId" value={t.id} />
+                          <select name="habilidad" defaultValue={t.habilidad} aria-label="Cambiar tema de la práctica">
+                            {(Object.keys(SKILLS) as SkillId[]).map((s) => (
+                              <option key={s} value={s}>{nombreSkill(s)}</option>
+                            ))}
+                          </select>
+                          <button className="btn claro">Cambiar tema</button>
+                        </form>
+                      )}
+                      <form action={quitarPractica}>
+                        <input type="hidden" name="estudianteId" value={est.id} />
+                        <input type="hidden" name="tareaId" value={t.id} />
+                        <button className="btn claro">Quitar</button>
+                      </form>
+                    </div>
+                  )}
                 </li>
               ))}
             </ul>

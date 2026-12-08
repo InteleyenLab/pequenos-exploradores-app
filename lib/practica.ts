@@ -2,7 +2,7 @@
 import { randomInt } from "node:crypto";
 import { SinPermiso, type Db, type Usuario } from "./escuela.ts";
 import { explicacionParaEstudiante } from "./explicaciones.ts";
-import { crearItem, igual, leer, SKILLS, texto as textoFrac, type SkillId } from "./motor.ts";
+import { crearItem, igual, leer, resumen, SKILLS, texto as textoFrac, type EstadoDiagnostico, type SkillId } from "./motor.ts";
 import { anotar } from "./privacidad.ts";
 import { puede, puedeEmpezar } from "./reglas.ts";
 
@@ -87,6 +87,108 @@ export async function asignarTarea(
   );
   await anotar(db, u.id, "asignar_tarea", `estudiante:${est.id}:${habilidad}`);
   return res.rows[0].id as string;
+}
+
+export async function asignarSiguienteAutomatica(db: Db, estudianteId: string): Promise<string | null> {
+  const pendiente = await db.query(
+    `select 1
+       from tarea t
+      where t.estudiante_id = $1
+        and (select count(*) from respuesta r where r.tarea_id = t.id) < t.total
+      limit 1`,
+    [estudianteId],
+  );
+  if (pendiente.rows[0]) return null;
+
+  const diagRes = await db.query(
+    `select estado, terminado_en
+       from diagnostico
+      where estudiante_id = $1 and terminado_en is not null
+      order by terminado_en desc
+      limit 1`,
+    [estudianteId],
+  );
+  const diag = diagRes.rows[0] as { estado: EstadoDiagnostico; terminado_en: Date } | undefined;
+  if (!diag) return null;
+
+  const r = resumen(diag.estado);
+  const candidatos = [...r.empezar, ...r.vacios.filter((s) => !r.empezar.includes(s))];
+  if (candidatos.length === 0) return null;
+
+  const hechasRes = await db.query(
+    `select t.habilidad
+       from tarea t
+      where t.estudiante_id = $1
+        and t.creada_en >= $2
+        and (select count(*) from respuesta r where r.tarea_id = t.id) >= t.total`,
+    [estudianteId, diag.terminado_en],
+  );
+  const hechas = new Set(hechasRes.rows.map((x) => x.habilidad as string));
+  const siguiente = candidatos.find((s) => !hechas.has(s));
+  if (!siguiente) return null;
+
+  const semilla = randomInt(1, 2 ** 31);
+  const ins = await db.query(
+    `insert into tarea (estudiante_id, habilidad, total, semilla, creada_por, automatica)
+     values ($1, $2, 5, $3, null, true) returning id`,
+    [estudianteId, siguiente, semilla],
+  );
+  return (ins.rows[0]?.id as string) ?? null;
+}
+
+type FilaTareaDocente = {
+  id: string;
+  habilidad: SkillId;
+  total: number;
+  resueltos: number;
+  autorizado_en: Date | null;
+  pagado_en: Date | null;
+  docente_id: string | null;
+};
+
+async function cargarTareaDocente(db: Db, u: Usuario | null, tareaId: string): Promise<FilaTareaDocente> {
+  if (!u || u.debeCambiarClave || !puede(u.roles, "ensenar")) throw new SinPermiso();
+  const { rows } = await db.query(
+    `select t.id, t.habilidad, t.total,
+            (select count(*)::int from respuesta r where r.tarea_id = t.id) as resueltos,
+            e.autorizado_en, e.pagado_en, e.docente_id
+       from tarea t
+       join estudiante e on e.id = t.estudiante_id
+      where t.id = $1 and e.docente_id = $2`,
+    [tareaId, u.id],
+  );
+  const fila = rows[0] as FilaTareaDocente | undefined;
+  if (!fila || !puedeEmpezar(fila)) throw new SinPermiso();
+  return fila;
+}
+
+export async function cambiarTemaTarea(
+  db: Db,
+  u: Usuario | null,
+  tareaId: string,
+  nuevaHabilidad: string,
+): Promise<void> {
+  if (!esSkill(nuevaHabilidad)) throw new Error("Habilidad no válida.");
+  const fila = await cargarTareaDocente(db, u, tareaId);
+  if (fila.resueltos >= fila.total) throw new Error("No se puede cambiar una práctica que ya terminó.");
+  if (fila.resueltos > 0) throw new Error("No se puede cambiar una práctica que ya empezó.");
+
+  const semilla = randomInt(1, 2 ** 31);
+  await db.query(
+    `update tarea
+        set habilidad = $2, semilla = $3, creada_por = $4, automatica = false
+      where id = $1`,
+    [fila.id, nuevaHabilidad, semilla, u!.id],
+  );
+  await anotar(db, u!.id, "cambiar_tarea", `tarea:${fila.id}:${nuevaHabilidad}`);
+}
+
+export async function quitarTarea(db: Db, u: Usuario | null, tareaId: string): Promise<void> {
+  const fila = await cargarTareaDocente(db, u, tareaId);
+  if (fila.resueltos >= fila.total) throw new Error("No se puede quitar una práctica que ya terminó.");
+
+  await db.query(`delete from tarea where id = $1`, [fila.id]);
+  await anotar(db, u!.id, "quitar_tarea", `tarea:${fila.id}:${fila.habilidad}`);
 }
 
 export async function tareasDe(db: Db, u: Usuario | null, estudianteId: string): Promise<ResumenTarea[]> {
@@ -234,14 +336,16 @@ export async function responderTarea(
     throw new Error("Número de ejercicio no válido.");
   }
 
+  let recienTerminada = false;
   if (orden > actuales) {
     const item = crearItem(fila.habilidad, (Number(fila.semilla) + (orden - 1) * 7919) >>> 0);
     const correcta = igual(valor, item.respuesta);
     const errMatch = item.errores.find(([v]) => igual(v, valor));
-    await db.query(
+    const ins = await db.query(
       `insert into respuesta (tarea_id, orden, enunciado, dada, esperada, correcta, causa)
        values ($1, $2, $3, $4, $5, $6, $7)
-       on conflict (tarea_id, orden) do nothing`,
+       on conflict (tarea_id, orden) do nothing
+       returning id`,
       [
         fila.id,
         orden,
@@ -252,6 +356,11 @@ export async function responderTarea(
         errMatch ? errMatch[1] : null,
       ],
     );
+    recienTerminada = ins.rowCount === 1 && orden === fila.total;
+  }
+
+  if (recienTerminada) {
+    await asignarSiguienteAutomatica(db, fila.estudiante_id);
   }
 
   const respRes = await db.query(
