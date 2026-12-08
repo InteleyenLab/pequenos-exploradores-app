@@ -15,6 +15,7 @@ const PERMISOS = {
   ver_estudiantes: ["direccion", "coordinacion", "docente", "estudiante", "acudiente"],
   ver_ficha: ["direccion", "coordinacion", "docente"],
   ensenar: ["docente"],
+  ver_tablero: ["direccion", "coordinacion"],
   diagnosticar: ["docente", "estudiante"],
   practicar: ["estudiante"],
   autorizar: ["acudiente"],
