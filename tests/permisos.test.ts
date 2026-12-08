@@ -170,3 +170,30 @@ test("clave inicial o regenerada obliga a cambiarla antes de actuar", async () =
   assert.strictEqual(regen.rows[0].debe_cambiar_clave, true);
   assert.strictEqual(await auth.api.getSession({ headers }), null);
 });
+
+test("cambiar la clave cierra las demás sesiones y mantiene la actual", async () => {
+  const cuenta = await escuela.crearCuenta("docente", "T Sesiones");
+  creadas.push(cuenta.id);
+  const docente: Usuario = { id: cuenta.id, rol: "docente", name: "T Sesiones", debeCambiarClave: true };
+
+  const s1 = await auth.api.signInUsername({
+    body: { username: cuenta.credencial.usuario, password: cuenta.credencial.clave },
+    returnHeaders: true,
+  });
+  const s2 = await auth.api.signInUsername({
+    body: { username: cuenta.credencial.usuario, password: cuenta.credencial.clave },
+    returnHeaders: true,
+  });
+  const headers1 = new Headers({ cookie: s1.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ") });
+  const headers2 = new Headers({ cookie: s2.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ") });
+
+  assert.ok(await auth.api.getSession({ headers: headers1 }));
+  assert.ok(await auth.api.getSession({ headers: headers2 }));
+
+  await escuela.cambiarMiClave(pool, docente, headers1, cuenta.credencial.clave, "clave-segura-2026");
+
+  const actual = await auth.api.getSession({ headers: headers1 });
+  assert.ok(actual);
+  assert.strictEqual((actual.user as { debe_cambiar_clave?: unknown }).debe_cambiar_clave, false);
+  assert.strictEqual(await auth.api.getSession({ headers: headers2 }), null);
+});

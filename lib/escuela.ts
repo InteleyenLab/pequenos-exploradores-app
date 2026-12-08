@@ -179,5 +179,6 @@ export async function cambiarMiClave(db: Db, u: Usuario | null, headers: Headers
     headers,
     body: { currentPassword: actual, newPassword: nueva, revokeOtherSessions: false },
   });
+  await auth.api.revokeOtherSessions({ headers });
   await db.query(`update "user" set debe_cambiar_clave = false where id = $1`, [u.id]);
 }
