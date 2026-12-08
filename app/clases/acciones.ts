@@ -11,8 +11,9 @@ export type Estado = { error?: string; ok?: string };
 const texto = (f: FormData, k: string) => String(f.get(k) ?? "");
 
 async function intentar(f: FormData, hecho: string, tarea: () => Promise<unknown>): Promise<Estado> {
+  let resultado: unknown;
   try {
-    await tarea();
+    resultado = await tarea();
   } catch (e) {
     if (e instanceof clases.DatoInvalido) return { error: e.message };
     if (e instanceof SinPermiso) return { error: "No tienes permiso para hacer esto." };
@@ -21,6 +22,8 @@ async function intentar(f: FormData, hecho: string, tarea: () => Promise<unknown
   }
   revalidatePath(`/estudiante/${texto(f, "estudianteId")}`);
   revalidatePath("/inicio");
+  if (resultado === true) return { ok: `${hecho} Se repone.` };
+  if (resultado === false) return { ok: `${hecho} Cuenta como dada.` };
   return { ok: hecho };
 }
 
@@ -54,5 +57,15 @@ export async function registrar(_: Estado, f: FormData): Promise<Estado> {
 
 export async function cancelar(_: Estado, f: FormData): Promise<Estado> {
   const u = await usuarioActual();
-  return intentar(f, "Clase cancelada.", () => clases.cancelarClase(pool, u, texto(f, "estudianteId"), texto(f, "claseId")));
+  return intentar(f, "Clase cancelada.", () =>
+    clases.cancelarClase(pool, u, {
+      estudianteId: texto(f, "estudianteId"),
+      claseId: texto(f, "claseId"),
+      quien: texto(f, "quien"),
+      avisoFecha: texto(f, "avisoFecha"),
+      avisoHora: texto(f, "avisoHora"),
+      salud: f.get("salud") === "on",
+      decision: texto(f, "decision"),
+    }),
+  );
 }

@@ -1,8 +1,11 @@
 import Link from "next/link";
 import {
   clasesDe,
+  DIAS_PARA_REPONER,
   fechaLarga,
+  limiteDeAviso,
   proximas,
+  REGLA_FAMILIAS,
   resumenSemanal,
   SIN_CLASE_DIAS,
   sinClaseReciente,
@@ -18,7 +21,12 @@ import { FormClase, ResumenParaEnviar } from "./formularios.tsx";
 import { enlaceWhatsApp } from "./whatsapp.ts";
 import "./clases.css";
 
-const Enlace = ({ c }: { c: Clase }) =>
+const fechaDeReposicion = (inicia: Date) =>
+  new Intl.DateTimeFormat("es-CO", { timeZone: "America/Bogota", day: "numeric", month: "long" }).format(
+    new Date(inicia.getTime() + DIAS_PARA_REPONER * 86400_000),
+  );
+
+const Enlace =({ c }: { c: Clase }) =>
   c.enlace ? (
     <a className="btn naranja" href={c.enlace} target="_blank" rel="noopener noreferrer">Entrar a la clase</a>
   ) : (
@@ -76,10 +84,39 @@ export async function ClasesDeLaFicha({
                       <CamposRegistro tema={c.tema} />
                     </FormClase>
                   </details>
-                  <FormClase accion={cancelar} boton="Cancelar clase" claseBoton="btn claro">
-                    {oculto}
-                    <input type="hidden" name="claseId" value={c.id} />
-                  </FormClase>
+                  <details>
+                    <summary>Cancelar o reprogramar</summary>
+                    <FormClase accion={cancelar} boton="Cancelar clase" claseBoton="btn claro">
+                      {oculto}
+                      <input type="hidden" name="claseId" value={c.id} />
+                      <label className="campo">
+                        <span>Quién cancela</span>
+                        <select name="quien" defaultValue="familia">
+                          <option value="familia">La familia</option>
+                          <option value="escuela">La escuela (siempre se repone)</option>
+                        </select>
+                      </label>
+                      <p className="nota">
+                        La familia avisa a tiempo si lo hace antes de: {fechaLarga(limiteDeAviso(c.inicia_en))}
+                      </p>
+                      <div className="dos">
+                        <label className="campo"><span>Día del aviso</span><input type="date" name="avisoFecha" /></label>
+                        <label className="campo"><span>Hora del aviso</span><input type="time" name="avisoHora" /></label>
+                      </div>
+                      <p className="nota">Si dejas el aviso vacío, cuenta la hora de ahora.</p>
+                      <label className="casilla">
+                        <input type="checkbox" name="salud" /> Fue por enfermedad o calamidad
+                      </label>
+                      <label className="campo">
+                        <span>Qué pasa con la clase</span>
+                        <select name="decision" defaultValue="regla">
+                          <option value="regla">Aplicar la regla</option>
+                          <option value="reponer">Reponerla</option>
+                          <option value="contar">Contarla como dada</option>
+                        </select>
+                      </label>
+                    </FormClase>
+                  </details>
                 </>
               )}
             </li>
@@ -125,6 +162,11 @@ export async function ClasesDeLaFicha({
             <li key={c.id} className="clase">
               <strong>{fechaLarga(c.inicia_en)}</strong>
               <span>{c.tema}{c.estado === "cancelada" && <span className="insignia pago">Cancelada</span>}</span>
+              {c.estado === "cancelada" && c.se_repone !== null && (
+                <span className="nota">
+                  {c.se_repone ? `Se repone antes del ${fechaDeReposicion(c.inicia_en)}.` : "Cuenta como dada."}
+                </span>
+              )}
               {c.nota_interna && <p className="interna">Nota interna: {c.nota_interna}</p>}
               {c.mensaje_familia && (
                 <>
@@ -212,6 +254,10 @@ export async function AvanceFamilia({ u, estudiante }: { u: Usuario; estudiante:
             </li>
           ))}
         </ul>
+        <details>
+          <summary>Si necesitas cambiar una clase</summary>
+          <ul>{REGLA_FAMILIAS.map((r) => <li key={r}>{r}</li>)}</ul>
+        </details>
       </div>
       {mensajes.length > 0 && (
         <div className="tarjeta">

@@ -13,6 +13,7 @@ export type Clase = {
   tema: string;
   enlace: string | null;
   estado: "programada" | "dada" | "cancelada";
+  se_repone: boolean | null; // solo en las canceladas
   mensaje_familia?: string; // equipo y acudiente
   nota_interna?: string; // solo equipo
 };
@@ -116,14 +117,85 @@ export async function registrarClase(
   return id;
 }
 
-export async function cancelarClase(db: Db, u: Usuario | null, estudianteId: string, claseId: string): Promise<void> {
-  const e = await miEstudiante(db, u, estudianteId);
+// Regla de cancelación decidida por la escuela (diciembre de 2026).
+export const AVISO_HORAS = 12;
+export const DIAS_PARA_REPONER = 30;
+export const REGLA_FAMILIAS = [
+  "Avisa con mínimo 12 horas y reprogramamos sin costo, hasta 2 veces al mes.",
+  "Con menos tiempo, o si no se conectan, la clase se cuenta como dada.",
+  "Por enfermedad o calamidad la reponemos aunque el aviso sea tarde, una vez al mes.",
+  "Esperamos 15 minutos y la clase termina a la hora prevista.",
+  "Si la escuela cancela, siempre la reponemos sin costo.",
+  "Las reposiciones se toman dentro de los 30 días siguientes.",
+];
+
+export const limiteDeAviso = (inicia: Date): Date => new Date(inicia.getTime() - AVISO_HORAS * 3600_000);
+
+// previas: reposiciones que la familia ya usó ese mes
+export function seRepone(d: {
+  quien: "familia" | "escuela";
+  aTiempo: boolean;
+  salud: boolean;
+  previas: { aTiempo: number; salud: number };
+}): boolean {
+  if (d.quien === "escuela") return true;
+  if (d.aTiempo) return d.previas.aTiempo < 2;
+  return d.salud && d.previas.salud < 1;
+}
+
+export async function cancelarClase(
+  db: Db,
+  u: Usuario | null,
+  d: {
+    estudianteId: string;
+    claseId: string;
+    quien: string;
+    avisoFecha?: string;
+    avisoHora?: string;
+    salud?: boolean;
+    decision?: string; // "reponer" o "contar": la docente tiene la última palabra; si no, manda la regla
+  },
+): Promise<boolean> {
+  const e = await miEstudiante(db, u, d.estudianteId);
+  const { quien } = d;
+  if (quien !== "familia" && quien !== "escuela") throw new DatoInvalido("Elige quién cancela.");
+  const aviso = d.avisoFecha || d.avisoHora ? fechaColombia(d.avisoFecha ?? "", d.avisoHora ?? "") : new Date();
+  if (aviso.getTime() > Date.now() + 5 * 60_000) throw new DatoInvalido("La hora del aviso no puede estar en el futuro.");
+
+  const clase = await db.query(
+    `select inicia_en from clase where id = $1 and estudiante_id = $2 and estado = 'programada'`,
+    [d.claseId, e.id],
+  );
+  const inicia = clase.rows[0]?.inicia_en as Date | undefined;
+  if (!inicia) throw new DatoInvalido("Esa clase ya no está pendiente.");
+
+  const usadas = await db.query(
+    `select count(*) filter (where aviso_en <= inicia_en - make_interval(hours => $3))::int as a_tiempo,
+            count(*) filter (where por_salud and aviso_en > inicia_en - make_interval(hours => $3))::int as salud
+       from clase
+      where estudiante_id = $1 and estado = 'cancelada' and cancelada_por = 'familia' and se_repone
+        and date_trunc('month', inicia_en at time zone 'America/Bogota')
+          = date_trunc('month', $2::timestamptz at time zone 'America/Bogota')`,
+    [e.id, inicia, AVISO_HORAS],
+  );
+  const salud = quien === "familia" && !!d.salud;
+  let repone = seRepone({
+    quien,
+    aTiempo: aviso <= limiteDeAviso(inicia),
+    salud,
+    previas: { aTiempo: usadas.rows[0].a_tiempo, salud: usadas.rows[0].salud },
+  });
+  // Lo que cancela la escuela siempre se repone
+  if (quien === "familia" && (d.decision === "reponer" || d.decision === "contar")) repone = d.decision === "reponer";
+
   const r = await db.query(
-    `update clase set estado = 'cancelada' where id = $1 and estudiante_id = $2 and estado = 'programada'`,
-    [claseId, e.id],
+    `update clase set estado = 'cancelada', cancelada_por = $3, aviso_en = $4, por_salud = $5, se_repone = $6
+      where id = $1 and estudiante_id = $2 and estado = 'programada'`,
+    [d.claseId, e.id, quien, aviso, salud, repone],
   );
   if (r.rowCount !== 1) throw new DatoInvalido("Esa clase ya no está pendiente.");
   await anotar(db, e.usuarioId, "cancelar_clase", `estudiante:${e.id}`);
+  return repone;
 }
 
 export async function clasesDe(db: Db, u: Usuario | null, estudianteId: string): Promise<Clase[]> {
@@ -139,7 +211,7 @@ export async function clasesDe(db: Db, u: Usuario | null, estudianteId: string):
   const equipo = puede(u.roles, "ver_ficha");
   const familia = u.roles.includes("acudiente");
   const columnas = [
-    "id, inicia_en, tema, enlace, estado",
+    "id, inicia_en, tema, enlace, estado, se_repone",
     equipo || familia ? "mensaje_familia" : "",
     equipo ? "nota_interna" : "",
   ].filter(Boolean).join(", ");

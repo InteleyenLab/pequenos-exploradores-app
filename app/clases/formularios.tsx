@@ -31,7 +31,10 @@ export function FormClase({
         if (!f || !estado.datos) return;
         for (const [nombre, valor] of Object.entries(estado.datos)) {
           const campo = f.elements.namedItem(nombre);
-          if (campo instanceof HTMLInputElement || campo instanceof HTMLTextAreaElement) campo.value = valor;
+          if (campo instanceof HTMLInputElement && campo.type === "checkbox") campo.checked = true;
+          else if (campo instanceof HTMLInputElement || campo instanceof HTMLTextAreaElement || campo instanceof HTMLSelectElement) {
+            campo.value = valor;
+          }
         }
       }}
     >

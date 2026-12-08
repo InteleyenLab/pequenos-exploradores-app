@@ -58,9 +58,42 @@ test("solo el docente asignado programa, registra y cancela", async () => {
   }
   await assert.rejects(clases.programarClase(pool, u.docA, { ...datos, fecha: "2020-01-01" }), clases.DatoInvalido);
   const id = await clases.programarClase(pool, u.docA, datos);
-  await assert.rejects(clases.cancelarClase(pool, u.docB, est, id), escuela.SinPermiso);
-  await clases.cancelarClase(pool, u.docA, est, id);
-  await assert.rejects(clases.cancelarClase(pool, u.docA, est, id), clases.DatoInvalido);
+  const cancelar = { estudianteId: est, claseId: id, quien: "escuela" };
+  await assert.rejects(clases.cancelarClase(pool, u.docB, cancelar), escuela.SinPermiso);
+  await clases.cancelarClase(pool, u.docA, cancelar);
+  await assert.rejects(clases.cancelarClase(pool, u.docA, cancelar), clases.DatoInvalido);
+});
+
+test("regla de cancelación: 12 horas, 2 reposiciones al mes, 1 por salud", async () => {
+  const sin = { aTiempo: 0, salud: 0 };
+  const base = { quien: "familia" as const, aTiempo: false, salud: false, previas: sin };
+  assert.strictEqual(clases.seRepone({ ...base, quien: "escuela" }), true);
+  assert.strictEqual(clases.seRepone({ ...base, aTiempo: true }), true);
+  assert.strictEqual(clases.seRepone({ ...base, aTiempo: true, previas: { aTiempo: 2, salud: 0 } }), false);
+  assert.strictEqual(clases.seRepone(base), false);
+  assert.strictEqual(clases.seRepone({ ...base, salud: true }), true);
+  assert.strictEqual(clases.seRepone({ ...base, salud: true, previas: { aTiempo: 0, salud: 1 } }), false);
+
+  // En la base: la tercera a tiempo del mismo mes ya no se repone, y el aviso tarde tampoco
+  const mes = new Date(Date.now() + 70 * 86400_000).toISOString().slice(0, 7);
+  const cancelarEn = async (dia: string, extra: { decision?: string; quien?: string } = {}) => {
+    const claseId = await clases.programarClase(pool, u.docA, { estudianteId: est, fecha: `${mes}-${dia}`, hora: "16:00", tema: "Regla", enlace: "" });
+    return clases.cancelarClase(pool, u.docA, { estudianteId: est, claseId, quien: "familia", ...extra });
+  };
+  assert.strictEqual(await cancelarEn("05"), true);
+  assert.strictEqual(await cancelarEn("06"), true);
+  assert.strictEqual(await cancelarEn("07"), false);
+  assert.strictEqual(await cancelarEn("08", { decision: "reponer" }), true);
+  assert.strictEqual(await cancelarEn("09", { quien: "escuela", decision: "contar" }), true);
+  await assert.rejects(cancelarEn("10", { quien: "otro" }), clases.DatoInvalido);
+
+  const pronto = await pool.query(
+    `insert into clase (estudiante_id, docente_id, inicia_en, tema) values ($1, $2, now() + interval '2 hours', 'Tarde') returning id`,
+    [est, u.docA.id],
+  );
+  assert.strictEqual(await clases.cancelarClase(pool, u.docA, { estudianteId: est, claseId: pronto.rows[0].id, quien: "familia" }), false);
+  const familia = await clases.clasesDe(pool, u.papa, est);
+  assert.strictEqual(familia.find((c) => c.id === pronto.rows[0].id)?.se_repone, false);
 });
 
 test("acudiente y estudiante nunca reciben la nota interna", async () => {

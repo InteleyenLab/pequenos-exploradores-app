@@ -15,3 +15,5 @@ details[open] > summary::before { content: "▾"; }
 .cifras-familia strong { display: block; font-size: 1.8rem; line-height: 1.1; }
 .cifras-familia span { font-size: .82rem; }
 .alerta { color: #b3213f; font-weight: 700; }
+.casilla { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.casilla input { width: 22px; height: 22px; flex: none; }
