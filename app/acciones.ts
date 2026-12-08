@@ -17,6 +17,10 @@ export async function cambiarPlan(f: FormData) {
   await escuela.cambiarPlan(pool, await usuarioActual(), texto(f, "id"), texto(f, "plan"));
   revalidatePath("/inicio");
 }
+export async function cambiarClases(f: FormData) {
+  await escuela.cambiarClases(pool, await usuarioActual(), texto(f, "id"), Number(texto(f, "clases")));
+  revalidatePath("/inicio");
+}
 export async function asignarDocente(f: FormData) {
   await escuela.asignarDocente(pool, await usuarioActual(), texto(f, "id"), texto(f, "docente"));
   revalidatePath("/inicio");
@@ -84,6 +88,7 @@ export async function inscribir(_: Resultado, f: FormData) {
       alias: texto(f, "alias"),
       grado: Number(texto(f, "grado")),
       plan: texto(f, "plan"),
+      clases: Number(texto(f, "clases")) || undefined,
       acudienteId: texto(f, "acudienteId") || undefined,
       acudiente: texto(f, "acudiente"),
     }),

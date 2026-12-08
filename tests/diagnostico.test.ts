@@ -35,7 +35,7 @@ before(async () => {
 
   const r = await pool.query(
     `insert into estudiante (alias, grado, plan, cuenta_id, acudiente_id, docente_id, autorizado_en, autorizado_por, autorizacion_version, pagado_en, pagado_por)
-     values ('DiagUno', 8, 'Pro', $1, $2, $3, now(), $2, 'borrador-1', now(), $4)
+     values ('DiagUno', 8, 'Guía Virtual', $1, $2, $3, now(), $2, 'borrador-1', now(), $4)
      returning id`,
     [u.est1.id, u.papa.id, u.docA.id, u.dir.id],
   );
@@ -43,7 +43,7 @@ before(async () => {
   await pool.query(`insert into pago (estudiante_id, mes) values ($1, date_trunc('month', now() at time zone 'America/Bogota'))`, [estListo]);
   const r2 = await pool.query(
     `insert into estudiante (alias, grado, plan, cuenta_id, acudiente_id, docente_id, autorizado_en, autorizado_por, autorizacion_version, pagado_en, pagado_por)
-     values ('DiagConc', 8, 'Pro', $1, $2, $3, now(), $2, 'borrador-1', now(), $4)
+     values ('DiagConc', 8, 'Guía Virtual', $1, $2, $3, now(), $2, 'borrador-1', now(), $4)
      returning id`,
     [u.est2.id, u.papa.id, u.docA.id, u.dir.id],
   );
@@ -105,7 +105,7 @@ test("permisos de diagnóstico niegan otro estudiante, otro docente, otros roles
   const sinReq = (
     await db.query(
       `insert into estudiante (alias, grado, plan, cuenta_id, acudiente_id, docente_id, autorizado_en, pagado_en)
-       values ('SinReq', 8, 'Pro', $1, $2, null, null, null) returning id`,
+       values ('SinReq', 8, 'Guía Virtual', $1, $2, null, null, null) returning id`,
       [u.estSin.id, u.papa.id],
     )
   ).rows[0].id as string;
@@ -119,7 +119,7 @@ test("permisos de diagnóstico niegan otro estudiante, otro docente, otros roles
   const prim = (
     await db.query(
       `insert into estudiante (alias, grado, plan, cuenta_id, acudiente_id, docente_id, autorizado_en, autorizacion_version)
-       values ('Prim', 4, 'Pro', $1, $2, $3, now(), 'borrador-1') returning id`,
+       values ('Prim', 4, 'Guía Virtual', $1, $2, $3, now(), 'borrador-1') returning id`,
       [u.estPrim.id, u.papa.id, u.docA.id],
     )
   ).rows[0].id as string;

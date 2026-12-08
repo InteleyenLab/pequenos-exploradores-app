@@ -1,4 +1,4 @@
-import { puedeEmpezar } from "../lib/reglas.ts";
+import { clasesValidas, pesos, precioDe, puedeEmpezar } from "../lib/reglas.ts";
 // Usa la base de pruebas. Todo lo que cambia queda dentro de una transacción que se deshace.
 import assert from "node:assert";
 import { after, before, test } from "node:test";
@@ -30,7 +30,7 @@ before(async () => {
   await persona("papaB", "acudiente");
   await persona("hijo", "estudiante");
   const r = await pool.query(
-    `insert into estudiante (alias, grado, plan, cuenta_id, acudiente_id) values ('Alfa', 8, 'Pro', $1, $2) returning id`,
+    `insert into estudiante (alias, grado, plan, cuenta_id, acudiente_id) values ('Alfa', 8, 'Guía Virtual', $1, $2) returning id`,
     [u.hijo.id, u.papaA.id],
   );
   alfa = r.rows[0].id;
@@ -59,9 +59,9 @@ test("cada quien ve solo lo suyo", async () => {
 test("solo Dirección administra", async () => {
   for (const quien of [u.coord, u.docA, u.papaA, u.hijo, null]) {
     await negado(escuela.marcarPago(db, quien, alfa, true));
-    await negado(escuela.cambiarPlan(db, quien, alfa, "Básico"));
+    await negado(escuela.cambiarPlan(db, quien, alfa, "Explorador"));
     await negado(escuela.asignarDocente(db, quien, alfa, u.docA.id));
-    await negado(escuela.inscribir(db, quien, { alias: "X", grado: 6, plan: "Pro", acudiente: "Y" }));
+    await negado(escuela.inscribir(db, quien, { alias: "X", grado: 6, plan: "Guía Virtual", acudiente: "Y" }));
     await negado(escuela.crearDocente(db, quien, "X"));
     await negado(escuela.nuevaClavePara(db, quien, u.papaA.id));
   }
@@ -139,10 +139,10 @@ test("clave inicial o regenerada obliga a cambiarla antes de actuar", async () =
 
   const dirPendiente: Usuario = { ...u.dir, debeCambiarClave: true };
   await negado(escuela.listarCuentas(db, dirPendiente));
-  await negado(escuela.cambiarPlan(db, dirPendiente, alfa, "Básico"));
+  await negado(escuela.cambiarPlan(db, dirPendiente, alfa, "Explorador"));
   await negado(escuela.asignarDocente(db, dirPendiente, alfa, u.docA.id));
   await negado(escuela.marcarPago(db, dirPendiente, alfa, true));
-  await negado(escuela.inscribir(db, dirPendiente, { alias: "X", grado: 6, plan: "Pro", acudiente: "Y" }));
+  await negado(escuela.inscribir(db, dirPendiente, { alias: "X", grado: 6, plan: "Guía Virtual", acudiente: "Y" }));
   await negado(escuela.crearDocente(db, dirPendiente, "X"));
   await negado(escuela.nuevaClavePara(db, dirPendiente, nueva.id));
 
@@ -229,7 +229,7 @@ test("Dirección también puede actuar como Docente sin dos cuentas", async () =
   creadas.push(otroHijo.id);
   const beta = (
     await db.query(
-      `insert into estudiante (alias, grado, plan, cuenta_id, acudiente_id) values ('Beta', 7, 'Pro', $1, $2) returning id`,
+      `insert into estudiante (alias, grado, plan, cuenta_id, acudiente_id) values ('Beta', 7, 'Guía Virtual', $1, $2) returning id`,
       [otroHijo.id, u.papaB.id],
     )
   ).rows[0].id;
@@ -244,11 +244,11 @@ test("Dirección también puede actuar como Docente sin dos cuentas", async () =
 });
 
 test("las acciones importantes dejan registro en auditoria", async () => {
-  await escuela.cambiarPlan(db, u.dir, alfa, "Pro");
+  await escuela.cambiarPlan(db, u.dir, alfa, "Guía Virtual");
   await escuela.asignarDocente(db, u.dir, alfa, u.docA.id);
   await escuela.marcarPago(db, u.dir, alfa, true);
 
-  const credInscripcion = await escuela.inscribir(db, u.dir, { alias: "AudEst", grado: 6, plan: "Pro", acudienteId: u.papaA.id });
+  const credInscripcion = await escuela.inscribir(db, u.dir, { alias: "AudEst", grado: 6, plan: "Guía Virtual", acudienteId: u.papaA.id });
   const credDocente = await escuela.crearDocente(db, u.dir, "AudDoc");
   const audCuenta = await escuela.crearCuenta("docente", "AudClave");
   creadas.push(audCuenta.id);
@@ -319,9 +319,26 @@ test("no se desactiva el rol docente mientras tenga estudiantes asignados", asyn
   assert.strictEqual(despues.rows[0].tambien_docente, false);
 });
 
-test("el plan Básico no necesita docente para empezar; el Pro sí", () => {
+test("el plan Explorador no necesita docente para empezar; Guía Virtual sí", () => {
   const listo = { autorizado_en: new Date(), pagado_en: new Date(), docente_id: null };
-  assert.strictEqual(puedeEmpezar({ ...listo, plan: "Básico" }), true);
-  assert.strictEqual(puedeEmpezar({ ...listo, plan: "Pro" }), false);
-  assert.strictEqual(puedeEmpezar({ ...listo, pagado_en: null, plan: "Básico" }), false);
+  assert.strictEqual(puedeEmpezar({ ...listo, plan: "Explorador" }), true);
+  assert.strictEqual(puedeEmpezar({ ...listo, plan: "Guía Virtual" }), false);
+  assert.strictEqual(puedeEmpezar({ ...listo, pagado_en: null, plan: "Explorador" }), false);
+});
+
+test("el precio sube con cada clase adicional y parte de 4", () => {
+  assert.strictEqual(precioDe("Explorador", 4), 20_000);
+  assert.strictEqual(precioDe("Guía Virtual"), 149_000);
+  assert.strictEqual(precioDe("Guía Virtual", 6), 219_000);
+  assert.strictEqual(precioDe("Guía en Casa", 5), 309_000);
+  assert.strictEqual(pesos(1_209_000), "$1.209.000");
+  assert.ok(!clasesValidas(3) && clasesValidas(4) && !clasesValidas(21) && !clasesValidas(4.5));
+});
+
+test("solo Dirección cambia las clases al mes y nunca menos de 4", async () => {
+  const [e] = (await db.query(`select id from estudiante limit 1`)).rows;
+  await negado(escuela.cambiarClases(db, u.papaA, e.id, 8));
+  await assert.rejects(escuela.cambiarClases(db, u.dir, e.id, 3), /entre 4 y 20/);
+  await escuela.cambiarClases(db, u.dir, e.id, 8);
+  assert.strictEqual((await db.query(`select clases_mes from estudiante where id = $1`, [e.id])).rows[0].clases_mes, 8);
 });

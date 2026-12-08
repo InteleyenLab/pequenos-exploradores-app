@@ -56,7 +56,7 @@ if (rows[0].n === 0) {
   await crear("docente", "Luis", "docente.luis");
 
   const yo: Usuario = { id: direccionId, rol: "direccion", roles: ["direccion"], name: "Dirección", debeCambiarClave: false };
-  for (const [alias, grado, adulto, plan] of [["Sofi", 8, "Mamá de Sofi", "Pro"], ["Mateo", 4, "Papá de Mateo", "Básico"]] as const) {
+  for (const [alias, grado, adulto, plan] of [["Sofi", 8, "Mamá de Sofi", "Guía Virtual"], ["Mateo", 4, "Papá de Mateo", "Explorador"]] as const) {
     const creadas = await inscribir(pool, yo, { alias, grado, plan, acudiente: adulto });
     cuentas.push({ rol: "acudiente", ...creadas[0] }, { rol: "estudiante", ...creadas[1] });
   }

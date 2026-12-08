@@ -275,6 +275,7 @@ export default async function FichaEstudiante({
           u={u}
           estudianteId={est.id}
           plan={est.plan}
+          cupo={est.clases_mes}
           puedeEditar={ficha.puedeEditar && !!est.autorizado_en}
           puedeAgendar={ficha.puedeEditar && ficha.puedeEmpezar}
         />

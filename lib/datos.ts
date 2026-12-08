@@ -12,7 +12,7 @@ export async function exportarDatos(db: Db, u: Usuario | null, estudianteId: str
   soloDireccion(u);
   const filas = async (sql: string) => (await db.query(sql, [estudianteId])).rows;
   const [estudiante] = await filas(
-    `select e.alias, e.grado, e.plan, e.creado_en, c.username as usuario, a.name as acudiente, d.name as docente,
+    `select e.alias, e.grado, e.plan, e.clases_mes, e.creado_en, c.username as usuario, a.name as acudiente, d.name as docente,
             e.autorizado_en, e.autorizacion_version, e.autorizacion_retirada_en
        from estudiante e
        join "user" c on c.id = e.cuenta_id

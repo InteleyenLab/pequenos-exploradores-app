@@ -137,6 +137,7 @@ export type Ficha = {
     alias: string;
     grado: number;
     plan: Plan;
+    clases_mes: number;
     acudiente: string;
     docente: string | null;
     docente_id: string | null;
@@ -161,7 +162,7 @@ export async function fichaDe(db: Db, u: Usuario | null, estudianteId: string): 
   if (!u || u.debeCambiarClave || !puede(u.roles, "ver_ficha")) throw new SinPermiso();
   const veTodos = u.roles.includes("direccion") || u.roles.includes("coordinacion");
   const { rows } = await db.query(
-    `select e.id, e.alias, e.grado, e.plan, e.docente_id, ${sqlAutorizado("e.")}, pago_vigente(e.id) as pagado_en,
+    `select e.id, e.alias, e.grado, e.plan, e.clases_mes, e.docente_id, ${sqlAutorizado("e.")}, pago_vigente(e.id) as pagado_en,
             a.name as acudiente, d.name as docente
        from estudiante e
        join "user" a on a.id = e.acudiente_id

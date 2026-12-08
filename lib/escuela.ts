@@ -3,12 +3,12 @@ import { randomInt, randomUUID } from "node:crypto";
 import { auth } from "./auth.ts";
 import { mesActual, mesVecino } from "./pagos.ts";
 import { anotar } from "./privacidad.ts";
-import { AUTORIZACION, esPlan, puede, sqlAutorizado, type Accion, type Plan, type Rol } from "./reglas.ts";
+import { AUTORIZACION, CLASES_MAX, CLASES_MIN, clasesValidas, esPlan, puede, sqlAutorizado, type Accion, type Plan, type Rol } from "./reglas.ts";
 
 export type Usuario = { id: string; rol: Rol; roles: Rol[]; name: string; debeCambiarClave: boolean };
 export type Db = { query: (sql: string, valores?: unknown[]) => Promise<{ rows: any[]; rowCount: number | null }> };
 export type Estudiante = {
-  id: string; alias: string; grado: number; plan: Plan;
+  id: string; alias: string; grado: number; plan: Plan; clases_mes: number;
   acudiente_id: string; docente_id: string | null;
   acudiente: string; docente: string | null;
   autorizado_en: Date | null; // solo si aceptó el texto vigente
@@ -45,7 +45,7 @@ export async function listarEstudiantes(db: Db, u: Usuario | null, vista?: Rol):
   if (!u.roles.includes(rolActivo)) throw new SinPermiso();
   const filtro = FILTRO[rolActivo];
   const { rows } = await db.query(
-    `select e.id, e.alias, e.grado, e.plan, e.acudiente_id, e.docente_id, ${sqlAutorizado("e.")}, pago_vigente(e.id) as pagado_en,
+    `select e.id, e.alias, e.grado, e.plan, e.clases_mes, e.acudiente_id, e.docente_id, ${sqlAutorizado("e.")}, pago_vigente(e.id) as pagado_en,
             (e.autorizado_en is not null and e.autorizacion_version is distinct from '${AUTORIZACION.version}') as autorizacion_vencida,
             e.autorizacion_retirada_en,
             exists (select 1 from pago p where p.estudiante_id = e.id
@@ -96,6 +96,17 @@ export async function cambiarPlan(db: Db, u: Usuario | null, estudianteId: strin
   if (!esPlan(plan)) throw new Error("Plan no válido");
   unaFila(await db.query(`update estudiante set plan = $2 where id = $1`, [estudianteId, plan]));
   await anotar(db, u.id, "plan", `estudiante:${estudianteId}:${plan}`);
+}
+
+const exigirClases = (n: number) => {
+  if (!clasesValidas(n)) throw new Error(`Plan: elige entre ${CLASES_MIN} y ${CLASES_MAX} clases al mes`);
+};
+
+export async function cambiarClases(db: Db, u: Usuario | null, estudianteId: string, clases: number) {
+  exigir(u, "administrar");
+  exigirClases(clases);
+  unaFila(await db.query(`update estudiante set clases_mes = $2 where id = $1`, [estudianteId, clases]));
+  await anotar(db, u.id, "plan", `estudiante:${estudianteId}:clases:${clases}`);
 }
 
 export async function asignarDocente(db: Db, u: Usuario | null, estudianteId: string, docenteId: string) {
@@ -205,12 +216,14 @@ export async function crearDocente(db: Db, u: Usuario | null, nombre: string) {
 export async function inscribir(
   db: Db,
   u: Usuario | null,
-  d: { alias: string; grado: number; plan: string; acudienteId?: string; acudiente?: string },
+  d: { alias: string; grado: number; plan: string; clases?: number; acudienteId?: string; acudiente?: string },
 ): Promise<Credencial[]> {
   exigir(u, "inscribir");
   const alias = limpio(d.alias, "Apodo");
   if (!Number.isInteger(d.grado) || d.grado < 1 || d.grado > 11) throw new Error("Grado no válido");
   if (!esPlan(d.plan)) throw new Error("Plan no válido");
+  const clases = d.clases ?? CLASES_MIN;
+  exigirClases(clases);
   const credenciales: Credencial[] = [];
   const creadas: string[] = [];
   try {
@@ -227,8 +240,8 @@ export async function inscribir(
     creadas.push(e.id);
     credenciales.push(e.credencial);
     const { rows } = await db.query(
-      `insert into estudiante (alias, grado, plan, cuenta_id, acudiente_id) values ($1, $2, $3, $4, $5) returning id`,
-      [alias, d.grado, d.plan, e.id, acudienteId],
+      `insert into estudiante (alias, grado, plan, clases_mes, cuenta_id, acudiente_id) values ($1, $2, $3, $4, $5, $6) returning id`,
+      [alias, d.grado, d.plan, clases, e.id, acudienteId],
     );
     await anotar(db, u.id, "inscribir", `estudiante:${rows[0].id}`);
     return credenciales;

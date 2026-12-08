@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, type ReactNode } from "react";
+import { CLASES_MAX, CLASES_MIN } from "../../lib/reglas.ts";
 import { cambiarTambienDocente, crearDocente, inscribir, nuevaClave, type Resultado, type ResultadoAviso } from "../acciones.ts";
 
 export function Salir() {
@@ -56,7 +57,10 @@ export function Inscripcion({ acudientes, planes }: { acudientes: [string, strin
         <select name="grado" defaultValue="6">{Array.from({ length: 11 }, (_, i) => <option key={i} value={i + 1}>{i + 1}°</option>)}</select>
       </label>
       <label className="campo"><span>Plan</span>
-        <select name="plan" defaultValue="Pro">{planes.map((p) => <option key={p}>{p}</option>)}</select>
+        <select name="plan" defaultValue="Guía Virtual">{planes.map((p) => <option key={p}>{p}</option>)}</select>
+      </label>
+      <label className="campo"><span>Clases al mes (planes con clases)</span>
+        <input name="clases" type="number" min={CLASES_MIN} max={CLASES_MAX} defaultValue={CLASES_MIN} required />
       </label>
       <label className="campo"><span>Acudiente que ya tiene cuenta</span>
         <select name="acudienteId"><option value="">Es nuevo</option>{acudientes.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select>

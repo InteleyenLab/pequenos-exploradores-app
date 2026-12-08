@@ -59,12 +59,14 @@ export async function ClasesDeLaFicha({
   puedeEditar,
   puedeAgendar,
   plan,
+  cupo,
 }: {
   u: Usuario;
   estudianteId: string;
   puedeEditar: boolean;
   puedeAgendar: boolean;
   plan: Plan;
+  cupo: number;
 }) {
   const clases = await clasesDe(pool, u, estudianteId);
   const pendientes = clases.filter((c) => c.estado === "programada").reverse();
@@ -76,7 +78,7 @@ export async function ClasesDeLaFicha({
     <div className="bloque no-imprimir">
       <section id="agenda" className="tarjeta">
         <h2>Agenda</h2>
-        <p>Este mes lleva <strong>{usoDelMes(clases, plan)}</strong> del plan {plan}.</p>
+        <p>Este mes lleva <strong>{usoDelMes(clases, plan, undefined, cupo)}</strong> del plan {plan}.</p>
         {puedeEditar && !puedeAgendar && (
           <p className="nota">Para agendar clases nuevas, falta que Dirección confirme la mensualidad o complete el registro.</p>
         )}
@@ -262,7 +264,7 @@ export async function AvanceFamilia({ u, estudiante }: { u: Usuario; estudiante:
       {PLANES[estudiante.plan].conDocente && (
         <div className="tarjeta">
           <h2>Próximas clases</h2>
-          <p>Este mes: <strong>{usoDelMes(lista, estudiante.plan)}</strong>.</p>
+          <p>Este mes: <strong>{usoDelMes(lista, estudiante.plan, undefined, estudiante.clases_mes)}</strong>.</p>
           {siguientes.length === 0 && <p className="nota">Todavía no hay clases agendadas.</p>}
           <ul className="simple">
             {siguientes.map((c) => (

@@ -2,7 +2,7 @@
 import type { Clase } from "./clases.ts";
 import { SinPermiso, type Db, type Usuario } from "./escuela.ts";
 import { diaEnColombia } from "./racha.ts";
-import { PLANES, puede, type Plan } from "./reglas.ts";
+import { CLASES_MIN, PLANES, puede, type Plan } from "./reglas.ts";
 
 export const mesActual = (ahora: Date = new Date()): string => diaEnColombia(ahora).slice(0, 7);
 
@@ -25,11 +25,10 @@ export async function historialDePagos(db: Db, u: Usuario | null): Promise<Pago[
 }
 
 // Cuentan las clases dadas del mes y las canceladas que no se reponen.
-export function usoDelMes(clases: Clase[], plan: Plan, mes: string = mesActual()): string {
+export function usoDelMes(clases: Clase[], plan: Plan, mes: string = mesActual(), cupo: number = CLASES_MIN): string {
   const cuentan = clases.filter(
     (c) => mesActual(c.inicia_en) === mes && (c.estado === "dada" || (c.estado === "cancelada" && c.se_repone === false)),
   );
-  const { cupo, conDocente } = PLANES[plan];
-  if (!conDocente) return "Sin clases en su plan";
+  if (!PLANES[plan].conDocente) return "Sin clases en su plan";
   return `${cuentan.length} de ${cupo} clases`;
 }

@@ -34,7 +34,7 @@ before(async () => {
 
   const r = await pool.query(
     `insert into estudiante (alias, grado, plan, cuenta_id, acudiente_id, docente_id, autorizado_en, autorizado_por, autorizacion_version, pagado_en, pagado_por)
-     values ('PracUno', 8, 'Pro', $1, $2, $3, now(), $2, 'borrador-1', now(), $4)
+     values ('PracUno', 8, 'Guía Virtual', $1, $2, $3, now(), $2, 'borrador-1', now(), $4)
      returning id`,
     [u.est1.id, u.papa.id, u.docA.id, u.dir.id],
   );
@@ -97,7 +97,7 @@ test("solo el docente asignado puede asignar práctica y requiere estudiante lis
   const sinReq = (
     await db.query(
       `insert into estudiante (alias, grado, plan, cuenta_id, acudiente_id, docente_id, autorizado_en, pagado_en)
-       values ('SinListo', 8, 'Pro', $1, $2, $3, null, null) returning id`,
+       values ('SinListo', 8, 'Guía Virtual', $1, $2, $3, null, null) returning id`,
       [u.est2.id, u.papa.id, u.docA.id],
     )
   ).rows[0].id as string;

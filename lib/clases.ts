@@ -131,7 +131,7 @@ const REGLA_GENERAL = [
   "Si la escuela cancela, siempre la reponemos sin costo.",
   "Las reposiciones se toman dentro de los 30 días siguientes.",
 ];
-// El Plan Básico no incluye clases.
+// El Plan Explorador no incluye clases.
 export const reglaPara = (plan: Plan): string[] => (PLANES[plan].conDocente ? REGLA_GENERAL : []);
 
 export const limiteDeAviso = (inicia: Date): Date => new Date(inicia.getTime() - AVISO_HORAS * 3600_000);

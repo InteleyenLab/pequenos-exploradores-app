@@ -26,7 +26,7 @@ before(async () => {
   await persona("alumno", "estudiante");
   const r = await pool.query(
     `insert into estudiante (alias, grado, plan, cuenta_id, acudiente_id, docente_id, autorizado_en, autorizado_por, autorizacion_version)
-     values ('PagoUno', 7, 'Pro', $1, $2, $3, now(), $2, 'borrador-1') returning id`,
+     values ('PagoUno', 7, 'Guía Virtual', $1, $2, $3, now(), $2, 'borrador-1') returning id`,
     [u.alumno.id, u.papa.id, u.doc.id],
   );
   est = r.rows[0].id;
@@ -85,12 +85,12 @@ test("sin pago no se agenda, pero sí se cierra lo ya agendado; el uso cuenta lo
   );
   await clases.registrarClase(pool, u.doc, { ...datos, fecha: hoy, hora: "00:05", duracion: 90 });
   const lista = await clases.clasesDe(pool, u.doc, est);
-  assert.strictEqual(usoDelMes(lista, "Pro"), "1 de 4 clases");
-  assert.strictEqual(usoDelMes(lista, "Básico"), "Sin clases en su plan");
+  assert.strictEqual(usoDelMes(lista, "Guía Virtual"), "1 de 4 clases");
+  assert.strictEqual(usoDelMes(lista, "Explorador"), "Sin clases en su plan");
   const base = lista[0];
   const canceladas = [
     { ...base, estado: "cancelada" as const, se_repone: false }, // cuenta como dada
     { ...base, estado: "cancelada" as const, se_repone: true }, // se repone: no cuenta
   ];
-  assert.strictEqual(usoDelMes(canceladas, "Pro"), "1 de 4 clases");
+  assert.strictEqual(usoDelMes(canceladas, "Guía Virtual"), "1 de 4 clases");
 });

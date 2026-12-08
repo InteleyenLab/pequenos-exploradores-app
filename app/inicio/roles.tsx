@@ -8,9 +8,9 @@ import { tieneDiagnostico } from "../../lib/motor.ts";
 import { historialDePagos, mesActual, mesVecino, nombreMes, usoDelMes } from "../../lib/pagos.ts";
 import { juegoDe } from "../../lib/practica.ts";
 import { diaEnColombia } from "../../lib/racha.ts";
-import { AUTORIZACION, PASOS, PLANES, paso, puedeEmpezar, type Paso } from "../../lib/reglas.ts";
+import { AUTORIZACION, CLASES_MAX, CLASES_MIN, PASOS, PLANES, incluyeDe, paso, pesos, precioDe, puedeEmpezar, type Paso } from "../../lib/reglas.ts";
 import { urlWhatsApp } from "../../lib/whatsapp.ts";
-import { asignarDocente, autorizar, borrarDatos, cambiarPlan, marcarPago, retirarAutorizacion } from "../acciones.ts";
+import { asignarDocente, autorizar, borrarDatos, cambiarPlan, cambiarClases, marcarPago, retirarAutorizacion } from "../acciones.ts";
 import { FormClase } from "../clases/formularios.tsx";
 import { AvanceFamilia } from "../clases/vistas.tsx";
 import { enlaceWhatsApp } from "../clases/whatsapp.ts";
@@ -38,6 +38,7 @@ const Cifras = ({ estudiantes }: { estudiantes: Estudiante[] }) => (
 
 const filtrosPaso = Object.entries(PASOS) as [string, string][];
 const planes = Object.keys(PLANES);
+const opcionesClases: [string, string][] = Array.from({ length: CLASES_MAX - CLASES_MIN + 1 }, (_, i) => [String(CLASES_MIN + i), `${CLASES_MIN + i} clases`]);
 
 const Pendientes = ({ n, children }: { n: number; children: ReactNode }) => (
   <section className={n ? "tarjeta destacado" : "tarjeta al-dia"}>
@@ -64,7 +65,7 @@ export async function Direccion({ u, estudiantes }: { u: Usuario; estudiantes: E
     listarCuentas(pool, u),
     historialDePagos(pool, u),
   ]);
-  const usos = await Promise.all(estudiantes.map(async (e) => usoDelMes(await clasesDe(pool, u, e.id), e.plan)));
+  const usos = await Promise.all(estudiantes.map(async (e) => usoDelMes(await clasesDe(pool, u, e.id), e.plan, undefined, e.clases_mes)));
   const mes = mesActual();
   const opcionesDocente: [string, string][] = [["", "Sin asignar"], ...docentes.map((d) => [d.id, d.name] as [string, string])];
   // Quien ya está listo pero debe el mes en curso también queda por cobrar
@@ -127,6 +128,12 @@ export async function Direccion({ u, estudiantes }: { u: Usuario; estudiantes: E
                   <input type="hidden" name="id" value={e.id} />
                   <Selector name="plan" etiqueta="Plan" valor={e.plan} opciones={planes.map((p) => [p, p])} />
                 </form>
+                {PLANES[e.plan].conDocente && (
+                  <form action={cambiarClases}>
+                    <input type="hidden" name="id" value={e.id} />
+                    <Selector name="clases" etiqueta={`Al mes: ${pesos(precioDe(e.plan, e.clases_mes))}`} valor={String(e.clases_mes)} opciones={opcionesClases} />
+                  </form>
+                )}
                 <form action={asignarDocente}>
                   <input type="hidden" name="id" value={e.id} />
                   <Selector name="docente" etiqueta="Docente" valor={e.docente_id ?? ""} opciones={opcionesDocente} />
@@ -349,15 +356,15 @@ async function Hijo({ u, e }: { u: Usuario; e: Estudiante }) {
 
       <div className={`tarjeta ${e.mes_pagado ? "" : "destacado"}`}>
         <h2>{e.mes_pagado ? "✅ Mensualidad al día" : "Pago pendiente"}</h2>
-        <p>Plan {e.plan}: {plan.precio} COP al mes · {plan.incluye}</p>
+        <p>Plan {e.plan}: {pesos(precioDe(e.plan, e.clases_mes))} COP al mes · {incluyeDe(e.plan, e.clases_mes)}</p>
         {e.mes_pagado ? <p className="nota">La escuela confirmó el pago de {nombreMes(mesActual())}.</p> : (
           <>
             <p>
               Falta confirmar {nombreMes(mesActual())}.
               {e.pagado_en && " Las prácticas siguen activas hasta el día 5."}
             </p>
-            <a className="btn payu" href={plan.pago ?? urlWhatsApp(`Hola, quiero pagar el plan ${e.plan} de ${e.alias}.`)} target="_blank" rel="noopener noreferrer">
-              {plan.pago ? "Paga con PayU" : "Pedir los datos de pago"}
+            <a className="btn payu" href={urlWhatsApp(`Hola, quiero pagar el plan ${e.plan} de ${e.alias}.`)} target="_blank" rel="noopener noreferrer">
+              Pedir los datos de pago
             </a>
           </>
         )}

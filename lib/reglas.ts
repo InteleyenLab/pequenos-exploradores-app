@@ -29,13 +29,24 @@ export const puede = (rol: Rol | Rol[], accion: Accion): boolean => {
 };
 
 // Colegios e instituciones no es un plan de estudiante: se negocia aparte según el número de usuarios.
-// pago: null mientras no existan enlaces de PayU con los precios nuevos (se paga escribiendo a la escuela).
+// Los planes con docente parten de 4 clases de una hora al mes; cada clase adicional suma `extra`.
+export const CLASES_MIN = 4;
+export const CLASES_MAX = 20;
 export const PLANES = {
-  "Básico": { precio: "$20.000", incluye: "la plataforma de práctica, sin docente", cupo: 0, conDocente: false, pago: null as string | null },
-  Pro: { precio: "$99.000", incluye: "la plataforma y 4 clases de una hora al mes con docente", cupo: 4, conDocente: true, pago: null as string | null },
+  "Explorador": { base: 20_000, extra: 0, conDocente: false, modalidad: "la plataforma de práctica, sin docente" },
+  "Guía Virtual": { base: 149_000, extra: 35_000, conDocente: true, modalidad: "virtuales" },
+  "Guía en Casa": { base: 249_000, extra: 60_000, conDocente: true, modalidad: "en casa" },
 } as const;
 export type Plan = keyof typeof PLANES;
 export const esPlan = (x: unknown): x is Plan => typeof x === "string" && Object.hasOwn(PLANES, x);
+export const clasesValidas = (n: number) => Number.isInteger(n) && n >= CLASES_MIN && n <= CLASES_MAX;
+export const precioDe = (plan: Plan, clases: number = CLASES_MIN): number =>
+  PLANES[plan].base + PLANES[plan].extra * (clases - CLASES_MIN);
+export const pesos = (n: number) => `$${String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ".")}`;
+export const incluyeDe = (plan: Plan, clases: number): string =>
+  PLANES[plan].conDocente
+    ? `la plataforma y ${clases} clases ${PLANES[plan].modalidad} de una hora al mes`
+    : PLANES[plan].modalidad;
 
 export type Paso = "autorizacion" | "pago" | "docente" | "listo";
 export const PASOS: Record<Paso, string> = {
