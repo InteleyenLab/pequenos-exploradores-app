@@ -171,6 +171,16 @@ th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid #e3ecef;
   .leccion-ficha { min-width: 54px; min-height: 50px; }
   .ejercicio { font-size: 1.75rem; padding: 4px 0; }
 }
+/* Celular bajito: al practicar quedan el dibujo y las casillas; la barra de arriba ya muestra el avance */
+@media (max-height: 760px) and (max-width: 600px) {
+  .practicando .leccion-pasos { display: none; }
+  .practicando .leccion-escenario { padding: 12px; gap: 8px; }
+  .practicando .leccion-fila { grid-template-columns: 28px minmax(0, 1fr); align-items: center; }
+  .practicando .leccion-barra { height: 36px; }
+  .practicando .centro { gap: 6px; }
+  .practicando .leccion-caja { width: 76px; gap: 2px; }
+  .practicando .leccion-caja input { margin: 2px 0; }
+}
 @media (prefers-reduced-motion: reduce) { .btn, .leccion-pieza, .frase-entra, .juego-paso, .celebracion, .juego-progreso span { transition: none; animation: none; } .btn:hover { transform: none; } }
 @media print {
   body { background: #fff; font-size: 11pt; }

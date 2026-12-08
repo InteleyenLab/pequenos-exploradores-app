@@ -120,7 +120,8 @@ export function LeccionF4({
     if (correccion) {
       siguienteRef.current?.focus();
     } else if (!enBienvenida && step === 4 && !pregunta.terminada) {
-      numRef.current?.focus();
+      // sin desplazar: cada paso (y la pista) se empieza a leer desde arriba
+      numRef.current?.focus({ preventScroll: true });
     }
   }, [enBienvenida, correccion, step, pregunta, pista]);
 
@@ -369,7 +370,7 @@ export function LeccionF4({
       </header>
 
       <main ref={cuerpoRef} className="juego-cuerpo">
-        <div key={clavePaso} className="juego-paso">
+        <div key={clavePaso} className={`juego-paso ${!enBienvenida && step === 4 ? "practicando" : ""}`}>
           {!enBienvenida && !(step === 4 && (correccion || pregunta.terminada)) && (
             <>
               <nav className="leccion-pasos" aria-label="Estaciones de la lección">
@@ -690,14 +691,16 @@ export function LeccionF4({
               Atrás
             </button>
           )}
+          {/* Las claves evitan que React convierta "Siguiente" en "Revisar" en pleno toque y envíe la respuesta vacía */}
           {!enBienvenida && step === 4 && !correccion && pregunta.terminada ? (
             <Link className="btn naranja juego-cta" href="/inicio">Volver al inicio</Link>
           ) : !enBienvenida && step === 4 && !correccion && !pregunta.terminada ? (
-            <button className="btn naranja juego-cta" type="submit" form="form-f4" disabled={enviando}>
+            <button key="revisar" className="btn naranja juego-cta" type="submit" form="form-f4" disabled={enviando}>
               {enviando ? "Revisando…" : "Revisar"}
             </button>
           ) : (
             <button
+              key="avanzar"
               ref={correccion ? siguienteRef : undefined}
               type="button"
               className="btn naranja juego-cta"
