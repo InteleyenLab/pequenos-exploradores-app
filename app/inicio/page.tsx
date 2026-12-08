@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { pool } from "../../lib/db.ts";
-import { listarEstudiantes, listarPorRol, type Estudiante, type Usuario } from "../../lib/escuela.ts";
+import { listarCuentas, listarEstudiantes, listarPorRol, type Estudiante, type Usuario } from "../../lib/escuela.ts";
 import { AUTORIZACION, PASOS, PLANES, ROLES, paso, type Paso } from "../../lib/reglas.ts";
 import { usuarioActual } from "../../lib/sesion.ts";
 import { asignarDocente, autorizar, cambiarPlan, marcarPago } from "../acciones.ts";
@@ -12,8 +12,11 @@ const Banda = ({ titulo, texto }: { titulo: string; texto: string }) => (
 );
 
 async function Direccion({ u, estudiantes }: { u: Usuario; estudiantes: Estudiante[] }) {
-  const [docentes, acudientes] = await Promise.all([listarPorRol(pool, u, "docente"), listarPorRol(pool, u, "acudiente")]);
-  const cuentas = await pool.query(`select id, name, username, rol from "user" where rol <> 'direccion' order by rol, name`);
+  const [docentes, acudientes, cuentas] = await Promise.all([
+    listarPorRol(pool, u, "docente"),
+    listarPorRol(pool, u, "acudiente"),
+    listarCuentas(pool, u),
+  ]);
   const planes = Object.keys(PLANES);
   return (
     <>
@@ -44,7 +47,7 @@ async function Direccion({ u, estudiantes }: { u: Usuario; estudiantes: Estudian
       <div className="tres">
         <Inscripcion planes={planes} acudientes={acudientes.map((a) => [a.id, a.name])} />
         <NuevoDocente docentes={docentes.map((d) => `${d.name} (${d.username})`)} />
-        <ClavePerdida cuentas={cuentas.rows.map((c) => [c.id, `${c.name} (${c.username})`])} />
+        <ClavePerdida cuentas={cuentas.map((c) => [c.id, `${c.name} (${c.username})`])} />
       </div>
     </>
   );

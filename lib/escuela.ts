@@ -54,6 +54,14 @@ export async function listarPorRol(db: Db, u: Usuario | null, rol: "docente" | "
   return rows as { id: string; name: string; username: string }[];
 }
 
+export async function listarCuentas(db: Db, u: Usuario | null) {
+  exigir(u, "administrar");
+  const { rows } = await db.query(
+    `select id, name, username, rol from "user" where rol <> 'direccion' order by rol, name`,
+  );
+  return rows as { id: string; name: string; username: string; rol: Rol }[];
+}
+
 export async function cambiarPlan(db: Db, u: Usuario | null, estudianteId: string, plan: string) {
   exigir(u, "administrar");
   if (!esPlan(plan)) throw new Error("Plan no válido");

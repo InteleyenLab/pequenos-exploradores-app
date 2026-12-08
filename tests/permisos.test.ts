@@ -92,3 +92,14 @@ test("nadie puede registrarse ni cambiarse el rol", async () => {
   const { rows } = await pool.query(`select rol from "user" where id = $1`, [u.papaA.id]);
   assert.strictEqual(rows[0].rol, "acudiente");
 });
+
+test("solo Dirección lista las cuentas", async () => {
+  for (const quien of [u.coord, u.docA, u.papaA, u.hijo, null]) {
+    await negado(escuela.listarCuentas(db, quien));
+  }
+  const cuentas = await escuela.listarCuentas(db, u.dir);
+  for (const id of [u.coord.id, u.docA.id, u.papaA.id, u.hijo.id]) {
+    assert.ok(cuentas.some((c) => c.id === id), id);
+  }
+  assert.ok(!cuentas.some((c) => c.rol === "direccion"));
+});
