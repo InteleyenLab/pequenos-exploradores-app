@@ -6,6 +6,7 @@ import { explicacionParaEstudiante } from "./explicaciones.ts";
 import { crearItem, igual, leer, resumen, SKILLS, texto as textoFrac, type EstadoDiagnostico, type SkillId } from "./motor.ts";
 import { pistaDeError, solucionPasoAPaso } from "./pistas.ts";
 import { anotar } from "./privacidad.ts";
+import { calcularRacha, diaEnColombia } from "./racha.ts";
 import { puede, puedeEmpezar } from "./reglas.ts";
 
 export type RefuerzoFallo = {
@@ -68,6 +69,8 @@ export type ResultadoRespuesta = {
   apoyo: ApoyoVisual | null;
   terminada: boolean;
   aciertos: number;
+  estrellasTotales: number;
+  racha: number;
   siguiente: PreguntaTarea;
 };
 
@@ -299,8 +302,7 @@ export async function tareasDe(db: Db, u: Usuario | null, estudianteId: string):
   });
 }
 
-export async function estrellasDe(db: Db, u: Usuario | null, estudianteId: string): Promise<number> {
-  await puedeVerEstudiante(db, u, estudianteId);
+async function contarEstrellas(db: Db, estudianteId: string): Promise<number> {
   const { rows } = await db.query(
     `select count(*) filter (where r.correcta or r.refuerzo_correcta is true)::int as n
        from respuesta r
@@ -309,6 +311,41 @@ export async function estrellasDe(db: Db, u: Usuario | null, estudianteId: strin
     [estudianteId],
   );
   return (rows[0]?.n as number) ?? 0;
+}
+
+async function calcularRachaEst(db: Db, estudianteId: string): Promise<number> {
+  const { rows } = await db.query(
+    `select distinct to_char(r.respondida_en at time zone 'America/Bogota', 'YYYY-MM-DD') as dia
+       from respuesta r
+       join tarea t on t.id = r.tarea_id
+      where t.estudiante_id = $1
+      order by dia desc`,
+    [estudianteId],
+  );
+  return calcularRacha(rows.map((x) => x.dia as string), diaEnColombia());
+}
+
+async function progresoInterno(db: Db, estudianteId: string): Promise<{ estrellas: number; racha: number }> {
+  const estrellas = await contarEstrellas(db, estudianteId);
+  const racha = await calcularRachaEst(db, estudianteId);
+  return { estrellas, racha };
+}
+
+export async function estrellasDe(db: Db, u: Usuario | null, estudianteId: string): Promise<number> {
+  await puedeVerEstudiante(db, u, estudianteId);
+  return contarEstrellas(db, estudianteId);
+}
+
+export async function rachaDe(db: Db, u: Usuario | null, estudianteId: string): Promise<number> {
+  await puedeVerEstudiante(db, u, estudianteId);
+  return calcularRachaEst(db, estudianteId);
+}
+
+export async function progresoPropio(db: Db, u: Usuario | null): Promise<{ estrellas: number; racha: number }> {
+  if (!u || u.debeCambiarClave || !puede(u.roles, "practicar")) return { estrellas: 0, racha: 0 };
+  const { rows } = await db.query(`select id from estudiante where cuenta_id = $1`, [u.id]);
+  if (!rows[0]) return { estrellas: 0, racha: 0 };
+  return progresoInterno(db, rows[0].id as string);
 }
 
 type FilaTareaPropia = {
@@ -444,6 +481,7 @@ async function resultadoYaFinalizado(
 ): Promise<ResultadoRespuesta> {
   const siguiente = await estadoTarea(db, fila);
   const { aciertos } = await aciertosDe(db, fila.id);
+  const prog = await progresoInterno(db, fila.estudiante_id);
   if (r.refuerzo_correcta !== null && r.refuerzo_correcta !== undefined) {
     const itRef = itemRefuerzoDe(fila.habilidad, Number(fila.semilla), r.orden);
     return {
@@ -461,6 +499,8 @@ async function resultadoYaFinalizado(
       apoyo: null,
       terminada: siguiente.terminada,
       aciertos,
+      estrellasTotales: prog.estrellas,
+      racha: prog.racha,
       siguiente,
     };
   }
@@ -480,6 +520,8 @@ async function resultadoYaFinalizado(
     apoyo: r.correcta ? null : construirApoyo(fila.habilidad, item.datos, { cortar: true, revelar: true }),
     terminada: siguiente.terminada,
     aciertos,
+    estrellasTotales: prog.estrellas,
+    racha: prog.racha,
     siguiente,
   };
 }
@@ -546,6 +588,8 @@ export async function responderTarea(
 
   const { total_resp: actuales } = await aciertosDe(db, fila.id);
   if (orden !== actuales + 1) {
+    const concurrente = await leerRespuestaOrden(db, fila.id, orden);
+    if (concurrente) return resultadoYaFinalizado(db, fila, concurrente);
     throw new Error("Número de ejercicio no válido.");
   }
 
@@ -586,6 +630,7 @@ export async function responderTarea(
 
     const siguiente = await estadoTarea(db, fila);
     const { aciertos } = await aciertosDe(db, fila.id);
+    const prog = await progresoInterno(db, fila.estudiante_id);
     return {
       fase: "pista",
       orden,
@@ -601,6 +646,8 @@ export async function responderTarea(
       apoyo: construirApoyo(fila.habilidad, item.datos, { cortar: true, revelar: false }),
       terminada: false,
       aciertos,
+      estrellasTotales: prog.estrellas,
+      racha: prog.racha,
       siguiente,
     };
   }
@@ -620,6 +667,7 @@ export async function responderTarea(
 
   const siguiente = await estadoTarea(db, fila);
   const { aciertos } = await aciertosDe(db, fila.id);
+  const prog = await progresoInterno(db, fila.estudiante_id);
   return {
     fase: "solucion",
     orden,
@@ -635,6 +683,8 @@ export async function responderTarea(
     apoyo: construirApoyo(fila.habilidad, item.datos, { cortar: true, revelar: true }),
     terminada: false,
     aciertos,
+    estrellasTotales: prog.estrellas,
+    racha: prog.racha,
     siguiente,
   };
 }

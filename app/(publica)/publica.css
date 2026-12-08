@@ -1,0 +1,126 @@
+/* Estilos de la web pública (mismo diseño de web/styles.css, acotados a .web-publica) */
+.web-publica {
+  background: #fff;
+  color: var(--ink);
+  font-size: 16px;
+  line-height: 1.55;
+}
+.web-publica img { max-width: 100%; height: auto; display: block; }
+.web-publica a { color: inherit; }
+.web-publica .wrap { width: min(1120px, 100% - 40px); margin-inline: auto; }
+.web-publica .skip { position: absolute; left: -999px; }
+.web-publica .skip:focus { left: 12px; top: 12px; z-index: 20; background: #fff; padding: 12px; }
+.web-publica .grad { background: linear-gradient(90deg, var(--teal), var(--lime)); }
+
+.web-publica .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 10px 28px; font: inherit; font-weight: 700; text-decoration: none; border: 2px solid transparent; border-radius: 12px; cursor: pointer; transition: transform .15s ease; }
+.web-publica .btn:hover { transform: translateY(-2px); }
+.web-publica .btn:active { transform: translateY(0); }
+.web-publica .btn-orange { background: var(--orange); border-color: var(--orange); color: #fff; }
+.web-publica .btn-white { background: #fff; border-color: #fff; color: var(--ink); }
+.web-publica .btn-entrar { background: var(--blue); border-color: var(--blue); color: #fff; min-height: 46px; padding: 8px 20px; }
+.web-publica .btn-outline { border-color: #fff; color: var(--ink); background: rgba(255, 255, 255, .55); min-width: 240px; }
+.web-publica .btn-pay { background: #a6c307; border-color: #a6c307; color: var(--ink); border-radius: 999px; }
+.web-publica .link { display: inline-flex; align-items: center; justify-content: center; font: inherit; font-size: .9rem; color: inherit; background: none; border: 0; text-decoration: underline; cursor: pointer; min-height: 44px; }
+
+.web-publica .top { position: sticky; top: 0; z-index: 10; background: #fff; padding: 0; }
+.web-publica .top-in { display: flex; align-items: center; gap: 20px; min-height: 76px; }
+.web-publica .brand img { width: 250px; }
+.web-publica .top nav { display: flex; gap: 28px; margin-left: auto; }
+.web-publica .top nav a { text-decoration: none; font-weight: 600; padding: 10px 0; }
+.web-publica .top nav a:hover { text-decoration: underline; }
+.web-publica .top-acciones { display: flex; align-items: center; gap: 10px; }
+
+/* Portada */
+.web-publica .hero { position: relative; overflow: hidden; }
+.web-publica .doodles { position: absolute; inset: 0; width: 100%; height: 100%; }
+.web-publica .hero-in { position: relative; display: grid; grid-template-columns: 1.2fr 1fr; gap: 32px; align-items: center; min-height: min(620px, calc(100vh - 76px)); padding-block: 40px 130px; }
+.web-publica .hero-text { text-align: center; }
+.web-publica h1 { font-size: clamp(2.6rem, 7vw, 5rem); line-height: 1.02; font-weight: 800; }
+.web-publica .sticker { display: block; filter: drop-shadow(0 6px 0 rgba(12, 34, 55, .12)); }
+.web-publica .sticker span { -webkit-text-stroke: 12px #fff; paint-order: stroke fill; }
+.web-publica .sticker .o { color: var(--orange); }
+.web-publica .sticker .t { color: #1fb9c0; display: block; font-size: 1.25em; }
+.web-publica .ribbon { display: inline-block; margin-top: 18px; padding: 6px 22px; background: var(--pink); color: #fff; font-size: .44em; font-weight: 700; transform: rotate(-3deg); }
+.web-publica .lead { margin: 28px auto 24px; max-width: 24em; font-size: 1.25rem; font-weight: 600; }
+.web-publica .acciones { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+.web-publica .hero-art { width: min(360px, 100%); justify-self: center; margin-bottom: -60px; filter: drop-shadow(0 18px 24px rgba(12, 34, 55, .22)); }
+.web-publica .clouds { position: absolute; left: 0; bottom: -1px; width: 100%; height: 130px; }
+
+/* Planes */
+.web-publica .plans { padding-block: 72px; margin-top: 24px; }
+.web-publica h2 { font-size: clamp(1.6rem, 3.4vw, 2.4rem); line-height: 1.25; font-weight: 800; }
+.web-publica .plans h2 { text-align: center; text-transform: uppercase; margin-bottom: 52px; }
+.web-publica .plan-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 26px; }
+.web-publica .plan { position: relative; display: flex; flex-direction: column; background: #fff; border-radius: 20px; padding: 44px 24px 20px; box-shadow: 0 12px 30px rgba(12, 34, 55, .12); }
+.web-publica .popular { background: var(--ink); color: #fff; }
+.web-publica .tag { position: absolute; top: -18px; left: 24px; background: var(--ink); color: #fff; font-weight: 700; border-radius: 10px; padding: 7px 24px; }
+.web-publica .popular .tag { background: #a6c307; color: var(--ink); }
+.web-publica .plan h3 { font-size: 1.7rem; border-bottom: 1px solid #cdd5da; padding-bottom: 10px; margin-bottom: 18px; }
+.web-publica .plan h4 { font-size: 1.15rem; font-weight: 600; margin-bottom: 12px; }
+.web-publica .plan ul { list-style: none; display: grid; gap: 10px; align-content: start; flex: 1; font-size: .95rem; }
+.web-publica .plan li { position: relative; padding-left: 28px; }
+.web-publica .plan li::before { content: "✓"; position: absolute; left: 0; top: 2px; width: 18px; height: 18px; border: 2px solid #6fbf3a; border-radius: 50%; color: #6fbf3a; font-size: 11px; font-weight: 800; line-height: 14px; text-align: center; }
+.web-publica .price { margin: 28px 0 14px; font-weight: 700; font-size: 1.1rem; }
+.web-publica .price strong { display: block; font-size: 2rem; font-weight: 800; white-space: nowrap; }
+
+/* Educación 3.0 */
+.web-publica .future { padding-block: 80px; border-top: 6px solid #fff; }
+.web-publica .future h2 { color: #fff; text-shadow: 0 2px 8px rgba(12, 34, 55, .35); margin-bottom: 36px; }
+.web-publica .future-in { display: grid; grid-template-columns: 1fr 1.35fr; gap: 56px; align-items: center; }
+.web-publica .future p { font-weight: 600; margin-bottom: 32px; }
+.web-publica .screen { border: 12px solid #16181b; border-bottom-width: 18px; border-radius: 18px 18px 0 0; outline: 2px solid #9aa0a6; overflow: hidden; background: #16181b; }
+.web-publica .screen img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+.web-publica .base { height: 18px; margin-inline: -9%; background: linear-gradient(#d3d6da, #71767c); border-radius: 3px 3px 16px 16px; }
+.web-publica .laptop { padding-inline: 8%; }
+
+/* Mosaico */
+.web-publica .mosaic { display: grid; grid-template-columns: 2fr 3fr; }
+.web-publica .teacher { background: linear-gradient(135deg, #ffd75e, #ffb347); color: #fff; text-align: center; padding: 40px 20px; display: grid; justify-items: center; align-content: center; gap: 12px; }
+.web-publica .signature { font-family: "Allura", cursive; font-size: clamp(3.4rem, 7vw, 5.4rem); line-height: 1; color: var(--ink); }
+.web-publica .role { text-transform: uppercase; letter-spacing: .16em; font-weight: 600; font-size: .85rem; color: var(--ink); }
+.web-publica .teacher img { width: min(190px, 55%); margin-top: 18px; }
+.web-publica .tiles { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(200px, 1fr); }
+.web-publica .tiles article { display: grid; align-content: center; text-align: center; padding: 24px; color: #fff; }
+.web-publica .tiles h3 { font-size: 1.6rem; line-height: 1.25; margin-bottom: 6px; }
+.web-publica .tiles p { font-weight: 600; }
+.web-publica .c1 { background: #00c4cc; }
+.web-publica .c2 { background: #ff738f; }
+.web-publica .c3 { background: #a646ff; }
+.web-publica .c4 { background: #ffa43a; }
+.web-publica .c5 { background: #6423b9; }
+.web-publica .c6 { background: #ffd93b; }
+.web-publica .tiles .c1, .web-publica .tiles .c2, .web-publica .tiles .c4, .web-publica .tiles .c6 { color: var(--ink); }
+
+/* Contacto */
+.web-publica .contact { padding-block: 72px; background: #f1f8f9; }
+.web-publica .ask { max-width: 520px; margin-inline: auto; background: #fff; border-radius: 20px; padding: 32px; display: grid; gap: 10px; box-shadow: 0 12px 30px rgba(12, 34, 55, .1); }
+.web-publica .ask h2 { font-size: 1.5rem; text-align: center; margin-bottom: 8px; }
+.web-publica .ask label { font-weight: 600; font-size: .95rem; }
+.web-publica .ask select { font: inherit; min-height: 48px; padding: 8px 12px; border: 1px solid #b9c8d1; border-radius: 10px; background: #fff; color: var(--ink); width: 100%; }
+.web-publica .ask .btn { margin-top: 10px; width: 100%; }
+.web-publica .fine { font-size: .85rem; color: #47586b; text-align: center; }
+
+.web-publica footer { padding-block: 56px; }
+.web-publica .foot-in { display: grid; grid-template-columns: 1.5fr 1fr auto; gap: 40px; align-items: start; }
+.web-publica blockquote { font-size: 1.6rem; font-weight: 700; line-height: 1.35; }
+
+.web-publica .wa-bar { display: none; }
+
+@media (max-width: 900px) {
+  .web-publica .wa-bar { display: flex; align-items: center; justify-content: center; position: fixed; left: 12px; right: 12px; bottom: 12px; z-index: 15; min-height: 52px; border-radius: 999px; background: var(--blue); color: #fff; border: 2px solid #fff; font-weight: 700; text-decoration: none; box-shadow: 0 8px 24px rgba(12, 34, 55, .3); }
+  .web-publica footer { padding-bottom: 100px; }
+  .web-publica .btn-inscribir, .web-publica .top nav { display: none; }
+  .web-publica .top-in { justify-content: space-between; gap: 12px; }
+  .web-publica .brand img { width: min(175px, 48vw); }
+  .web-publica .hero-in, .web-publica .plan-grid, .web-publica .future-in, .web-publica .mosaic, .web-publica .foot-in { grid-template-columns: 1fr; }
+  .web-publica .hero-in { min-height: 0; padding-block: 48px 100px; }
+  .web-publica .hero-art { width: 200px; margin-bottom: -20px; }
+  .web-publica .clouds { height: 90px; }
+  .web-publica .plan-grid { gap: 40px; max-width: 460px; margin-inline: auto; }
+  .web-publica .tiles { grid-auto-rows: minmax(150px, 1fr); }
+  .web-publica .tiles h3 { font-size: 1.2rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .web-publica .btn { transition: none; }
+  .web-publica .btn:hover { transform: none; }
+}
