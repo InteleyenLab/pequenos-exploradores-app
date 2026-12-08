@@ -4,8 +4,10 @@ import { pool } from "../../../lib/db.ts";
 import { fichaDe } from "../../../lib/diagnostico.ts";
 import { SinPermiso } from "../../../lib/escuela.ts";
 import { crearItem, SKILLS, texto as textoFrac, type SkillId } from "../../../lib/motor.ts";
+import { tareasDe } from "../../../lib/practica.ts";
 import { PASOS, paso, ROLES } from "../../../lib/reglas.ts";
 import { usuarioActual } from "../../../lib/sesion.ts";
+import { asignarPractica } from "../../acciones.ts";
 import { Salir } from "../../inicio/formularios.tsx";
 import { BotonImprimir } from "./imprimir.tsx";
 
@@ -33,6 +35,7 @@ export default async function FichaEstudiante({
     if (e instanceof SinPermiso) redirect("/sin-permiso");
     throw e;
   }
+  const tareas = await tareasDe(pool, u, id);
 
   const est = ficha.estudiante;
   const marca = est.grado <= 5 ? "Pequeños Exploradores" : "Exploradores";
@@ -181,6 +184,44 @@ export default async function FichaEstudiante({
             )}
           </>
         )}
+
+        <section className="tarjeta">
+          <h2>Práctica asignada</h2>
+          {tareas.length ? (
+            <ul className="simple">
+              {tareas.map((t) => (
+                <li key={t.id}>
+                  <strong>{t.nombre}</strong>
+                  <span className="nota">
+                    {" "}
+                    {t.resueltos}/{t.total} resueltos · {t.aciertos} correctos
+                  </span>
+                  {t.fallos.map((x) => (
+                    <p key={x.orden} className="nota">
+                      Falló {x.enunciado}: respondió {x.dada}, era {x.esperada}. {x.causa ?? ""}
+                    </p>
+                  ))}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="nota">Sin práctica asignada.</p>
+          )}
+          {ficha.puedeEditar && ficha.puedeEmpezar && (
+            <form className="acciones-fila no-imprimir" action={asignarPractica}>
+              <input type="hidden" name="estudianteId" value={est.id} />
+              <label className="campo">
+                <span>Tema</span>
+                <select name="habilidad" defaultValue={foco[0] ?? "N1"}>
+                  {(Object.keys(SKILLS) as SkillId[]).map((s) => (
+                    <option key={s} value={s}>{nombreSkill(s)}</option>
+                  ))}
+                </select>
+              </label>
+              <button className="btn naranja">Asignar 5 ejercicios</button>
+            </form>
+          )}
+        </section>
       </main>
     </>
   );

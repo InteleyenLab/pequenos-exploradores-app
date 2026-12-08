@@ -7,6 +7,7 @@ import { redirect } from "next/navigation";
 import { pool } from "../lib/db.ts";
 import { responderDiagnostico, type PreguntaActual } from "../lib/diagnostico.ts";
 import * as escuela from "../lib/escuela.ts";
+import * as practica from "../lib/practica.ts";
 import { usuarioActual } from "../lib/sesion.ts";
 
 const texto = (f: FormData, k: string) => String(f.get(k) ?? "");
@@ -119,4 +120,11 @@ export async function enviarRespuestaDiagnostico(
     console.error(e);
     return { error: "No se pudo guardar la respuesta." };
   }
+}
+
+export async function asignarPractica(f: FormData) {
+  const estudianteId = texto(f, "estudianteId");
+  await practica.asignarTarea(pool, await usuarioActual(), estudianteId, texto(f, "habilidad"));
+  revalidatePath("/inicio");
+  revalidatePath(`/estudiante/${estudianteId}`);
 }

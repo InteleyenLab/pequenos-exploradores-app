@@ -3,6 +3,7 @@ import { after, before, test } from "node:test";
 import { pool } from "../lib/db.ts";
 import * as escuela from "../lib/escuela.ts";
 import type { Usuario } from "../lib/escuela.ts";
+import * as practica from "../lib/practica.ts";
 
 let db: import("pg").PoolClient;
 const u: Record<string, Usuario> = {};
@@ -78,4 +79,35 @@ test("tablas tarea y respuesta garantizan orden único por tarea y borrado en ca
   await db.query(`delete from tarea where id = $1`, [t]);
   const r = await db.query(`select count(*)::int as n from respuesta where tarea_id = $1`, [t]);
   assert.strictEqual(r.rows[0].n, 0);
+});
+
+test("solo el docente asignado puede asignar práctica y requiere estudiante listo", async () => {
+  const negado = (pr: Promise<unknown>) => assert.rejects(pr, escuela.SinPermiso);
+  for (const quien of [null, u.docB, u.dir, u.coord, u.est1, u.papa, { ...u.docA, debeCambiarClave: true }]) {
+    await negado(practica.asignarTarea(db, quien, estListo, "N1"));
+  }
+
+  // Estudiante sin requisitos no puede recibir tarea
+  const sinReq = (
+    await db.query(
+      `insert into estudiante (alias, grado, plan, cuenta_id, acudiente_id, docente_id, autorizado_en, pagado_en)
+       values ('SinListo', 8, 'Inicial', $1, $2, $3, null, null) returning id`,
+      [u.est2.id, u.papa.id, u.docA.id],
+    )
+  ).rows[0].id as string;
+  await negado(practica.asignarTarea(db, u.docA, sinReq, "N1"));
+
+  await assert.rejects(practica.asignarTarea(db, u.docA, estListo, "NO_EXISTE"), /Habilidad/);
+
+  const tareaId = await practica.asignarTarea(db, u.docA, estListo, "N1");
+  assert.ok(tareaId);
+
+  // Dirección con rol doble cuando está asignada como docente sí puede
+  await db.query(`update estudiante set docente_id = $2 where id = $1`, [estListo, u.duena.id]);
+  await practica.asignarTarea(db, u.duena, estListo, "S2a");
+
+  const lista = await practica.tareasDe(db, u.duena, estListo);
+  assert.strictEqual(lista.length, 2);
+  assert.strictEqual(lista[0].resueltos, 0);
+  assert.strictEqual(lista[0].aciertos, 0);
 });
