@@ -167,10 +167,10 @@ export function sonar(cual: Suceso) {
 }
 
 // Envuelve una pantalla de estudiante: elige las voces de su edad y activa el audio al primer toque.
-export function Sonoro({ etapa: nueva, children, className }: { etapa: Etapa; children: React.ReactNode; className?: string }) {
+export function Sonoro({ etapa: nueva, children, className, color }: { etapa: Etapa; children: React.ReactNode; className?: string; color?: string | null }) {
   useEffect(() => usarEtapa(nueva), [nueva]);
   return (
-    <div className={className} data-etapa={nueva} data-nivel={nueva === "bachillerato" || nueva === "media" ? "bachillerato" : "primaria"} onPointerDownCapture={despertarSonido} onKeyDownCapture={despertarSonido}>
+    <div className={className} data-etapa={nueva} data-color={color ?? undefined} data-nivel={nueva === "bachillerato" || nueva === "media" ? "bachillerato" : "primaria"} onPointerDownCapture={despertarSonido} onKeyDownCapture={despertarSonido}>
       {children}
     </div>
   );

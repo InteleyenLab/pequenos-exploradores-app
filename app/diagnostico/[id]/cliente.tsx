@@ -14,7 +14,9 @@ export function ClienteDiagnostico({
   inicial,
   volverHref,
   etapa,
+  color,
 }: {
+  color: string | null;
   etapa: Etapa;
   estudianteId: string;
   inicial: PreguntaActual;
@@ -64,7 +66,7 @@ export function ClienteDiagnostico({
   }
 
   return (
-    <Sonoro etapa={etapa}>
+    <Sonoro etapa={etapa} color={color}>
       <section className="tarjeta centro reto">
         <p className="nota">Pregunta {pregunta.numero} · Esto no es una nota. Si no sabes, está bien decirlo.</p>
         {pregunta.instruccion && <p className="instruccion">{pregunta.instruccion}</p>}

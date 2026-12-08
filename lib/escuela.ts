@@ -3,7 +3,7 @@ import { randomInt, randomUUID } from "node:crypto";
 import { auth } from "./auth.ts";
 import { mesActual, mesVecino } from "./pagos.ts";
 import { anotar } from "./privacidad.ts";
-import { AUTORIZACION, CLASES_MAX, CLASES_MIN, clasesValidas, esPlan, puede, sqlAutorizado, type Accion, type Plan, type Rol } from "./reglas.ts";
+import { AUTORIZACION, CLASES_MAX, CLASES_MIN, clasesValidas, esPlan, puede, sqlAutorizado, type Accion, type Plan, type Rol, esColor, type Color } from "./reglas.ts";
 
 export type Usuario = { id: string; rol: Rol; roles: Rol[]; name: string; debeCambiarClave: boolean };
 export type Db = { query: (sql: string, valores?: unknown[]) => Promise<{ rows: any[]; rowCount: number | null }> };
@@ -276,4 +276,18 @@ export async function cambiarMiClave(db: Db, u: Usuario | null, headers: Headers
   await auth.api.revokeOtherSessions({ headers });
   await db.query(`update "user" set debe_cambiar_clave = false where id = $1`, [u.id]);
   await anotar(db, u.id, "clave_propia", `cuenta:${u.id}`);
+}
+
+// Cada estudiante cambia solo el suyo; vacío vuelve al color de su edad
+export async function cambiarColor(db: Db, u: Usuario | null, color: string) {
+  if (!u || u.debeCambiarClave || !puede(u.roles, "practicar") || (color && !esColor(color))) throw new SinPermiso();
+  await db.query(`update estudiante set color = nullif($2, '') where cuenta_id = $1`, [u.id, color]);
+}
+
+export async function colorDe(db: Db, estudiante: { id: string } | { cuenta: string }): Promise<Color | null> {
+  const { rows } = await db.query(
+    `select color from estudiante where ${"id" in estudiante ? "id" : "cuenta_id"} = $1`,
+    ["id" in estudiante ? estudiante.id : estudiante.cuenta],
+  );
+  return rows[0]?.color ?? null;
 }

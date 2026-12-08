@@ -24,6 +24,7 @@ export function ClientePractica({
   estrellasIniciales = 0,
   rachaInicial = 0,
   meta,
+  color,
 }: {
   tareaId: string;
   inicial: PreguntaTarea;
@@ -32,6 +33,7 @@ export function ClientePractica({
   estrellasIniciales?: number;
   rachaInicial?: number;
   meta?: string;
+  color?: string | null;
 }) {
   const mayor = etapa === "bachillerato" || etapa === "media";
   // Se guarda al entrar: al responder, el servidor deja de enviarlo y no debe cambiar la pantalla
@@ -145,7 +147,7 @@ export function ClientePractica({
         : `${pregunta.orden}-${pregunta.esRefuerzo ? "r" : "n"}`;
 
   return (
-    <Sonoro etapa={etapa} className="juego-shell">
+    <Sonoro etapa={etapa} color={color} className="juego-shell">
       {salto && <Transicion salto={salto} alTerminar={() => setSalto(null)} />}
       <header className="juego-hud">
         <Link className="juego-salir" href="/inicio" aria-label="Volver al inicio">←</Link>

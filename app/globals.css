@@ -193,7 +193,8 @@ button, .btn { touch-action: manipulation; }
 .cargando p { flex-basis: 100%; text-align: center; font-weight: 600; color: var(--muted); }
 
 /* Inicio del estudiante */
-.inicio-estudiante { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+/* En computador la columna del estudiante no se estira de lado a lado */
+.inicio-estudiante { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); width: min(680px, 100%); margin-inline: auto; }
 .saludo .marcadores { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 6px; }
 .marcadores div { background: rgba(255, 255, 255, .8); border-radius: 14px; padding: 8px 4px; text-align: center; }
 .marcadores strong { display: block; font-size: 1.35rem; }
@@ -279,8 +280,9 @@ button, .btn { touch-action: manipulation; }
 .recta-marcas { display: flex; justify-content: space-between; font-weight: 700; font-size: .85rem; color: var(--muted); }
 .recta-botones { display: flex; gap: 12px; }
 .recta-botones .tecla { min-width: 90px; }
-.parejas { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: 100%; }
-.parejas > div { display: grid; gap: 10px; align-content: start; }
+/* Cada fila mide lo mismo a los dos lados, aunque un texto sea más largo */
+.parejas { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(var(--filas), 1fr); grid-auto-flow: column; gap: 10px 12px; width: 100%; }
+.parejas > div { display: contents; }
 .parejas .opcion { min-height: 62px; font-size: 1.1rem; }
 .opcion.unida { background: #eef4cf; border-color: var(--lime); opacity: .6; animation: rebota .4s cubic-bezier(.2, 1.8, .4, 1); }
 .opcion.fallo { border-color: var(--pink); background: #fde7ee; animation: menea .45s ease both; }
@@ -434,3 +436,50 @@ html { scroll-behavior: smooth; }
 @media (max-height: 700px) {
   .practicando .leccion-guia { display: none; }
 }
+[data-etapa] .parejas.largas .opcion { font-size: 1.05rem; line-height: 1.3; padding-inline: 8px; }
+
+/* Mapa de temas: un fondo con puntos y cada grado en su estación */
+.tarjeta.aventura { background: radial-gradient(var(--t-punto, rgba(15, 139, 147, .16)) 1.5px, transparent 1.6px) 0 0 / 22px 22px, linear-gradient(180deg, var(--t-suave, #e6f6f5), #fbfdf4); }
+.aventura .mapa-grado { justify-self: center; padding: 4px 20px; background: var(--t1, var(--ink)); color: #fff; }
+.aventura .nodo-nombre, .aventura .nodo-estado { text-shadow: 0 0 6px #fff, 0 0 6px #fff; }
+[data-etapa="media"] .aventura .nodo { background: #fff; box-shadow: 0 6px 16px rgba(12, 34, 55, .08); }
+[data-nivel="bachillerato"] .tarjeta.aventura { --t-punto: rgba(38, 52, 139, .14); --t-suave: #e9ecfa; }
+
+/* El color que elige cada estudiante */
+[data-color="turquesa"] { --t1: #0a5f66; --t2: #0d7f87; --t-suave: #e2f5f5; --t-punto: rgba(13, 127, 135, .18); }
+[data-color="azul"] { --t1: #14246b; --t2: #2f46b0; --t-suave: #e8ecfb; --t-punto: rgba(47, 70, 176, .16); }
+[data-color="morado"] { --t1: #47227f; --t2: #7a43c6; --t-suave: #f1e9fc; --t-punto: rgba(122, 67, 198, .18); }
+[data-color="rosado"] { --t1: #8f1450; --t2: #cc2f6d; --t-suave: #fdeaf2; --t-punto: rgba(204, 47, 109, .18); }
+[data-color="verde"] { --t1: #1b5a37; --t2: #27804f; --t-suave: #e6f5ec; --t-punto: rgba(39, 128, 79, .18); }
+[data-color="naranja"] { --t1: #8c3705; --t2: #bd520c; --t-suave: #fdefe3; --t-punto: rgba(189, 82, 12, .18); }
+[data-color] .saludo, [data-color] .transicion { background: linear-gradient(135deg, var(--t1), var(--t2)); color: #fff; }
+[data-color] .transicion-titulo, [data-color] .transicion-toca { color: #fff; }
+[data-color] .marcadores div { background: rgba(255, 255, 255, .18); }
+[data-color] .medidor progress, [data-color] .medidor progress::-webkit-progress-bar { background: rgba(255, 255, 255, .28); }
+[data-color] .medidor progress::-webkit-progress-value { background: #ffe066; }
+[data-color] .medidor progress::-moz-progress-bar { background: #ffe066; }
+[data-color] .ahora { border-color: var(--t2); }
+[data-color] .ahora-etiqueta { color: var(--t2); }
+[data-color] .ahora-boton, [data-color] .btn.naranja { background: var(--t2); border-color: var(--t2); color: #fff; }
+[data-color] .juego-progreso span { background: var(--t2); }
+[data-color].juego-shell, [data-color].ruta { background: var(--t-suave); }
+[data-color] .estacion { background: var(--t2); color: #fff; }
+[data-color] .nodo.toca .nodo-circulo { background: var(--t2); border-color: var(--t1); box-shadow: 0 0 0 8px var(--t-punto); }
+[data-color] .nodo.toca .nodo-estado { color: var(--t1); }
+[data-color] .saludo .juego-sonido { color: var(--ink); }
+
+.saludo-botones { display: flex; gap: 8px; align-items: center; }
+.mi-color { position: relative; }
+.mi-color summary { list-style: none; cursor: pointer; display: grid; place-items: center; background: #fff; }
+.mi-color summary::-webkit-details-marker { display: none; }
+.mi-color form { position: absolute; right: 0; top: calc(100% + 6px); z-index: 5; width: 196px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; justify-items: center; padding: 12px; background: #fff; color: var(--ink); border-radius: 16px; box-shadow: 0 14px 30px rgba(12, 34, 55, .28); }
+.mi-color p, .muestra-original { grid-column: 1 / -1; font-weight: 800; }
+.muestra { width: 46px; height: 46px; border: 3px solid #fff; border-radius: 50%; box-shadow: 0 0 0 2px #c8d8e0; cursor: pointer; }
+.muestra[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--ink); }
+.muestra.turquesa { background: #0d7f87; }
+.muestra.azul { background: #2f46b0; }
+.muestra.morado { background: #7a43c6; }
+.muestra.rosado { background: #cc2f6d; }
+.muestra.verde { background: #27804f; }
+.muestra.naranja { background: #bd520c; }
+.muestra-original { min-height: 40px; font: inherit; font-size: .85rem; font-weight: 700; background: none; border: 0; text-decoration: underline; cursor: pointer; color: var(--ink); }

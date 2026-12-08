@@ -68,6 +68,7 @@ export function LeccionF4({
   estrellasIniciales = 0,
   rachaInicial = 0,
   meta,
+  color,
   mayor = false,
   etapa = "primaria",
 }: {
@@ -77,6 +78,7 @@ export function LeccionF4({
   estrellasIniciales?: number;
   rachaInicial?: number;
   meta?: string;
+  color?: string | null;
   mayor?: boolean;
   etapa?: Etapa;
 }) {
@@ -378,7 +380,7 @@ export function LeccionF4({
             : `s-${step}`;
 
   return (
-    <Sonoro etapa={etapa} className="juego-shell">
+    <Sonoro etapa={etapa} color={color} className="juego-shell">
       {salto && <Transicion salto={salto} alTerminar={() => setSalto(null)} />}
       <header className="juego-hud">
         <Link className="juego-salir" href="/inicio" aria-label="Volver al inicio">←</Link>

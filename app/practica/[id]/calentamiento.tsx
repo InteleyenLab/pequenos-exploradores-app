@@ -1,7 +1,7 @@
 "use client";
 
 // Las dos estaciones antes de los retos: descubrir con un ejemplo y unir parejas. No se califican.
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import type { Calentamiento } from "../../../lib/practica.ts";
 import { ApoyoSvg } from "../../componentes/apoyos-svg.tsx";
 import { Expresion } from "../../componentes/mate.tsx";
@@ -57,7 +57,7 @@ export function Parejas({ parejas, alCompletar }: { parejas: Calentamiento["pare
     <section className="tarjeta centro">
       <p className="estacion">Parejas</p>
       <p>{unidas.length === parejas.length ? "¡Todas unidas!" : "Toca una cuenta y después su resultado."}</p>
-      <div className="parejas">
+      <div className={`parejas ${parejas.some((p) => p.reto.length > 12) ? "largas" : ""}`} style={{ "--filas": parejas.length } as CSSProperties}>
         <div>
           {parejas.map((p, i) => (
             <button

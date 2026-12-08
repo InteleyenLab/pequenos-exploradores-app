@@ -512,3 +512,12 @@ test("la ruta de repaso y la explicación con IA: solo el estudiante, sin datos 
     else delete process.env.DEEP;
   }
 });
+
+test("cada estudiante cambia solo su color y solo a los de la lista", async () => {
+  await escuela.cambiarColor(db, u.est1, "morado");
+  assert.strictEqual(await escuela.colorDe(db, { id: estListo }), "morado");
+  await assert.rejects(escuela.cambiarColor(db, u.est1, "fucsia"), escuela.SinPermiso);
+  await assert.rejects(escuela.cambiarColor(db, u.docA, "azul"), escuela.SinPermiso);
+  await escuela.cambiarColor(db, u.est1, "");
+  assert.strictEqual(await escuela.colorDe(db, { id: estListo }), null);
+});

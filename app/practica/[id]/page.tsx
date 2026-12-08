@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { pool } from "../../../lib/db.ts";
-import { SinPermiso } from "../../../lib/escuela.ts";
+import { colorDe, SinPermiso } from "../../../lib/escuela.ts";
 import { PREREQUISITOS } from "../../../lib/grafo.ts";
 import { calentamientoDeTarea, preguntaDeTarea, progresoPropio, type PreguntaTarea } from "../../../lib/practica.ts";
 import { etapaDe } from "../../../lib/reglas.ts";
@@ -28,7 +28,7 @@ export default async function PaginaPractica({ params, searchParams }: { params:
   const mayor = etapa === "bachillerato" || etapa === "media";
   // La clave hace que al pasar de una práctica a otra se empiece de cero
   const { meta } = await searchParams;
-  const props = { tareaId: id, inicial, estrellasIniciales: prog.estrellas, rachaInicial: prog.racha, meta: meta && Object.hasOwn(PREREQUISITOS, meta) ? meta : undefined };
+  const props = { tareaId: id, inicial, estrellasIniciales: prog.estrellas, rachaInicial: prog.racha, color: await colorDe(pool, { cuenta: u.id }), meta: meta && Object.hasOwn(PREREQUISITOS, meta) ? meta : undefined };
   // F4 tiene su propia lección con barras; las demás empiezan con el calentamiento
   if (inicial.skill === "F4") return <LeccionF4 key={id} {...props} mayor={mayor} etapa={etapa} nombreEstudiante={u.name} />;
   const calentamiento = await calentamientoDeTarea(pool, u, id);

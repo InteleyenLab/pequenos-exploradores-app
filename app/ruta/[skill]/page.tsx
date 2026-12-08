@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { pool } from "../../../lib/db.ts";
-import { SinPermiso } from "../../../lib/escuela.ts";
+import { colorDe, SinPermiso } from "../../../lib/escuela.ts";
 import { iaActiva } from "../../../lib/ia.ts";
 import { rutaDe, type Escalon, type Ruta } from "../../../lib/practica.ts";
 import { etapaDe } from "../../../lib/reglas.ts";
@@ -36,7 +36,7 @@ export default async function PaginaRuta({ params }: { params: Promise<{ skill: 
   const escalones: Escalon[] = [...faltan, meta];
 
   return (
-    <main className="ruta">
+    <main className="ruta" data-color={(await colorDe(pool, { cuenta: u.id })) ?? undefined}>
       <Link className="no-entiendo" href="/inicio">← Volver a mis temas</Link>
       <section className="tarjeta centro">
         <h1>{meta.nombre}</h1>

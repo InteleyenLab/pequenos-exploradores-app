@@ -83,3 +83,15 @@ export const esBachillerato = (grado: number) => grado >= 6;
 export type Etapa = "peques" | "primaria" | "bachillerato" | "media";
 export const etapaDe = (grado: number): Etapa =>
   grado <= 2 ? "peques" : grado <= 5 ? "primaria" : grado <= 9 ? "bachillerato" : "media";
+
+// Colores que cada estudiante puede elegir. La misma lista está en la migración 017.
+export const COLORES = {
+  turquesa: "Turquesa",
+  azul: "Azul",
+  morado: "Morado",
+  rosado: "Rosado",
+  verde: "Verde",
+  naranja: "Naranja",
+} as const;
+export type Color = keyof typeof COLORES;
+export const esColor = (v: unknown): v is Color => typeof v === "string" && Object.hasOwn(COLORES, v);

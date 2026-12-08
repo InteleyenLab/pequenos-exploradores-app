@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { pool } from "../../lib/db.ts";
-import { listarEstudiantes, type Estudiante, type Usuario } from "../../lib/escuela.ts";
+import { colorDe, listarEstudiantes, type Estudiante, type Usuario } from "../../lib/escuela.ts";
 import { tieneDiagnostico } from "../../lib/motor.ts";
 import { juegoDe, tareasDe } from "../../lib/practica.ts";
 import { ROLES, esRol, etapaDe, puedeEmpezar } from "../../lib/reglas.ts";
@@ -28,6 +28,7 @@ async function InicioEstudiante({ u, estudiantes }: { u: Usuario; estudiantes: E
     ? await Promise.all([juegoDe(pool, u, e.id), tareasDe(pool, u, e.id)])
     : [null, []];
   const etapa = etapaDe(e.grado);
+  const color = await colorDe(pool, { id: e.id });
   const mayor = etapa === "bachillerato" || etapa === "media";
   // Primero lo que quedó a medias
   const pendientes = tareas.filter((t) => t.pendiente).sort((a, b) => b.resueltos - a.resueltos);
@@ -54,8 +55,8 @@ async function InicioEstudiante({ u, estudiantes }: { u: Usuario; estudiantes: E
   const otras = faltaDiagnostico ? pendientes : pendientes.slice(1);
 
   return (
-    <Sonoro etapa={etapa} className="inicio-estudiante">
-      {juego ? <Marcador juego={juego} etapa={etapa} nombre={u.name} /> : <Banda titulo={`¡Hola, ${u.name}!`} texto="Cada intento cuenta." />}
+    <Sonoro etapa={etapa} color={color} className="inicio-estudiante">
+      {juego ? <Marcador juego={juego} etapa={etapa} nombre={u.name} color={color} /> : <Banda titulo={`¡Hola, ${u.name}!`} texto="Cada intento cuenta." />}
 
       {ahora && (
         <section className="tarjeta ahora">

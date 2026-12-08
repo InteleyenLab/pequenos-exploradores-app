@@ -220,3 +220,8 @@ export async function explicarTema(skill: string): Promise<practica.RespuestaIA>
     return { aviso: "No se pudo traer la explicación." };
   }
 }
+
+export async function elegirColor(f: FormData) {
+  await escuela.cambiarColor(pool, await usuarioActual(), texto(f, "color"));
+  revalidatePath("/inicio");
+}
