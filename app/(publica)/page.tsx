@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { usuarioActual } from "../../lib/sesion.ts";
+import { mensajePlan, urlWhatsApp } from "../../lib/whatsapp.ts";
+import { FormularioWhatsApp } from "./whatsapp.tsx";
 import "./publica.css";
 
 export const metadata = {
@@ -9,8 +11,7 @@ export const metadata = {
   robots: { index: false, follow: false },
 };
 
-const waPlan = (plan: string) =>
-  `https://wa.me/573007856514?text=${encodeURIComponent(`Hola, quiero información sobre el plan ${plan}.`)}`;
+const waPlan = (plan: string) => urlWhatsApp(mensajePlan(plan));
 
 export default async function PaginaPublica() {
   const sesion = await usuarioActual();
@@ -203,19 +204,7 @@ export default async function PaginaPublica() {
 
         <section className="contact">
           <div className="wrap">
-            <div className="ask" id="escribir">
-              <h2>Cuéntanos qué necesita</h2>
-              <p className="fine">Escríbenos por WhatsApp y te orientamos según el grado y la materia.</p>
-              <a
-                className="btn btn-orange"
-                href="https://wa.me/573007856514?text=Hola%2C%20quiero%20informaci%C3%B3n%20sobre%20las%20clases%20de%20refuerzo."
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Preguntar por WhatsApp
-              </a>
-              <p className="fine">Se abre WhatsApp con el mensaje listo. Esta página no guarda tus datos.</p>
-            </div>
+            <FormularioWhatsApp />
           </div>
         </section>
       </main>
@@ -242,7 +231,7 @@ export default async function PaginaPublica() {
 
       <a
         className="wa-bar"
-        href="https://wa.me/573007856514?text=Hola%2C%20quiero%20informaci%C3%B3n%20sobre%20las%20clases%20de%20refuerzo."
+        href={urlWhatsApp("Hola, quiero información sobre las clases de refuerzo.")}
         target="_blank"
         rel="noopener noreferrer"
       >
