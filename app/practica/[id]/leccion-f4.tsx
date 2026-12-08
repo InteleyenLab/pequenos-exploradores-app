@@ -4,8 +4,8 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { PreguntaTarea, ResultadoRespuesta } from "../../../lib/practica.ts";
 import { enviarRespuestaPractica } from "../../acciones.ts";
-import { ApoyoSvg } from "../../componentes/apoyos-svg.tsx";
 import { Expresion, FraccionVertical } from "../../componentes/mate.tsx";
+import { PanelPista, TarjetaCorreccion } from "./escalera.tsx";
 
 const ESTACIONES = ["El reto", "Corta", "Junta", "Entiende", "Practica"] as const;
 const FUENTE_JUNTAR = ["a", "a", "a", "c", "c"] as const;
@@ -49,6 +49,7 @@ function BarraSinCalce({
 
 export function LeccionF4({ tareaId, inicial }: { tareaId: string; inicial: PreguntaTarea }) {
   const [pregunta, setPregunta] = useState<PreguntaTarea>(inicial);
+  const [pista, setPista] = useState<ResultadoRespuesta | null>(null);
   const [correccion, setCorreccion] = useState<ResultadoRespuesta | null>(null);
   const [step, setStep] = useState<number>(() => (inicial.terminada || inicial.orden > 1 ? 4 : 0));
   const [cuts, setCuts] = useState(2);
@@ -78,7 +79,7 @@ export function LeccionF4({ tareaId, inicial }: { tareaId: string; inicial: Preg
     } else if (step === 4 && !pregunta.terminada) {
       numRef.current?.focus();
     }
-  }, [correccion, step, pregunta]);
+  }, [correccion, step, pregunta, pista]);
 
   function escucharGuia() {
     if (typeof window === "undefined" || !("speechSynthesis" in window) || !guideRef.current) return;
@@ -155,11 +156,18 @@ export function LeccionF4({ tareaId, inicial }: { tareaId: string; inicial: Preg
       );
     }
     if (correccion) {
+      if (correccion.fase === "solucion") return <>Mira paso a paso cómo se resuelve antes de intentar uno parecido.</>;
       return correccion.correcta ? (
         <>¡Correcto! Vas muy bien.</>
       ) : (
-        <>Revisa el dibujo y la explicación antes de pasar al siguiente reto.</>
+        <>Revisa la solución antes de pasar al siguiente reto.</>
       );
+    }
+    if (pista) {
+      return <>Revisa la pista y vuelve a intentarlo.</>;
+    }
+    if (!pregunta.terminada && pregunta.esRefuerzo) {
+      return <>Ahora haz este ejercicio parecido sin dibujo ni ayuda.</>;
     }
     return (
       <>
@@ -200,7 +208,15 @@ export function LeccionF4({ tareaId, inicial }: { tareaId: string; inicial: Preg
     }
     if (res.resultado) {
       setAciertos(res.resultado.aciertos);
-      setCorreccion(res.resultado);
+      if (res.resultado.fase === "pista") {
+        setPista(res.resultado);
+        setPregunta(res.resultado.siguiente);
+        setNum("");
+        setDen("");
+      } else {
+        setPista(null);
+        setCorreccion(res.resultado);
+      }
     }
   }
 
@@ -244,6 +260,7 @@ export function LeccionF4({ tareaId, inicial }: { tareaId: string; inicial: Preg
       return;
     }
     if (step === 4) {
+      setPista(null);
       setCorreccion(null);
       setStep(3);
       setPart(2);
@@ -475,26 +492,12 @@ export function LeccionF4({ tareaId, inicial }: { tareaId: string; inicial: Preg
         )}
 
         {step === 4 && correccion && (
-          <div className={`leccion-feedback ${correccion.correcta ? "acierto" : "fallo"}`}>
-            <h1>{correccion.correcta ? "¡Muy bien! ★" : "Casi. Miremos"}</h1>
-            <p className="ejercicio"><Expresion texto={correccion.texto} /></p>
-            {!correccion.correcta && (
-              <>
-                <p>
-                  Respondiste <Expresion texto={correccion.dada} />. La respuesta es{" "}
-                  <Expresion texto={correccion.esperada} />.
-                </p>
-                {correccion.causa && <p>Puede que haya pasado esto: {correccion.causa.toLowerCase()}.</p>}
-                <ApoyoSvg apoyo={correccion.apoyo} />
-                <p className="nota">{correccion.explicacion}</p>
-              </>
-            )}
-            <div className="acciones">
-              <button ref={siguienteRef} type="button" className="btn naranja" onClick={avanzar}>
-                {nextLabel}
-              </button>
-            </div>
-          </div>
+          <TarjetaCorreccion
+            correccion={correccion}
+            botonRef={siguienteRef}
+            onSiguiente={avanzar}
+            etiquetaFinal={correccion.siguiente.terminada ? "Ver mi logro" : "Otro reto"}
+          />
         )}
 
         {step === 4 && !correccion && pregunta.terminada && (
@@ -514,6 +517,8 @@ export function LeccionF4({ tareaId, inicial }: { tareaId: string; inicial: Preg
         {step === 4 && !correccion && !pregunta.terminada && (
           <div className="centro">
             <p className="nota">{pregunta.nombre} · {pregunta.orden} de {pregunta.total}</p>
+            {pregunta.esRefuerzo && <p className="insignia docente">Uno parecido, ahora sin ayuda</p>}
+            <PanelPista pista={pista} />
             <form onSubmit={manejarSubmit}>
               <div className="leccion-respuesta">
                 <span className="ejercicio"><Expresion texto={`${pregunta.texto} =`} /></span>

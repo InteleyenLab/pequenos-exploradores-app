@@ -3,12 +3,13 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { PreguntaTarea, ResultadoRespuesta } from "../../../lib/practica.ts";
-import { ApoyoSvg } from "../../componentes/apoyos-svg.tsx";
 import { Expresion } from "../../componentes/mate.tsx";
 import { enviarRespuestaPractica } from "../../acciones.ts";
+import { PanelPista, TarjetaCorreccion } from "./escalera.tsx";
 
 export function ClientePractica({ tareaId, inicial }: { tareaId: string; inicial: PreguntaTarea }) {
   const [pregunta, setPregunta] = useState<PreguntaTarea>(inicial);
+  const [pista, setPista] = useState<ResultadoRespuesta | null>(null);
   const [correccion, setCorreccion] = useState<ResultadoRespuesta | null>(null);
   const [valor, setValor] = useState("");
   const [aviso, setAviso] = useState("");
@@ -22,34 +23,22 @@ export function ClientePractica({ tareaId, inicial }: { tareaId: string; inicial
     } else if (!pregunta.terminada) {
       inputRef.current?.focus();
     }
-  }, [correccion, pregunta]);
+  }, [correccion, pregunta, pista]);
 
   if (correccion) {
     return (
-      <section className={`tarjeta centro ${correccion.correcta ? "acierto" : "fallo"}`}>
-        <h1>{correccion.correcta ? "¡Muy bien! ★" : "Casi. Miremos"}</h1>
-        <p className="ejercicio"><Expresion texto={correccion.texto} /></p>
-        {!correccion.correcta && (
-          <>
-            <p>Respondiste <Expresion texto={correccion.dada} />. La respuesta es <Expresion texto={correccion.esperada} />.</p>
-            {correccion.causa && <p>Puede que haya pasado esto: {correccion.causa.toLowerCase()}.</p>}
-            <ApoyoSvg apoyo={correccion.apoyo} />
-            <p className="nota">{correccion.explicacion}</p>
-          </>
-        )}
-        <button
-          ref={siguienteRef}
-          type="button"
-          className="btn naranja"
-          onClick={() => {
+      <section className="tarjeta centro">
+        <TarjetaCorreccion
+          correccion={correccion}
+          botonRef={siguienteRef}
+          onSiguiente={() => {
             setPregunta(correccion.siguiente);
             setCorreccion(null);
+            setPista(null);
             setValor("");
             setAviso("");
           }}
-        >
-          Siguiente
-        </button>
+        />
       </section>
     );
   }
@@ -88,7 +77,14 @@ export function ClientePractica({ tareaId, inicial }: { tareaId: string; inicial
       return;
     }
     if (res.resultado) {
-      setCorreccion(res.resultado);
+      if (res.resultado.fase === "pista") {
+        setPista(res.resultado);
+        setPregunta(res.resultado.siguiente);
+        setValor("");
+      } else {
+        setPista(null);
+        setCorreccion(res.resultado);
+      }
     }
   }
 
@@ -101,8 +97,10 @@ export function ClientePractica({ tareaId, inicial }: { tareaId: string; inicial
   return (
     <section className="tarjeta centro">
       <p className="nota">{pregunta.nombre} · {pregunta.orden} de {pregunta.total}</p>
+      {pregunta.esRefuerzo && <p className="insignia docente">Uno parecido, ahora sin ayuda</p>}
       {instruccion && <p>{instruccion}</p>}
       <p className="ejercicio"><Expresion texto={pregunta.texto} /></p>
+      <PanelPista pista={pista} />
       <form onSubmit={manejarSubmit}>
         <label className="campo" htmlFor="respuesta">
           <span>Tu respuesta</span>

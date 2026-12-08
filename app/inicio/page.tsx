@@ -151,8 +151,8 @@ async function InicioEstudiante({ u, estudiantes }: { u: Usuario; estudiantes: E
   const [estrellas, tareas] = listo
     ? await Promise.all([estrellasDe(pool, u, e.id), tareasDe(pool, u, e.id)])
     : [0, []];
-  const pendientes = tareas.filter((t) => t.resueltos < t.total);
-  const terminadas = tareas.filter((t) => t.resueltos >= t.total);
+  const pendientes = tareas.filter((t) => t.pendiente);
+  const terminadas = tareas.filter((t) => !t.pendiente);
   return (
     <>
       <Banda titulo={`¡Hola, ${u.name}!`} texto="Cada intento cuenta. Equivocarse no quita estrellas.">
