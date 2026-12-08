@@ -3,6 +3,7 @@ import { after, before, test } from "node:test";
 import { pool } from "../lib/db.ts";
 import * as escuela from "../lib/escuela.ts";
 import type { Usuario } from "../lib/escuela.ts";
+import { EXPLICACION_ESTUDIANTE } from "../lib/explicaciones.ts";
 import * as motor from "../lib/motor.ts";
 import * as practica from "../lib/practica.ts";
 
@@ -178,4 +179,16 @@ test("responderTarea califica en servidor, no supera total ni cuenta envíos rep
   await assert.rejects(practica.responderTarea(pool, u.est1, tareaId, 4, "1"), /terminó|no válido/i);
   count = (await pool.query(`select count(*)::int as n from respuesta where tarea_id = $1`, [tareaId])).rows[0].n;
   assert.strictEqual(count, 3);
+});
+
+test("cada habilidad tiene explicación de estudiante distinta a la guía docente", async () => {
+  for (const s of Object.keys(motor.SKILLS) as motor.SkillId[]) {
+    const estExp = EXPLICACION_ESTUDIANTE[s];
+    assert.ok(estExp && estExp.trim().length > 15, `Falta explicación para ${s}`);
+    assert.notStrictEqual(estExp, motor.SKILLS[s].ensenar);
+  }
+  const tareaId = await practica.asignarTarea(db, u.docA, estListo, "F4", 2);
+  const r = await practica.responderTarea(db, u.est1, tareaId, 1, "999");
+  assert.strictEqual(r.explicacion, EXPLICACION_ESTUDIANTE.F4);
+  assert.notStrictEqual(r.explicacion, motor.SKILLS.F4.ensenar);
 });
