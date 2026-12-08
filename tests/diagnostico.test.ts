@@ -186,3 +186,41 @@ test("enviar la misma pregunta dos veces no cuenta doble", async () => {
   fila = await pool.query(`select jsonb_array_length(estado->'respuestas')::int as n from diagnostico where estudiante_id = $1 and terminado_en is null`, [estConc]);
   assert.strictEqual(fila.rows[0].n, 2);
 });
+
+test("fichaDe respeta permisos por rol y resume el diagnóstico", async () => {
+  const negado = (pr: Promise<unknown>) => assert.rejects(pr, escuela.SinPermiso);
+  for (const quien of [null, u.est1, u.est2, u.papa, u.docB, { ...u.docA, debeCambiarClave: true }, { ...u.dir, debeCambiarClave: true }]) {
+    await negado(diagnostico.fichaDe(db, quien, estListo));
+  }
+
+  // Simular diagnóstico con 2 fallos en E3 para generar empezar y vacíos
+  await db.query(`delete from diagnostico where estudiante_id = $1`, [estListo]);
+  const est = motor.iniciar(8, 77);
+  motor.responder(est, null);
+  motor.responder(est, null);
+  await db.query(
+    `insert into diagnostico (estudiante_id, estado) values ($1, $2::jsonb)`,
+    [estListo, JSON.stringify(est)],
+  );
+
+  const fDir = await diagnostico.fichaDe(db, u.dir, estListo);
+  assert.strictEqual(fDir.puedeEditar, false);
+  const fCoord = await diagnostico.fichaDe(db, u.coord, estListo);
+  assert.strictEqual(fCoord.puedeEditar, false);
+  const fDoc = await diagnostico.fichaDe(db, u.docA, estListo);
+  assert.strictEqual(fDoc.puedeEditar, true);
+  const fDuenaOtro = await diagnostico.fichaDe(db, u.duena, estListo);
+  assert.strictEqual(fDuenaOtro.puedeEditar, false);
+
+  await db.query(`update estudiante set docente_id = $2 where id = $1`, [estListo, u.duena.id]);
+  const fDuenaSuyo = await diagnostico.fichaDe(db, u.duena, estListo);
+  assert.strictEqual(fDuenaSuyo.puedeEditar, true);
+
+  assert.ok(fDoc.diagnostico);
+  assert.deepStrictEqual(fDoc.diagnostico.resumen.vacios, ["E3"]);
+  assert.strictEqual(fDoc.diagnostico.empezarConGuia[0].skill, "E3");
+  assert.strictEqual(fDoc.diagnostico.empezarConGuia[0].nombre, motor.SKILLS.E3.nombre);
+  assert.strictEqual(fDoc.diagnostico.empezarConGuia[0].ensenar, motor.SKILLS.E3.ensenar);
+  assert.strictEqual(fDoc.diagnostico.fallos.length, 2);
+  assert.strictEqual(fDoc.diagnostico.fallos[0].dada, "No sé");
+});

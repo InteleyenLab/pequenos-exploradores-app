@@ -1,8 +1,8 @@
 // Diagnóstico por estudiante. Califica en el servidor y nunca entrega respuestas ni semillas al navegador.
 import { randomInt } from "node:crypto";
 import { SinPermiso, type Db, type Usuario } from "./escuela.ts";
-import { actual, iniciar, leer, responder, tieneDiagnostico, type EstadoDiagnostico } from "./motor.ts";
-import { puede, puedeEmpezar } from "./reglas.ts";
+import { actual, iniciar, leer, resumen, responder, SKILLS, tieneDiagnostico, type EstadoDiagnostico, type ResumenDiagnostico, type SkillId } from "./motor.ts";
+import { puede, puedeEmpezar, type Plan } from "./reglas.ts";
 
 export type PreguntaActual =
   | { terminado: true; alias: string; respondidas: number }
@@ -123,4 +123,89 @@ export async function responderDiagnostico(
     estado,
     terminado_en: estado.terminado ? new Date() : null,
   });
+}
+
+export type Ficha = {
+  estudiante: {
+    id: string;
+    alias: string;
+    grado: number;
+    plan: Plan;
+    acudiente: string;
+    docente: string | null;
+    docente_id: string | null;
+    autorizado_en: Date | null;
+    pagado_en: Date | null;
+  };
+  puedeEditar: boolean;
+  puedeEmpezar: boolean;
+  tieneDiagnostico: boolean;
+  diagnostico: {
+    terminado: boolean;
+    semilla: number;
+    iniciado_en: Date;
+    terminado_en: Date | null;
+    resumen: ResumenDiagnostico;
+    empezarConGuia: { skill: SkillId; nombre: string; ensenar: string }[];
+    fallos: { texto: string; dada: string; esperada: string; causa: string | null }[];
+  } | null;
+};
+
+export async function fichaDe(db: Db, u: Usuario | null, estudianteId: string): Promise<Ficha> {
+  if (!u || u.debeCambiarClave || !puede(u.roles, "ver_ficha")) throw new SinPermiso();
+  const veTodos = u.roles.includes("direccion") || u.roles.includes("coordinacion");
+  const { rows } = await db.query(
+    `select e.id, e.alias, e.grado, e.plan, e.docente_id, e.autorizado_en, e.pagado_en,
+            a.name as acudiente, d.name as docente
+       from estudiante e
+       join "user" a on a.id = e.acudiente_id
+       left join "user" d on d.id = e.docente_id
+      where e.id = $1 ${veTodos ? "" : "and e.docente_id = $2"}`,
+    veTodos ? [estudianteId] : [estudianteId, u.id],
+  );
+  const est = rows[0] as Ficha["estudiante"] | undefined;
+  if (!est) throw new SinPermiso();
+
+  const diagRes = await db.query(
+    `select estado, iniciado_en, terminado_en
+       from diagnostico
+      where estudiante_id = $1
+      order by (terminado_en is null) desc, iniciado_en desc
+      limit 1`,
+    [est.id],
+  );
+  const diagRow = diagRes.rows[0] as { estado: EstadoDiagnostico; iniciado_en: Date; terminado_en: Date | null } | undefined;
+
+  let diagInfo: Ficha["diagnostico"] = null;
+  if (diagRow) {
+    const r = resumen(diagRow.estado);
+    diagInfo = {
+      terminado: Boolean(diagRow.terminado_en || diagRow.estado.terminado),
+      semilla: diagRow.estado.semilla,
+      iniciado_en: diagRow.iniciado_en,
+      terminado_en: diagRow.terminado_en,
+      resumen: r,
+      empezarConGuia: r.empezar.map((s) => ({
+        skill: s,
+        nombre: SKILLS[s].nombre,
+        ensenar: SKILLS[s].ensenar,
+      })),
+      fallos: diagRow.estado.respuestas
+        .filter((x) => !x.correcta)
+        .map((x) => ({
+          texto: x.texto,
+          dada: x.dada,
+          esperada: x.esperada,
+          causa: x.causa,
+        })),
+    };
+  }
+
+  return {
+    estudiante: est,
+    puedeEditar: puede(u.roles, "ensenar") && est.docente_id === u.id,
+    puedeEmpezar: puedeEmpezar(est),
+    tieneDiagnostico: tieneDiagnostico(est.grado),
+    diagnostico: diagInfo,
+  };
 }

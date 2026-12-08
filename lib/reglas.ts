@@ -13,7 +13,10 @@ const PERMISOS = {
   inscribir: ["direccion"],
   administrar: ["direccion"],
   ver_estudiantes: ["direccion", "coordinacion", "docente", "estudiante", "acudiente"],
+  ver_ficha: ["direccion", "coordinacion", "docente"],
+  ensenar: ["docente"],
   diagnosticar: ["docente", "estudiante"],
+  practicar: ["estudiante"],
   autorizar: ["acudiente"],
 } satisfies Record<string, Rol[]>;
 export type Accion = keyof typeof PERMISOS;
