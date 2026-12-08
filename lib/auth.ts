@@ -22,4 +22,8 @@ export const auth = betterAuth({
   },
   // admin() se usa solo para crear cuentas desde el servidor; ningún usuario tiene su rol "admin"
   plugins: [username({ immutableUsername: true }), admin()],
+  rateLimit: {
+    enabled: true,
+    storage: "database",
+  },
 });
