@@ -16,7 +16,7 @@ import { pool } from "../../lib/db.ts";
 import type { Estudiante, Usuario } from "../../lib/escuela.ts";
 import { estrellasDe, tareasDe } from "../../lib/practica.ts";
 import { usoDelMes } from "../../lib/pagos.ts";
-import type { Plan } from "../../lib/reglas.ts";
+import { PLANES, type Plan } from "../../lib/reglas.ts";
 import { cancelar, programar, registrar } from "./acciones.ts";
 import { FormClase, ResumenParaEnviar } from "./formularios.tsx";
 import { enlaceWhatsApp } from "./whatsapp.ts";
@@ -74,7 +74,7 @@ export async function ClasesDeLaFicha({
 
   return (
     <div className="bloque no-imprimir">
-      <section className="tarjeta">
+      <section id="agenda" className="tarjeta">
         <h2>Agenda</h2>
         <p>Este mes lleva <strong>{usoDelMes(clases, plan)}</strong> del plan {plan}.</p>
         {puedeEditar && !puedeAgendar && (
@@ -259,24 +259,26 @@ export async function AvanceFamilia({ u, estudiante }: { u: Usuario; estudiante:
           )}
         </div>
       )}
-      <div className="tarjeta">
-        <h2>Próximas clases</h2>
-        <p>Este mes: <strong>{usoDelMes(lista, estudiante.plan)}</strong>.</p>
-        {siguientes.length === 0 && <p className="nota">Todavía no hay clases agendadas.</p>}
-        <ul className="simple">
-          {siguientes.map((c) => (
-            <li key={c.id} className="clase">
-              <strong>{fechaLarga(c.inicia_en)}</strong>
-              <span>{c.tema}</span>
-              {c.enlace && <a className="enlace-clase" href={c.enlace} target="_blank" rel="noopener noreferrer">Enlace de la clase</a>}
-            </li>
-          ))}
-        </ul>
-        <details>
-          <summary>Si necesitas cambiar una clase</summary>
-          <ul>{reglaPara(estudiante.plan).map((r) => <li key={r}>{r}</li>)}</ul>
-        </details>
-      </div>
+      {PLANES[estudiante.plan].conDocente && (
+        <div className="tarjeta">
+          <h2>Próximas clases</h2>
+          <p>Este mes: <strong>{usoDelMes(lista, estudiante.plan)}</strong>.</p>
+          {siguientes.length === 0 && <p className="nota">Todavía no hay clases agendadas.</p>}
+          <ul className="simple">
+            {siguientes.map((c) => (
+              <li key={c.id} className="clase">
+                <strong>{fechaLarga(c.inicia_en)}</strong>
+                <span>{c.tema}</span>
+                {c.enlace && <a className="enlace-clase" href={c.enlace} target="_blank" rel="noopener noreferrer">Enlace de la clase</a>}
+              </li>
+            ))}
+          </ul>
+          <details>
+            <summary>Si necesitas cambiar una clase</summary>
+            <ul>{reglaPara(estudiante.plan).map((r) => <li key={r}>{r}</li>)}</ul>
+          </details>
+        </div>
+      )}
       {mensajes.length > 0 && (
         <div className="tarjeta">
           <h2>Mensajes de la docente</h2>

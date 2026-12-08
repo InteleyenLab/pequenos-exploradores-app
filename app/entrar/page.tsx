@@ -1,10 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { useState, type FormEvent } from "react";
 
 export default function Entrar() {
   const [aviso, setAviso] = useState("");
   const [enviando, setEnviando] = useState(false);
+  const [ver, setVer] = useState(false);
 
   // Pasa por /api/auth para que aplique el límite de intentos
   async function entrar(e: FormEvent<HTMLFormElement>) {
@@ -33,11 +35,13 @@ export default function Entrar() {
         </label>
         <label className="campo">
           <span>Clave</span>
-          <input name="clave" type="password" autoComplete="current-password" required />
+          <input name="clave" type={ver ? "text" : "password"} autoComplete="current-password" autoCapitalize="none" required />
         </label>
+        <label className="casilla"><input type="checkbox" checked={ver} onChange={(e) => setVer(e.target.checked)} />Mostrar la clave</label>
         <p className="aviso" role="alert">{aviso}</p>
         <button className="btn naranja" disabled={enviando}>{enviando ? "Entrando…" : "Entrar"}</button>
         <p className="nota">Si no tienes cuenta o perdiste la clave, escríbele a la escuela.</p>
+        <Link className="enlace" href="/">← Volver a la página de la escuela</Link>
       </form>
     </main>
   );

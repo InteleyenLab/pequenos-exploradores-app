@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { pool } from "../../../lib/db.ts";
 import { fichaDe } from "../../../lib/diagnostico.ts";
 import { SinPermiso } from "../../../lib/escuela.ts";
-import { crearItem, mostrar, SKILLS, type SkillId } from "../../../lib/motor.ts";
+import { crearItem, GRADO_DE, mostrar, SKILLS, type SkillId } from "../../../lib/motor.ts";
 import { tareasDe } from "../../../lib/practica.ts";
 import { PASOS, paso, ROLES } from "../../../lib/reglas.ts";
 import { usuarioActual } from "../../../lib/sesion.ts";
@@ -14,6 +14,13 @@ import { Salir } from "../../inicio/formularios.tsx";
 import { BotonImprimir } from "./imprimir.tsx";
 
 const nombreSkill = (s: SkillId) => SKILLS[s].nombre;
+const GRADOS = Array.from({ length: 11 }, (_, i) => i + 1);
+const OpcionesDeTema = () =>
+  GRADOS.map((g) => (
+    <optgroup key={g} label={`Grado ${g}°`}>
+      {(Object.keys(SKILLS) as SkillId[]).filter((s) => GRADO_DE[s] === g).map((s) => <option key={s} value={s}>{nombreSkill(s)}</option>)}
+    </optgroup>
+  ));
 
 export default async function FichaEstudiante({
   params,
@@ -83,10 +90,17 @@ export default async function FichaEstudiante({
           <span className={`insignia ${pasoEst}`}>{PASOS[pasoEst]}</span>
         </section>
 
+        <nav className="atajos no-imprimir" aria-label="Secciones de la ficha">
+          <a href="#diagnostico">🧭 Diagnóstico</a>
+          <a href="#practica">✏️ Práctica</a>
+          <a href="#agenda">📅 Agenda y clases</a>
+        </nav>
+        <span id="diagnostico" />
+
         {!ficha.tieneDiagnostico ? (
           <section className="tarjeta">
-            <h2>Primaria</h2>
-            <p>No hay diagnóstico para este grado. Asigna la práctica según lo que veas en clase.</p>
+            <h2>Sin diagnóstico para este grado</h2>
+            <p>Asigna la práctica según lo que veas en clase.</p>
           </section>
         ) : (!d || !d.terminado) && (
           <section className="tarjeta">
@@ -187,7 +201,7 @@ export default async function FichaEstudiante({
           </>
         )}
 
-        <section className="tarjeta">
+        <section id="practica" className="tarjeta">
           <h2>Práctica asignada</h2>
           {tareas.length ? (
             <ul className="simple">
@@ -226,9 +240,7 @@ export default async function FichaEstudiante({
                         <input type="hidden" name="estudianteId" value={est.id} />
                         <input type="hidden" name="tareaId" value={t.id} />
                         <select name="habilidad" defaultValue={t.habilidad} aria-label="Cambiar tema de la práctica">
-                          {(Object.keys(SKILLS) as SkillId[]).map((s) => (
-                            <option key={s} value={s}>{nombreSkill(s)}</option>
-                          ))}
+                          <OpcionesDeTema />
                         </select>
                         <button className="btn claro">Cambiar tema</button>
                       </form>
@@ -251,9 +263,7 @@ export default async function FichaEstudiante({
               <label className="campo">
                 <span>Tema</span>
                 <select name="habilidad" defaultValue={foco[0] ?? "N1"}>
-                  {(Object.keys(SKILLS) as SkillId[]).map((s) => (
-                    <option key={s} value={s}>{nombreSkill(s)}</option>
-                  ))}
+                  <OpcionesDeTema />
                 </select>
               </label>
               <button className="btn naranja">Asignar 5 ejercicios</button>
