@@ -1,26 +1,12 @@
 // Motor de ejercicios y diagnóstico. El código califica; no usa IA.
 
-export type Fraccion = { n: number; d: number };
+import { azar, entre, F, frac, texto, uno, type Fraccion } from "./fracciones.ts";
+import { esExtra, EXTRAS, type ItemBruto, type SkillExtra } from "./habilidades.ts";
 
-const gcd = (a: number, b: number): number => (b ? gcd(b, a % b) : Math.abs(a));
-
-export function F(n: number, d = 1): Fraccion | null {
-  if (d === 0) return null;
-  const s = d < 0 ? -1 : 1;
-  const g = gcd(n, d) || 1;
-  return { n: (s * n) / g || 0, d: (s * d) / g };
-}
-
-function frac(n: number, d = 1): Fraccion {
-  const f = F(n, d);
-  if (!f) throw new Error("Denominador cero");
-  return f;
-}
+export { F, texto, type Fraccion };
 
 export const igual = (a: Fraccion | null | undefined, b: Fraccion | null | undefined): boolean =>
   !!a && !!b && a.n === b.n && a.d === b.d;
-
-export const texto = (f: Fraccion): string => (f.d === 1 ? String(f.n) : `${f.n}/${f.d}`);
 
 // Acepta: -3 · 3/4 · 1 1/2 · 0,5 · x = 4
 export function leer(entrada: unknown): Fraccion | null {
@@ -40,35 +26,17 @@ export function leer(entrada: unknown): Fraccion | null {
   return null;
 }
 
-// ---------- Azar reproducible ----------
-function azar(semilla: number): () => number {
-  let a = semilla >>> 0;
-  return function () {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-const entre = (r: () => number, a: number, b: number) => a + Math.floor(r() * (b - a + 1));
-const uno = <T>(r: () => number, lista: readonly T[]): T => lista[entre(r, 0, lista.length - 1)];
 const conSigno = (r: () => number, max: number) => uno(r, [-1, 1] as const) * entre(r, 2, max);
 const par = (n: number) => (n < 0 ? `(${n})` : String(n));
 const mas = (n: number) => (n < 0 ? `− ${-n}` : `+ ${n}`);
 
-export type SkillId =
+export type SkillBase =
   | "N1" | "N3"
   | "F2" | "F3" | "F4" | "F5a" | "F5b"
   | "S2a" | "S2b" | "S3"
   | "A2" | "A3"
   | "E2" | "E2n" | "E3" | "E4" | "E5";
-
-type ItemBruto = {
-  texto: string;
-  respuesta: Fraccion;
-  errores: [Fraccion | null, string][];
-  datos: Record<string, number | string>;
-};
+export type SkillId = SkillBase | SkillExtra;
 
 export type SkillDef = {
   nombre: string;
@@ -79,7 +47,7 @@ export type SkillDef = {
 
 // ---------- Habilidades ----------
 // item(r) devuelve { texto, respuesta, errores: [[valor, causa]], datos }
-export const SKILLS: Record<SkillId, SkillDef> = {
+const BASE: Record<SkillBase, SkillDef> = {
   N1: {
     nombre: "Multiplicar y dividir", req: [],
     ensenar: "Usar arreglos de filas y columnas. Relacionar cada división con su multiplicación.",
@@ -227,14 +195,57 @@ export const SKILLS: Record<SkillId, SkillDef> = {
   },
 };
 
+// Qué temas de base necesita cada tema nuevo (para bajar en el diagnóstico)
+const REQUISITOS: Partial<Record<SkillExtra, SkillId[]>> = {
+  RES1: ["SUM1"], SUM2: ["SUM1"], RES2: ["RES1", "SUM2"], VAL2: ["SEC1"], MUL3: ["SUM2"], VAL3: ["VAL2"], PER3: ["SUM2"],
+  ARE4: ["MUL3"], DEC5: ["SUM2"], PRO5: ["N1"],
+};
+
+export const SKILLS: Record<SkillId, SkillDef> = {
+  ...BASE,
+  ...(Object.fromEntries(
+    (Object.keys(EXTRAS) as SkillExtra[]).map((s) => [s, { nombre: EXTRAS[s].nombre, req: REQUISITOS[s] ?? [], ensenar: EXTRAS[s].ensenar, item: EXTRAS[s].item }]),
+  ) as Record<SkillExtra, SkillDef>),
+};
+
+// Grado en que se trabaja cada tema
+export const GRADO_DE: Record<SkillId, number> = {
+  SUM1: 1, RES1: 1, SEC1: 1,
+  SUM2: 2, RES2: 2, VAL2: 2,
+  MUL3: 3, VAL3: 3, PER3: 3,
+  N1: 4, F3: 4, ARE4: 4, TIE4: 4,
+  F2: 5, DEC5: 5, PRO5: 5, ANG5: 5,
+  N3: 6, F4: 6, F5a: 6, E2: 6, POR6: 6,
+  F5b: 7, S2a: 7, S2b: 7, S3: 7, E2n: 7, PRP7: 7,
+  A2: 8, A3: 8, E3: 8, POT8: 8, RAI8: 8,
+  E4: 9, E5: 9, PIT9: 9, FUN9: 9,
+  SIS10: 10, TRG10: 10,
+  CUA11: 11, PRB11: 11, SUC11: 11,
+};
+
+// Cómo se escribe una respuesta de este tema (con coma si el tema es de decimales)
+export const mostrar = (skill: SkillId, f: Fraccion): string =>
+  esExtra(skill) && EXTRAS[skill].decimal ? String(f.n / f.d).replace(".", ",") : texto(f);
+
+export function instruccionDe(skill: SkillId, enunciado: string): string | null {
+  if (esExtra(skill)) return EXTRAS[skill].instruccion;
+  if (enunciado.startsWith("Completa")) return null;
+  return enunciado.includes("=") ? "¿Cuánto vale x?" : "Calcula:";
+}
+
 // Dónde empieza el diagnóstico según el grado
 export const METAS: Record<number, SkillId[]> = {
-  6: ["N3", "E2", "F4", "F5a", "S2a"],
-  7: ["F5b", "S3", "E2n", "F4"],
-  8: ["E3", "A3", "A2", "F4"],
-  9: ["E4", "A3", "E5"],
-  10: ["E4", "E5", "A3", "F5b"],
-  11: ["E4", "E5", "A3", "F5b"],
+  1: ["SUM1", "RES1", "SEC1"],
+  2: ["SUM2", "RES2", "VAL2"],
+  3: ["MUL3", "VAL3", "PER3"],
+  4: ["N1", "F3", "ARE4", "TIE4"],
+  5: ["F2", "DEC5", "PRO5", "ANG5"],
+  6: ["N3", "E2", "F4", "F5a", "S2a", "POR6"],
+  7: ["F5b", "S3", "E2n", "F4", "PRP7"],
+  8: ["E3", "A3", "A2", "F4", "POT8"],
+  9: ["E4", "A3", "E5", "PIT9"],
+  10: ["SIS10", "TRG10", "E4", "E5"],
+  11: ["CUA11", "PRB11", "SUC11", "E4"],
 };
 export const MAXIMO = 30;
 export const tieneDiagnostico = (grado: number): boolean => Object.hasOwn(METAS, grado);
@@ -310,7 +321,7 @@ export function responder(estado: EstadoDiagnostico, entrada: string | null): Es
     skill: item.skill,
     texto: item.texto,
     dada: entrada === null ? "No sé" : String(entrada).trim(),
-    esperada: texto(item.respuesta),
+    esperada: mostrar(item.skill, item.respuesta),
     correcta,
     causa: error ? error[1] : null,
   });

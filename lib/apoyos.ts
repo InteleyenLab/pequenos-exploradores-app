@@ -8,7 +8,9 @@ export type ApoyoVisual =
   | { tipo: "area_frac"; a: number; b: number; c: number; d: number; revelar: boolean }
   | { tipo: "barras_div"; a: number; b: number; c: number; d: number; revelar: boolean }
   | { tipo: "recta"; inicio: number; salto: number; mostrarDestino: boolean; etiqueta: string }
-  | { tipo: "balanza"; izq: string; der: string; nota: string };
+  | { tipo: "balanza"; izq: string; der: string; nota: string }
+  | { tipo: "puntos"; a: number; b: number; quitar: boolean; revelar: boolean }
+  | { tipo: "cuadricula"; ancho: number; alto: number; borde: boolean };
 
 const gcd = (a: number, b: number): number => (b ? gcd(b, a % b) : Math.abs(a));
 const lcm = (a: number, b: number): number => (a * b) / (gcd(a, b) || 1);
@@ -26,6 +28,14 @@ export function construirApoyo(
   const revelar = Boolean(opts.revelar);
 
   switch (skill) {
+    case "SUM1":
+    case "RES1":
+      return { tipo: "puntos", a: num(datos.a), b: num(datos.b), quitar: skill === "RES1", revelar };
+    case "MUL3":
+      return { tipo: "cuadricula", ancho: num(datos.a), alto: num(datos.b), borde: false };
+    case "ARE4":
+    case "PER3":
+      return { tipo: "cuadricula", ancho: num(datos.a), alto: num(datos.b), borde: skill === "PER3" };
     case "F2":
       return { tipo: "barras_equiv", n: num(datos.n, 1), d: num(datos.d, 2), k: num(datos.k, 2), revelar };
     case "F3":

@@ -1,13 +1,14 @@
 // Prácticas por estudiante: asignación por el docente, preguntas y calificación en servidor.
 import { randomInt } from "node:crypto";
 import { construirApoyo, type ApoyoVisual } from "./apoyos.ts";
+import { formatoDe, type Formato } from "./formatos.ts";
 import { SinPermiso, type Db, type Usuario } from "./escuela.ts";
 import { explicacionParaEstudiante } from "./explicaciones.ts";
-import { crearItem, igual, leer, resumen, SKILLS, texto as textoFrac, type EstadoDiagnostico, type SkillId } from "./motor.ts";
+import { crearItem, igual, leer, mostrar, resumen, SKILLS, type EstadoDiagnostico, type SkillId } from "./motor.ts";
 import { pistaDeError, solucionPasoAPaso } from "./pistas.ts";
 import { anotar } from "./privacidad.ts";
 import { calcularRacha, diaEnColombia } from "./racha.ts";
-import { puede, puedeEmpezar, sqlAutorizado } from "./reglas.ts";
+import { puede, puedeEmpezar, sqlAutorizado, type Plan } from "./reglas.ts";
 
 export type RefuerzoFallo = {
   enunciado: string;
@@ -52,6 +53,7 @@ export type PreguntaTarea =
       texto: string;
       esRefuerzo?: boolean;
       intento?: number;
+      formato: Formato;
     };
 
 export type ResultadoRespuesta = {
@@ -80,13 +82,13 @@ async function puedeVerEstudiante(db: Db, u: Usuario | null, estudianteId: strin
   if (!u || u.debeCambiarClave || !puede(u.roles, "ver_estudiantes")) throw new SinPermiso();
   const veTodos = u.roles.includes("direccion") || u.roles.includes("coordinacion");
   const { rows } = await db.query(
-    `select id, ${sqlAutorizado()}, pago_vigente(id) as pagado_en, docente_id
+    `select id, plan, ${sqlAutorizado()}, pago_vigente(id) as pagado_en, docente_id
        from estudiante
       where id = $1 ${veTodos ? "" : "and (docente_id = $2 or acudiente_id = $2 or cuenta_id = $2)"}`,
     veTodos ? [estudianteId] : [estudianteId, u.id],
   );
   if (!rows[0]) throw new SinPermiso();
-  return rows[0] as { id: string; autorizado_en: Date | null; pagado_en: Date | null; docente_id: string | null };
+  return rows[0] as { id: string; autorizado_en: Date | null; pagado_en: Date | null; docente_id: string | null; plan: Plan };
 }
 
 export async function asignarTarea(
@@ -101,12 +103,12 @@ export async function asignarTarea(
   if (!Number.isInteger(total) || total < 1 || total > 20) throw new Error("Cantidad de ejercicios no válida.");
 
   const { rows } = await db.query(
-    `select id, ${sqlAutorizado()}, pago_vigente(id) as pagado_en, docente_id
+    `select id, plan, ${sqlAutorizado()}, pago_vigente(id) as pagado_en, docente_id
        from estudiante
       where id = $1 and docente_id = $2`,
     [estudianteId, u.id],
   );
-  const est = rows[0] as { id: string; autorizado_en: Date | null; pagado_en: Date | null; docente_id: string | null } | undefined;
+  const est = rows[0] as { id: string; autorizado_en: Date | null; pagado_en: Date | null; docente_id: string | null; plan: Plan } | undefined;
   if (!est || !puedeEmpezar(est)) throw new SinPermiso();
 
   const semilla = randomInt(1, 2 ** 31);
@@ -178,6 +180,7 @@ type FilaTareaDocente = {
   autorizado_en: Date | null;
   pagado_en: Date | null;
   docente_id: string | null;
+  plan: Plan;
 };
 
 async function cargarTareaDocente(db: Db, u: Usuario | null, tareaId: string): Promise<FilaTareaDocente> {
@@ -186,7 +189,7 @@ async function cargarTareaDocente(db: Db, u: Usuario | null, tareaId: string): P
     `select t.id, t.habilidad, t.total,
             (select count(*)::int from respuesta r where r.tarea_id = t.id) as resueltos,
             exists (select 1 from intento_practica ip where ip.tarea_id = t.id) as con_intento,
-            ${sqlAutorizado("e.")}, pago_vigente(e.id) as pagado_en, e.docente_id
+            ${sqlAutorizado("e.")}, pago_vigente(e.id) as pagado_en, e.docente_id, e.plan
        from tarea t
        join estudiante e on e.id = t.estudiante_id
       where t.id = $1 and e.docente_id = $2`,
@@ -357,13 +360,14 @@ type FilaTareaPropia = {
   autorizado_en: Date | null;
   pagado_en: Date | null;
   docente_id: string | null;
+  plan: Plan;
 };
 
 async function cargarTareaEstudiante(db: Db, u: Usuario | null, tareaId: string): Promise<FilaTareaPropia> {
   if (!u || u.debeCambiarClave || !puede(u.roles, "practicar")) throw new SinPermiso();
   const { rows } = await db.query(
     `select t.id, t.estudiante_id, t.habilidad, t.total, t.semilla,
-            ${sqlAutorizado("e.")}, pago_vigente(e.id) as pagado_en, e.docente_id
+            ${sqlAutorizado("e.")}, pago_vigente(e.id) as pagado_en, e.docente_id, e.plan
        from tarea t
        join estudiante e on e.id = t.estudiante_id
       where t.id = $1 and e.cuenta_id = $2`,
@@ -422,6 +426,7 @@ async function estadoTarea(db: Db, fila: FilaTareaPropia): Promise<PreguntaTarea
       texto: itRef.texto,
       esRefuerzo: true,
       intento: 1,
+      formato: formatoDe(itRef, intento.orden, true),
     };
   }
 
@@ -439,6 +444,7 @@ async function estadoTarea(db: Db, fila: FilaTareaPropia): Promise<PreguntaTarea
     orden,
     total: fila.total,
     texto: item.texto,
+    formato: formatoDe(item, orden),
     esRefuerzo: false,
     intento: intento && intento.orden === orden ? intento.fallos + 1 : 1,
   };
@@ -490,7 +496,7 @@ async function resultadoYaFinalizado(
       total: fila.total,
       texto: r.refuerzo_enunciado ?? itRef.texto,
       dada: r.refuerzo_dada ?? "",
-      esperada: r.refuerzo_correcta ? null : (r.refuerzo_esperada ?? textoFrac(itRef.respuesta)),
+      esperada: r.refuerzo_correcta ? null : (r.refuerzo_esperada ?? mostrar(fila.habilidad, itRef.respuesta)),
       correcta: r.refuerzo_correcta,
       causa: r.refuerzo_causa,
       pista: null,
@@ -569,7 +575,7 @@ export async function responderTarea(
         orden,
         itRef.texto,
         String(entrada).trim(),
-        textoFrac(itRef.respuesta),
+        mostrar(fila.habilidad, itRef.respuesta),
         correcta,
         errMatch ? errMatch[1] : null,
       ],
@@ -603,7 +609,7 @@ export async function responderTarea(
        values ($1, $2, $3, $4, $5, true, null, $6, $7)
        on conflict (tarea_id, orden) do nothing
        returning id`,
-      [fila.id, orden, item.texto, String(entrada).trim(), textoFrac(item.respuesta), fallosPrevios + 1, fallosPrevios > 0],
+      [fila.id, orden, item.texto, String(entrada).trim(), mostrar(fila.habilidad, item.respuesta), fallosPrevios + 1, fallosPrevios > 0],
     );
     await db.query(`delete from intento_practica where tarea_id = $1 and orden = $2`, [fila.id, orden]);
     if (ins.rowCount === 1 && orden === fila.total) {
@@ -656,7 +662,7 @@ export async function responderTarea(
     `insert into respuesta (tarea_id, orden, enunciado, dada, esperada, correcta, causa, intentos, con_ayuda)
      values ($1, $2, $3, $4, $5, false, $6, 2, true)
      on conflict (tarea_id, orden) do nothing`,
-    [fila.id, orden, item.texto, dada, textoFrac(item.respuesta), causa],
+    [fila.id, orden, item.texto, dada, mostrar(fila.habilidad, item.respuesta), causa],
   );
   await db.query(
     `update intento_practica
@@ -674,7 +680,7 @@ export async function responderTarea(
     total: fila.total,
     texto: item.texto,
     dada,
-    esperada: textoFrac(item.respuesta),
+    esperada: mostrar(fila.habilidad, item.respuesta),
     correcta: false,
     causa,
     pista: null,
@@ -686,5 +692,49 @@ export async function responderTarea(
     estrellasTotales: prog.estrellas,
     racha: prog.racha,
     siguiente,
+  };
+}
+
+// Antes de los retos: un ejemplo para descubrir y un juego de parejas. Solo al empezar una práctica.
+export type Calentamiento = {
+  ejemplo: { texto: string; pasos: string[]; apoyo: ApoyoVisual | null; explicacion: string };
+  parejas: { reto: string; resultado: string }[];
+};
+
+export async function calentamientoDeTarea(db: Db, u: Usuario | null, tareaId: string): Promise<Calentamiento | null> {
+  const fila = await cargarTareaEstudiante(db, u, tareaId);
+  const empezada = await db.query(
+    `select exists (select 1 from respuesta where tarea_id = $1) or exists (select 1 from intento_practica where tarea_id = $1) as si`,
+    [fila.id],
+  );
+  if (empezada.rows[0].si) return null;
+  const semilla = Number(fila.semilla);
+  // Nada del calentamiento repite un enunciado que después se califica
+  const vedados = new Set<string>();
+  for (let orden = 1; orden <= fila.total; orden++) {
+    vedados.add(crearItem(fila.habilidad, (semilla + (orden - 1) * 7919) >>> 0).texto);
+    vedados.add(itemRefuerzoDe(fila.habilidad, semilla, orden).texto);
+  }
+  const otros: ReturnType<typeof crearItem>[] = [];
+  const resultados = new Set<string>();
+  for (let k = 1; k <= 60 && otros.length < 5; k++) {
+    const item = crearItem(fila.habilidad, (semilla + 31337 * k) >>> 0);
+    const resultado = mostrar(fila.habilidad, item.respuesta);
+    if (vedados.has(item.texto) || resultados.has(resultado)) continue;
+    vedados.add(item.texto);
+    resultados.add(resultado);
+    otros.push(item);
+  }
+  const [ejemplo, ...resto] = otros;
+  if (!ejemplo) return null;
+  const cortos = resto.filter((i) => i.texto.replace("Completa: ", "").length <= 22);
+  return {
+    ejemplo: {
+      texto: ejemplo.texto,
+      pasos: solucionPasoAPaso(fila.habilidad, ejemplo.datos, ejemplo.respuesta),
+      apoyo: construirApoyo(fila.habilidad, ejemplo.datos, { cortar: true, revelar: true }),
+      explicacion: explicacionParaEstudiante(fila.habilidad),
+    },
+    parejas: cortos.length >= 3 ? cortos.map((i) => ({ reto: i.texto.replace("Completa: ", ""), resultado: mostrar(fila.habilidad, i.respuesta) })) : [],
   };
 }

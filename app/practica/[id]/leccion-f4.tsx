@@ -4,8 +4,9 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { partirExpresion } from "../../../lib/mate.ts";
 import type { PreguntaTarea, ResultadoRespuesta } from "../../../lib/practica.ts";
+import type { Etapa } from "../../../lib/reglas.ts";
 import { enviarRespuestaPractica } from "../../acciones.ts";
-import { BotonSonido, despertarSonido, sonar } from "../../componentes/sonidos.tsx";
+import { BotonSonido, sonar, Sonoro } from "../../componentes/sonidos.tsx";
 import { ExploradorSvg } from "../../componentes/explorador.tsx";
 import { animo, BotonesFinal, Logro, Transicion, type Salto } from "../../componentes/fiesta.tsx";
 import { Expresion, FraccionVertical } from "../../componentes/mate.tsx";
@@ -65,6 +66,7 @@ export function LeccionF4({
   estrellasIniciales = 0,
   rachaInicial = 0,
   mayor = false,
+  etapa = "primaria",
 }: {
   tareaId: string;
   inicial: PreguntaTarea;
@@ -72,6 +74,7 @@ export function LeccionF4({
   estrellasIniciales?: number;
   rachaInicial?: number;
   mayor?: boolean;
+  etapa?: Etapa;
 }) {
   const [enBienvenida, setEnBienvenida] = useState(!inicial.terminada && inicial.orden === 1);
   const [frasesVisibles, setFrasesVisibles] = useState(1);
@@ -281,7 +284,7 @@ export function LeccionF4({
     if (res.resultado) {
       setEstrellasTotales(res.resultado.estrellasTotales);
       setRacha(res.resultado.racha);
-      sonar(res.resultado.fase !== "pista" && res.resultado.correcta ? "acierto" : "casi");
+      sonar(res.resultado.fase !== "pista" && res.resultado.correcta ? "acierto" : res.resultado.fase === "pista" ? "pista" : "error");
       if (res.resultado.fase === "pista") {
         setPista(res.resultado);
         setPregunta(res.resultado.siguiente);
@@ -377,7 +380,7 @@ export function LeccionF4({
             : `s-${step}`;
 
   return (
-    <div className="juego-shell" data-nivel={mayor ? "bachillerato" : "primaria"} onPointerDownCapture={despertarSonido} onKeyDownCapture={despertarSonido}>
+    <Sonoro etapa={etapa} className="juego-shell">
       {salto && <Transicion salto={salto} alTerminar={() => setSalto(null)} />}
       <header className="juego-hud">
         <Link className="juego-salir" href="/inicio" aria-label="Volver al inicio">←</Link>
@@ -743,6 +746,6 @@ export function LeccionF4({
           )}
         </div>
       </footer>
-    </div>
+    </Sonoro>
   );
 }

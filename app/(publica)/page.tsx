@@ -121,50 +121,45 @@ export default async function PaginaPublica() {
             <h2>Nuestros planes virtuales</h2>
             <div className="plan-grid">
               <article className="plan">
-                <p className="tag">Básico</p>
-                <h3>Plan Inicial</h3>
-                <h4>Servicios</h4>
+                <p className="tag">Para practicar</p>
+                <h3>Plan Básico</h3>
+                <h4>Incluye</h4>
                 <ul>
-                  <li>6 clases virtuales regulares al mes.</li>
-                  <li>Solo materias básicas: matemática y castellano.</li>
-                  <li>Soporte limitado por WhatsApp y correo electrónico.</li>
-                  <li>Horarios predefinidos, sin derecho a modificaciones.</li>
+                  <li>La plataforma de práctica de matemáticas, de 1° a 11°.</li>
+                  <li>Diagnóstico para saber por dónde empezar.</li>
+                  <li>Lecciones interactivas con retos, estrellas y logros.</li>
+                  <li>La familia ve el avance.</li>
+                  <li>No incluye docente.</li>
                 </ul>
-                <p className="price">Precio mensual<strong>$149.000 COP</strong></p>
-                <a className="btn btn-pay" href="https://biz.payulatam.com/L0f5b88EB9473C2" target="_blank" rel="noopener noreferrer">Paga con PayU</a>
-                <a className="link" href={waPlan("Inicial")} target="_blank" rel="noopener noreferrer">Preguntar antes de pagar</a>
+                <p className="price">Precio mensual<strong>$20.000 COP</strong></p>
+                <a className="btn btn-pay" href={waPlan("Básico")} target="_blank" rel="noopener noreferrer">Quiero este plan</a>
               </article>
 
               <article className="plan popular">
-                <p className="tag">Más popular ★</p>
-                <h3>Plan Intermedio</h3>
-                <h4>Servicios</h4>
+                <p className="tag">Más completo ★</p>
+                <h3>Plan Pro</h3>
+                <h4>Incluye</h4>
                 <ul>
-                  <li>10 horas de clases virtuales al mes, en 2 o 3 clases semanales.</li>
-                  <li>Evaluaciones periódicas de progreso con retroalimentación.</li>
-                  <li>Materias básicas y complementarias.</li>
-                  <li>Soporte por WhatsApp y correo electrónico durante el plan.</li>
-                  <li>Precio más asequible en comparación con el plan avanzado.</li>
+                  <li>Todo lo del plan Básico.</li>
+                  <li>Docente que acompaña al estudiante.</li>
+                  <li>4 clases virtuales de una hora al mes, uno a uno.</li>
+                  <li>Mensajes de la docente para la familia.</li>
+                  <li>Soporte por WhatsApp y correo.</li>
                 </ul>
-                <p className="price">Precio mensual<strong>$199.000 COP</strong></p>
-                <a className="btn btn-pay" href="https://biz.payulatam.com/L0f5b8836CF7BA9" target="_blank" rel="noopener noreferrer">Paga con PayU</a>
-                <a className="link" href={waPlan("Intermedio")} target="_blank" rel="noopener noreferrer">Preguntar antes de pagar</a>
+                <p className="price">Precio mensual<strong>$99.000 COP</strong></p>
+                <a className="btn btn-pay" href={waPlan("Pro")} target="_blank" rel="noopener noreferrer">Quiero este plan</a>
               </article>
 
               <article className="plan">
-                <p className="tag">Premium</p>
-                <h3>Plan Avanzado</h3>
-                <h4>Servicios</h4>
+                <p className="tag">Instituciones</p>
+                <h3>Colegios</h3>
+                <h4>Para colegios e instituciones</h4>
                 <ul>
-                  <li>20 horas de clases virtuales al mes, 5 horas intensivas por semana.</li>
-                  <li>Materias básicas, complementarias y avanzadas.</li>
-                  <li>Soporte por WhatsApp y correo 24 horas al día durante el plan.</li>
-                  <li>Acceso ilimitado a material de apoyo.</li>
-                  <li>Ayuda con los deberes escolares y trabajos.</li>
+                  <li>El precio depende del número de usuarios.</li>
+                  <li>Acordamos juntos lo que necesita la institución.</li>
                 </ul>
-                <p className="price">Precio mensual<strong>$399.000 COP</strong></p>
-                <a className="btn btn-pay" href="https://biz.payulatam.com/L0f5b889D71AFD5" target="_blank" rel="noopener noreferrer">Paga con PayU</a>
-                <a className="link" href={waPlan("Avanzado")} target="_blank" rel="noopener noreferrer">Preguntar antes de pagar</a>
+                <p className="price">Precio<strong>A convenir</strong></p>
+                <a className="btn btn-pay" href={urlWhatsApp("Hola, represento a un colegio o institución y quiero conocer el plan.")} target="_blank" rel="noopener noreferrer">Hablemos</a>
               </article>
             </div>
           </div>
@@ -249,9 +244,9 @@ export default async function PaginaPublica() {
             <nav aria-label="Planes y accesos">
               <h3>Planes al mes</h3>
               <ul>
-                <li><a href="#planes">Inicial · $149.000</a></li>
-                <li><a href="#planes">Intermedio · $199.000</a></li>
-                <li><a href="#planes">Avanzado · $399.000</a></li>
+                <li><a href="#planes">Básico · $20.000</a></li>
+                <li><a href="#planes">Pro · $99.000</a></li>
+                <li><a href="#planes">Colegios · a convenir</a></li>
                 <li><Link href={hrefEntrar}>Entrar a la plataforma</Link></li>
               </ul>
             </nav>

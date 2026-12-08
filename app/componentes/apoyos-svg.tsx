@@ -314,6 +314,40 @@ export function ApoyoSvg({ apoyo }: { apoyo: ApoyoVisual | null }) {
     );
   }
 
+  if (apoyo.tipo === "puntos") {
+    const { a, b, quitar, revelar } = apoyo;
+    const total = quitar ? a : a + b;
+    return (
+      <svg className="apoyo-svg" viewBox={`0 0 420 ${Math.ceil(total / 10) * 40 + 8}`} role="img" aria-label={quitar ? `${a} puntos, se quitan ${b}` : `${a} puntos y ${b} puntos más`}>
+        {Array.from({ length: total }, (_, i) => {
+          const segundo = quitar ? i >= a - b : i >= a;
+          const cx = 24 + (i % 10) * 40 + (i % 10 > 4 ? 12 : 0), cy = 24 + Math.floor(i / 10) * 40;
+          return (
+            <g key={i}>
+              <circle cx={cx} cy={cy} r={15} fill={segundo ? TEAL : PINK} fillOpacity={quitar && segundo ? 0.25 : 1} />
+              {quitar && segundo && <path d={`M${cx - 11} ${cy - 11}l22 22`} stroke={INK} strokeWidth={3} />}
+              {revelar && !(quitar && segundo) && <text x={cx} y={cy + 5} textAnchor="middle" fontSize={13} fontWeight={800} fill={INK}>{i + 1}</text>}
+            </g>
+          );
+        })}
+      </svg>
+    );
+  }
+
+  if (apoyo.tipo === "cuadricula") {
+    const { ancho, alto, borde } = apoyo;
+    const lado = Math.min(34, 380 / ancho, 260 / alto);
+    const x0 = (420 - ancho * lado) / 2;
+    return (
+      <svg className="apoyo-svg" viewBox={`0 0 420 ${alto * lado + 20}`} role="img" aria-label={`Cuadrícula de ${ancho} por ${alto}`}>
+        {Array.from({ length: ancho * alto }, (_, i) => (
+          <rect key={i} x={x0 + (i % ancho) * lado} y={10 + Math.floor(i / ancho) * lado} width={lado} height={lado} fill={borde ? "#ffffff" : TEAL} fillOpacity={borde ? 1 : 0.4} stroke={INK} strokeOpacity={0.3} />
+        ))}
+        <rect x={x0} y={10} width={ancho * lado} height={alto * lado} fill="none" stroke={borde ? PINK : INK} strokeWidth={borde ? 6 : 2.5} />
+      </svg>
+    );
+  }
+
   // barras_div
   const { a, b, c, d, revelar } = apoyo;
   return (

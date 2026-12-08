@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { pool } from "../../../lib/db.ts";
 import { fichaDe } from "../../../lib/diagnostico.ts";
 import { SinPermiso } from "../../../lib/escuela.ts";
-import { crearItem, SKILLS, texto as textoFrac, type SkillId } from "../../../lib/motor.ts";
+import { crearItem, mostrar, SKILLS, type SkillId } from "../../../lib/motor.ts";
 import { tareasDe } from "../../../lib/practica.ts";
 import { PASOS, paso, ROLES } from "../../../lib/reglas.ts";
 import { usuarioActual } from "../../../lib/sesion.ts";
@@ -86,7 +86,7 @@ export default async function FichaEstudiante({
         {!ficha.tieneDiagnostico ? (
           <section className="tarjeta">
             <h2>Primaria</h2>
-            <p>El diagnóstico automático cubre de 6° a 11°. Asigna la práctica según lo que veas en clase.</p>
+            <p>No hay diagnóstico para este grado. Asigna la práctica según lo que veas en clase.</p>
           </section>
         ) : (!d || !d.terminado) && (
           <section className="tarjeta">
@@ -169,7 +169,7 @@ export default async function FichaEstudiante({
                         return (
                           <li key={i}>
                             <span><Expresion texto={it.texto} /></span>
-                            <span className="clave">R: <Expresion texto={textoFrac(it.respuesta)} /></span>
+                            <span className="clave">R: <Expresion texto={mostrar(it.skill, it.respuesta)} /></span>
                           </li>
                         );
                       })}

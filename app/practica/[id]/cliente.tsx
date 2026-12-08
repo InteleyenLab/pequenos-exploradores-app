@@ -2,27 +2,40 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import type { PreguntaTarea, ResultadoRespuesta } from "../../../lib/practica.ts";
+import { instruccionDe, type SkillId } from "../../../lib/motor.ts";
+import type { Calentamiento, PreguntaTarea, ResultadoRespuesta } from "../../../lib/practica.ts";
+import type { Etapa } from "../../../lib/reglas.ts";
 import { enviarRespuestaPractica } from "../../acciones.ts";
-import { BotonSonido, despertarSonido, sonar } from "../../componentes/sonidos.tsx";
-import { animo, BotonesFinal, Logro, Transicion, type Salto } from "../../componentes/fiesta.tsx";
+import { BotonSonido, sonar, Sonoro } from "../../componentes/sonidos.tsx";
+import { animo, BotonesFinal, Confeti, Logro, Transicion, type Salto } from "../../componentes/fiesta.tsx";
 import { Expresion } from "../../componentes/mate.tsx";
-import { TeclasMate } from "../../componentes/teclas.tsx";
+import { Respuesta } from "../../componentes/respuesta.tsx";
+import { Descubre, Parejas } from "./calentamiento.tsx";
 import { PanelPista, TarjetaCorreccion } from "./escalera.tsx";
+
+type Estacion = "descubre" | "parejas" | "retos";
 
 export function ClientePractica({
   tareaId,
   inicial,
+  calentamiento = null,
+  etapa = "primaria",
   estrellasIniciales = 0,
   rachaInicial = 0,
-  mayor = false,
 }: {
   tareaId: string;
   inicial: PreguntaTarea;
+  calentamiento?: Calentamiento | null;
+  etapa?: Etapa;
   estrellasIniciales?: number;
   rachaInicial?: number;
-  mayor?: boolean;
 }) {
+  const mayor = etapa === "bachillerato" || etapa === "media";
+  // Se guarda al entrar: al responder, el servidor deja de enviarlo y no debe cambiar la pantalla
+  const [previo] = useState(calentamiento);
+  const [estacion, setEstacion] = useState<Estacion>(previo && !inicial.terminada ? "descubre" : "retos");
+  const [vistos, setVistos] = useState(0);
+  const [unidas, setUnidas] = useState(false);
   const [pregunta, setPregunta] = useState<PreguntaTarea>(inicial);
   const [pista, setPista] = useState<ResultadoRespuesta | null>(null);
   const [correccion, setCorreccion] = useState<ResultadoRespuesta | null>(null);
@@ -34,67 +47,79 @@ export function ClientePractica({
   const [valor, setValor] = useState("");
   const [aviso, setAviso] = useState("");
   const [enviando, setEnviando] = useState(false);
+  const [seguidas, setSeguidas] = useState(0);
   const [estrellas, setEstrellas] = useState(estrellasIniciales);
   const [racha, setRacha] = useState(rachaInicial);
-  const inputRef = useRef<HTMLInputElement>(null);
   const siguienteRef = useRef<HTMLButtonElement>(null);
   const cuerpoRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     cuerpoRef.current?.scrollTo({ top: 0, behavior: "instant" });
-    if (salto) return;
-    if (correccion) siguienteRef.current?.focus({ preventScroll: true });
-    else if (!pregunta.terminada) inputRef.current?.focus({ preventScroll: true });
-  }, [salto, correccion, pregunta, pista]);
+    if (!salto && correccion) siguienteRef.current?.focus({ preventScroll: true });
+  }, [salto, correccion, pregunta, estacion]);
 
-  const avance = pregunta.terminada
+  // Las estaciones ocupan la primera parte de la barra; los retos, el resto
+  const base = previo ? 30 : 0;
+  const total = pregunta.total;
+  const avanceRetos = (hechos: number) => Math.round(base + (hechos / Math.max(1, total)) * (100 - base));
+  const avance = pregunta.terminada && !correccion
     ? 100
-    : Math.round(((pregunta.orden - 1 + (correccion ? 0.5 : 0)) / Math.max(1, pregunta.total)) * 100);
+    : estacion === "descubre"
+      ? 5 + vistos * 3
+      : estacion === "parejas"
+        ? unidas ? base : 18
+        : pregunta.terminada
+          ? 100
+          : avanceRetos(pregunta.orden - 1 + (correccion ? 0.5 : 0));
 
   async function manejarSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (enviando || pregunta.terminada) return;
-    if (!valor.trim()) {
-      setAviso("Escribe un número, por ejemplo 7, -3 o 3/4.");
-      inputRef.current?.focus();
-      return;
-    }
+    if (enviando || pregunta.terminada || !valor.trim()) return;
     setEnviando(true);
     setAviso("");
     const res = await enviarRespuestaPractica(tareaId, pregunta.orden, valor).catch(() => null);
     setEnviando(false);
-    if (!res) {
-      setAviso("No hay conexión. Intenta de nuevo.");
+    if (!res) return setAviso("No hay conexión. Intenta de nuevo.");
+    if (res.error) return setAviso(res.error);
+    const r = res.resultado;
+    if (!r) return;
+    setEstrellas(r.estrellasTotales);
+    setRacha(r.racha);
+    setValor("");
+    if (r.fase === "pista") {
+      sonar("pista");
+      setSeguidas(0);
+      setPista(r);
+      setPregunta(r.siguiente);
       return;
     }
-    if (res.error) {
-      setAviso(res.error);
-      inputRef.current?.focus();
-      return;
-    }
-    if (!res.resultado) return;
-    setEstrellas(res.resultado.estrellasTotales);
-    setRacha(res.resultado.racha);
-    sonar(res.resultado.fase !== "pista" && res.resultado.correcta ? "acierto" : "casi");
-    if (res.resultado.fase === "pista") {
-      setPista(res.resultado);
-      setPregunta(res.resultado.siguiente);
-      setValor("");
-    } else {
-      setPista(null);
-      setCorreccion(res.resultado);
-    }
+    const van = r.correcta ? seguidas + 1 : 0;
+    setSeguidas(van);
+    sonar(!r.correcta ? "error" : van >= 3 ? "combo" : "acierto");
+    setPista(null);
+    setCorreccion(r);
   }
 
   function avanzar() {
+    if (estacion === "descubre") {
+      sonar("salto");
+      setEstacion(previo?.parejas.length ? "parejas" : "retos");
+      return;
+    }
+    if (estacion === "parejas") {
+      setSalto({ titulo: mayor ? "Ahora los retos" : "¡Ahora te toca!", detalle: `${total} retos`, antes: 18, despues: base });
+      setEstacion("retos");
+      return;
+    }
     if (!correccion) return;
     const sigue = correccion.siguiente;
-    if (!sigue.terminada) {
+    // La pantalla de ánimo aparece antes del repaso sin ayuda y a mitad de camino
+    if (!sigue.terminada && (sigue.esRefuerzo || sigue.orden === Math.ceil(sigue.total / 2) + 1)) {
       setSalto({
-        titulo: correccion.fase === "solucion" ? "¡Ahora te toca!" : correccion.correcta ? animo(correccion.orden, mayor) : "¡Seguimos!",
-        detalle: sigue.esRefuerzo ? "Uno parecido, sin ayuda" : `Reto ${sigue.orden} de ${sigue.total}`,
+        titulo: sigue.esRefuerzo ? "¡Ahora te toca!" : mayor ? "Vas por la mitad" : "¡Ya vas por la mitad!",
+        detalle: sigue.esRefuerzo ? "Uno parecido, sin ayuda" : animo(correccion.orden, mayor),
         antes: avance,
-        despues: Math.round(((sigue.orden - (sigue.esRefuerzo ? 0.5 : 1)) / Math.max(1, sigue.total)) * 100),
+        despues: avanceRetos(sigue.orden - 1),
       });
     }
     setPregunta(sigue);
@@ -103,14 +128,17 @@ export function ClientePractica({
     setAviso("");
   }
 
-  const instruccion = pregunta.terminada || pregunta.texto.startsWith("Completa")
-    ? null
-    : pregunta.texto.includes("=")
-      ? "¿Cuánto vale x?"
-      : "Calcula:";
+  const instruccion = pregunta.terminada ? null : instruccionDe(pregunta.skill as SkillId, pregunta.texto);
+  const clave = estacion !== "retos"
+    ? estacion
+    : correccion
+      ? `corr-${correccion.orden}-${correccion.fase}`
+      : pregunta.terminada
+        ? "logro"
+        : `${pregunta.orden}-${pregunta.esRefuerzo ? "r" : "n"}`;
 
   return (
-    <div className="juego-shell" data-nivel={mayor ? "bachillerato" : "primaria"} onPointerDownCapture={despertarSonido} onKeyDownCapture={despertarSonido}>
+    <Sonoro etapa={etapa} className="juego-shell">
       {salto && <Transicion salto={salto} alTerminar={() => setSalto(null)} />}
       <header className="juego-hud">
         <Link className="juego-salir" href="/inicio" aria-label="Volver al inicio">←</Link>
@@ -120,67 +148,95 @@ export function ClientePractica({
         <div className="juego-marcas">
           <BotonSonido />
           <span key={estrellas} className="juego-dato" aria-label={`Estrellas totales: ${estrellas}`}>★ {estrellas}</span>
-          <span className="juego-dato" aria-label={`Racha de días: ${racha}`}>☀ {racha}d</span>
+          {etapa !== "peques" && <span className="juego-dato" aria-label={`Racha de días: ${racha}`}>☀ {racha}d</span>}
         </div>
       </header>
 
       <main ref={cuerpoRef} className="juego-cuerpo">
-        <div
-          key={correccion ? `corr-${correccion.orden}-${correccion.fase}` : pregunta.terminada ? "logro" : `${pregunta.orden}-${pregunta.esRefuerzo ? "r" : "n"}`}
-          className="juego-paso"
-        >
-          <section className="tarjeta centro">
-            {correccion ? (
-              <TarjetaCorreccion correccion={correccion} sinBoton celebrar />
-            ) : pregunta.terminada ? (
+        <div key={clave} className="juego-paso">
+          {estacion === "descubre" && previo ? (
+            <Descubre
+              ejemplo={previo.ejemplo}
+              vistos={vistos}
+              mostrarOtro={() => {
+                sonar("pieza");
+                setVistos((v) => v + 1);
+              }}
+            />
+          ) : estacion === "parejas" && previo ? (
+            <Parejas parejas={previo.parejas} alCompletar={() => setUnidas(true)} />
+          ) : correccion && !correccion.correcta ? (
+            <section className="tarjeta centro">
+              <TarjetaCorreccion correccion={correccion} sinBoton />
+            </section>
+          ) : correccion ? (
+            <section className="tarjeta centro acertado">
+              {seguidas >= 3 && <Confeti piezas={30} />}
+              <p className="ejercicio largo"><Expresion texto={correccion.texto} /></p>
+              <p className="respuesta-buena"><Expresion texto={correccion.dada} /> ✓</p>
+            </section>
+          ) : pregunta.terminada ? (
+            <section className="tarjeta centro">
               <Logro aciertos={pregunta.aciertos} total={pregunta.total} racha={racha} mayor={mayor} />
-            ) : (
-              <>
-                <p className="nota">{pregunta.nombre} · {pregunta.orden} de {pregunta.total}</p>
-                {pregunta.esRefuerzo && <p className="insignia docente">Uno parecido, ahora sin ayuda</p>}
-                {instruccion && <p>{instruccion}</p>}
-                <p className="ejercicio"><Expresion texto={pregunta.texto} /></p>
-                <PanelPista pista={pista} />
-                <form id="form-practica" onSubmit={manejarSubmit}>
-                  <label className="campo" htmlFor="respuesta">
-                    <span>Tu respuesta</span>
-                    <input
-                      ref={inputRef}
-                      id="respuesta"
-                      name="respuesta"
-                      value={valor}
-                      onChange={(e) => setValor(e.target.value)}
-                      inputMode="decimal"
-                      enterKeyHint="send"
-                      autoComplete="off"
-                      disabled={enviando}
-                    />
-                  </label>
-                  <TeclasMate inputRef={inputRef} valor={valor} cambiar={setValor} desactivado={enviando} />
-                  <p className="aviso" role="alert">{aviso}</p>
-                </form>
-              </>
-            )}
-          </section>
+            </section>
+          ) : (
+            <section className="tarjeta centro reto">
+              <p className="nota">{pregunta.nombre} · {pregunta.orden} de {pregunta.total}</p>
+              {pregunta.esRefuerzo && <p className="insignia docente">Uno parecido, ahora sin ayuda</p>}
+              {instruccion && <p className="instruccion">{instruccion}</p>}
+              <p className={`ejercicio ${pregunta.texto.length > 18 ? "largo" : ""}`}><Expresion texto={pregunta.texto} /></p>
+              <PanelPista pista={pista} />
+              <form id="form-practica" onSubmit={manejarSubmit}>
+                <Respuesta
+                  // Cada intento empieza limpio
+                  key={`${clave}-${pregunta.intento}`}
+                  formato={pregunta.formato}
+                  valor={valor}
+                  cambiar={setValor}
+                  desactivado={enviando || !!salto}
+                />
+                <p className="aviso" role="alert">{aviso}</p>
+              </form>
+            </section>
+          )}
         </div>
       </main>
 
-      <footer className="juego-pie">
+      <footer className={`juego-pie ${correccion ? (correccion.correcta ? "hoja bien" : "hoja mal") : ""}`}>
+        {correccion && (
+          <p className="hoja-titulo" role="status">
+            {correccion.correcta
+              ? seguidas >= 3
+                ? `🔥 ${seguidas} seguidas`
+                : `✓ ${animo(correccion.orden, mayor)}`
+              : mayor ? "No era esa. Mira cómo se hace" : "¡Casi! Mira cómo se hace"}
+          </p>
+        )}
         <div className="juego-pie-in">
-          {/* Las claves evitan que React convierta "Siguiente" en "Revisar" en pleno toque y envíe la respuesta vacía */}
-          {correccion ? (
-            <button key="avanzar" ref={siguienteRef} type="button" className="btn naranja juego-cta" onClick={avanzar}>
-              {correccion.fase === "solucion" ? "Probar uno parecido sin ayuda" : correccion.siguiente.terminada ? "Ver mi logro" : "Siguiente"}
+          {/* Las claves evitan que React convierta "Continuar" en "Comprobar" en pleno toque y envíe la respuesta vacía */}
+          {estacion !== "retos" ? (
+            <button
+              key={estacion}
+              type="button"
+              className="btn naranja juego-cta"
+              disabled={estacion === "descubre" ? !!previo && vistos < previo.ejemplo.pasos.length : !unidas}
+              onClick={avanzar}
+            >
+              Continuar
+            </button>
+          ) : correccion ? (
+            <button key="avanzar" ref={siguienteRef} type="button" className="btn juego-cta continuar" onClick={avanzar}>
+              {correccion.fase === "solucion" ? "Probar uno parecido sin ayuda" : correccion.siguiente.terminada ? "Ver mi logro" : "Continuar"}
             </button>
           ) : pregunta.terminada ? (
             <BotonesFinal tareaId={tareaId} />
           ) : (
-            <button key="revisar" className="btn naranja juego-cta" type="submit" form="form-practica" disabled={enviando}>
-              {enviando ? "Revisando…" : "Revisar"}
+            <button key="revisar" className="btn naranja juego-cta" type="submit" form="form-practica" disabled={enviando || !valor.trim()}>
+              {enviando ? "Revisando…" : "Comprobar"}
             </button>
           )}
         </div>
       </footer>
-    </div>
+    </Sonoro>
   );
 }

@@ -56,7 +56,7 @@ export function Inscripcion({ acudientes, planes }: { acudientes: [string, strin
         <select name="grado" defaultValue="6">{Array.from({ length: 11 }, (_, i) => <option key={i} value={i + 1}>{i + 1}°</option>)}</select>
       </label>
       <label className="campo"><span>Plan</span>
-        <select name="plan" defaultValue="Intermedio">{planes.map((p) => <option key={p}>{p}</option>)}</select>
+        <select name="plan" defaultValue="Pro">{planes.map((p) => <option key={p}>{p}</option>)}</select>
       </label>
       <label className="campo"><span>Acudiente que ya tiene cuenta</span>
         <select name="acudienteId"><option value="">Es nuevo</option>{acudientes.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select>

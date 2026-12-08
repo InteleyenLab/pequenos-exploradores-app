@@ -1,5 +1,6 @@
 // Pistas específicas ante el primer error y soluciones paso a paso tras el segundo fallo. Sin IA.
-import { texto, type Fraccion, type SkillId } from "./motor.ts";
+import { esExtra, EXTRAS } from "./habilidades.ts";
+import { mostrar, texto, type Fraccion, type SkillId } from "./motor.ts";
 
 const gcd = (a: number, b: number): number => (b ? gcd(b, a % b) : Math.abs(a));
 const lcm = (a: number, b: number): number => (a * b) / (gcd(a, b) || 1);
@@ -15,6 +16,7 @@ export function pistaDeError(
   datos: Record<string, number | string>,
   causa: string | null,
 ): string {
+  if (esExtra(skill)) return EXTRAS[skill].pista;
   switch (skill) {
     case "N1":
       if (causa?.includes("Sumó")) return "Multiplicar no es sumar los dos números una vez: repite la suma las veces que indica el segundo.";
@@ -70,6 +72,7 @@ export function solucionPasoAPaso(
   datos: Record<string, number | string>,
   respuesta: Fraccion,
 ): string[] {
+  if (esExtra(skill)) return EXTRAS[skill].pasos(datos, mostrar(skill, respuesta));
   const res = texto(respuesta);
   switch (skill) {
     case "N1": {

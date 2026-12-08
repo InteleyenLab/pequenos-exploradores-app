@@ -1,7 +1,8 @@
 // BORRADOR pendiente de aprobación de la docente (T3.8 / T3.9).
-import type { SkillId } from "./motor.ts";
+import { esExtra, EXTRAS } from "./habilidades.ts";
+import type { SkillBase, SkillId } from "./motor.ts";
 
-export const EXPLICACION_ESTUDIANTE: Record<SkillId, string> = {
+export const EXPLICACION_ESTUDIANTE: Record<SkillBase, string> = {
   N1: "Multiplicar es sumar varias veces el mismo número; dividir es repartir en partes iguales. Si sabes cuánto es 6 × 4, también sabes cuánto es 24 ÷ 6.",
   N3: "Cuando hay sumas y multiplicaciones juntas, primero se hacen las multiplicaciones y después las sumas. Por ejemplo, en 2 + 3 × 4 primero calculas 3 × 4 = 12 y luego 2 + 12 = 14.",
   F2: "Para hacer una fracción equivalente, multiplica el número de arriba y el de abajo por el mismo número. Así la porción sigue valiendo lo mismo, aunque esté partida en más trozos.",
@@ -21,4 +22,5 @@ export const EXPLICACION_ESTUDIANTE: Record<SkillId, string> = {
   E5: "Para quitar el denominador que divide a x, primero pasa el número que suma al otro lado y después multiplica ese resultado por el denominador. Comprueba sustituyendo x en la ecuación.",
 };
 
-export const explicacionParaEstudiante = (skill: SkillId): string => EXPLICACION_ESTUDIANTE[skill];
+export const explicacionParaEstudiante = (skill: SkillId): string =>
+  esExtra(skill) ? EXTRAS[skill].explicacion : EXPLICACION_ESTUDIANTE[skill];

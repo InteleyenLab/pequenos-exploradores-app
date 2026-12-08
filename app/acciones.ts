@@ -134,7 +134,7 @@ export async function enviarRespuestaDiagnostico(
     return { pregunta };
   } catch (e) {
     if (e instanceof escuela.SinPermiso) return { error: "No tienes permiso para responder este diagnóstico." };
-    if (e instanceof Error && /Escribe un número|6° a 11°|Número de pregunta|No hay un diagnóstico/.test(e.message)) {
+    if (e instanceof Error && /Escribe un número|No hay diagnóstico|Número de pregunta|No hay un diagnóstico/.test(e.message)) {
       return { error: e.message };
     }
     console.error(e);

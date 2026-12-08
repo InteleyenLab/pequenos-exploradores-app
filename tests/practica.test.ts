@@ -4,7 +4,7 @@ import { pool } from "../lib/db.ts";
 import * as diagnostico from "../lib/diagnostico.ts";
 import * as escuela from "../lib/escuela.ts";
 import type { Usuario } from "../lib/escuela.ts";
-import { EXPLICACION_ESTUDIANTE } from "../lib/explicaciones.ts";
+import { EXPLICACION_ESTUDIANTE, explicacionParaEstudiante } from "../lib/explicaciones.ts";
 import * as motor from "../lib/motor.ts";
 import * as practica from "../lib/practica.ts";
 
@@ -34,7 +34,7 @@ before(async () => {
 
   const r = await pool.query(
     `insert into estudiante (alias, grado, plan, cuenta_id, acudiente_id, docente_id, autorizado_en, autorizado_por, autorizacion_version, pagado_en, pagado_por)
-     values ('PracUno', 8, 'Intermedio', $1, $2, $3, now(), $2, 'borrador-1', now(), $4)
+     values ('PracUno', 8, 'Pro', $1, $2, $3, now(), $2, 'borrador-1', now(), $4)
      returning id`,
     [u.est1.id, u.papa.id, u.docA.id, u.dir.id],
   );
@@ -97,7 +97,7 @@ test("solo el docente asignado puede asignar práctica y requiere estudiante lis
   const sinReq = (
     await db.query(
       `insert into estudiante (alias, grado, plan, cuenta_id, acudiente_id, docente_id, autorizado_en, pagado_en)
-       values ('SinListo', 8, 'Inicial', $1, $2, $3, null, null) returning id`,
+       values ('SinListo', 8, 'Pro', $1, $2, $3, null, null) returning id`,
       [u.est2.id, u.papa.id, u.docA.id],
     )
   ).rows[0].id as string;
@@ -131,6 +131,7 @@ test("preguntaDeTarea envía solo enunciado y solo al estudiante dueño", async 
   assert.strictEqual(p.terminada, false);
   assert.deepStrictEqual(Object.keys(p).sort(), [
     "esRefuerzo",
+    "formato",
     "intento",
     "nombre",
     "orden",
@@ -209,7 +210,7 @@ test("responderTarea califica en servidor, no supera total ni cuenta envíos rep
 
 test("cada habilidad tiene explicación de estudiante distinta a la guía docente", async () => {
   for (const s of Object.keys(motor.SKILLS) as motor.SkillId[]) {
-    const estExp = EXPLICACION_ESTUDIANTE[s];
+    const estExp = explicacionParaEstudiante(s);
     assert.ok(estExp && estExp.trim().length > 15, `Falta explicación para ${s}`);
     assert.notStrictEqual(estExp, motor.SKILLS[s].ensenar);
   }
@@ -456,4 +457,17 @@ test("escalera ante el error: pista sin respuesta al primer fallo, solución al 
   assert.strictEqual(resumenPool.aciertos, 0);
   assert.strictEqual(resumenPool.fallos[0].esperada, motor.texto(itPool.respuesta));
   assert.strictEqual(resumenPool.fallos[0].refuerzo?.correcta, false);
+});
+
+test("el calentamiento no adelanta ningún enunciado calificado y desaparece al empezar", async () => {
+  const tareaId = await practica.asignarTarea(db, u.docA, estListo, "SUM1");
+  await assert.rejects(practica.calentamientoDeTarea(db, u.est2, tareaId), escuela.SinPermiso);
+  const c = await practica.calentamientoDeTarea(db, u.est1, tareaId);
+  assert.ok(c && c.ejemplo.pasos.length >= 2);
+  const semilla = Number((await db.query(`select semilla from tarea where id = $1`, [tareaId])).rows[0].semilla);
+  const calificados = [0, 1, 2, 3, 4].map((k) => motor.crearItem("SUM1", (semilla + k * 7919) >>> 0).texto);
+  for (const t of [c.ejemplo.texto, ...c.parejas.map((p) => p.reto)]) assert.ok(!calificados.includes(t), t);
+  assert.strictEqual(new Set(c.parejas.map((p) => p.resultado)).size, c.parejas.length);
+  await practica.responderTarea(db, u.est1, tareaId, 1, "999");
+  assert.strictEqual(await practica.calentamientoDeTarea(db, u.est1, tareaId), null);
 });

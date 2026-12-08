@@ -1,17 +1,21 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import type { PreguntaActual } from "../../../lib/diagnostico.ts";
+import type { Etapa } from "../../../lib/reglas.ts";
 import { Expresion } from "../../componentes/mate.tsx";
-import { TeclasMate } from "../../componentes/teclas.tsx";
+import { Respuesta } from "../../componentes/respuesta.tsx";
+import { sonar, Sonoro } from "../../componentes/sonidos.tsx";
 import { enviarRespuestaDiagnostico } from "../../acciones.ts";
 
 export function ClienteDiagnostico({
   estudianteId,
   inicial,
   volverHref,
+  etapa,
 }: {
+  etapa: Etapa;
   estudianteId: string;
   inicial: PreguntaActual;
   volverHref: string;
@@ -20,14 +24,6 @@ export function ClienteDiagnostico({
   const [valor, setValor] = useState("");
   const [aviso, setAviso] = useState("");
   const [enviando, setEnviando] = useState(false);
-  const inputRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    if (!pregunta.terminado) {
-      inputRef.current?.focus();
-    }
-  }, [pregunta]);
-
   if (pregunta.terminado) {
     return (
       <section className="tarjeta centro">
@@ -42,11 +38,7 @@ export function ClienteDiagnostico({
 
   async function enviar(entrada: string | null) {
     if (enviando) return;
-    if (entrada !== null && !entrada.trim()) {
-      setAviso("Escribe un número, por ejemplo 7, -3 o 3/4.");
-      inputRef.current?.focus();
-      return;
-    }
+    if (entrada !== null && !entrada.trim()) return;
     setEnviando(true);
     setAviso("");
     const res = await enviarRespuestaDiagnostico(estudianteId, numeroActual, entrada).catch(() => null);
@@ -57,10 +49,10 @@ export function ClienteDiagnostico({
     }
     if (res.error) {
       setAviso(res.error);
-      inputRef.current?.focus();
       return;
     }
     if (res.pregunta) {
+      sonar(res.pregunta.terminado ? "logro" : "salto");
       setValor("");
       setPregunta(res.pregunta);
     }
@@ -71,44 +63,26 @@ export function ClienteDiagnostico({
     void enviar(valor);
   }
 
-  const instruccion = pregunta.texto.startsWith("Completa")
-    ? null
-    : pregunta.texto.includes("=")
-      ? "¿Cuánto vale x?"
-      : "Calcula:";
-
   return (
-    <section className="tarjeta centro">
-      <p className="nota">Pregunta {pregunta.numero} · Esto no es una nota. Si no sabes, está bien decirlo.</p>
-      {instruccion && <p>{instruccion}</p>}
-      <p className="ejercicio"><Expresion texto={pregunta.texto} /></p>
-      <form onSubmit={manejarSubmit}>
-        <label className="campo" htmlFor="respuesta">
-          <span>Tu respuesta</span>
-          <input
-            ref={inputRef}
-            id="respuesta"
-            name="respuesta"
-            value={valor}
-            onChange={(e) => setValor(e.target.value)}
-            inputMode="decimal"
-            enterKeyHint="send"
-            autoComplete="off"
-            disabled={enviando}
-          />
-        </label>
-        <TeclasMate inputRef={inputRef} valor={valor} cambiar={setValor} desactivado={enviando} />
-        <p className="aviso" role="alert">{aviso}</p>
-        <div className="acciones">
-          <button className="btn naranja" type="submit" disabled={enviando}>
-            {enviando ? "Enviando…" : "Responder"}
-          </button>
-          <button className="btn claro" type="button" disabled={enviando} onClick={() => void enviar(null)}>
-            No sé
-          </button>
-        </div>
-      </form>
-      <Link className="enlace" href={volverHref}>Pausar y seguir otro día</Link>
-    </section>
+    <Sonoro etapa={etapa}>
+      <section className="tarjeta centro reto">
+        <p className="nota">Pregunta {pregunta.numero} · Esto no es una nota. Si no sabes, está bien decirlo.</p>
+        {pregunta.instruccion && <p className="instruccion">{pregunta.instruccion}</p>}
+        <p className={`ejercicio ${pregunta.texto.length > 18 ? "largo" : ""}`}><Expresion texto={pregunta.texto} /></p>
+        <form onSubmit={manejarSubmit}>
+          <Respuesta key={pregunta.numero} formato={{ tipo: "teclado" }} valor={valor} cambiar={setValor} desactivado={enviando} />
+          <p className="aviso" role="alert">{aviso}</p>
+          <div className="acciones">
+            <button className="btn naranja" type="submit" disabled={enviando || !valor.trim()}>
+              {enviando ? "Enviando…" : "Responder"}
+            </button>
+            <button className="btn claro" type="button" disabled={enviando} onClick={() => void enviar(null)}>
+              No sé
+            </button>
+          </div>
+        </form>
+        <Link className="enlace" href={volverHref}>Pausar y seguir otro día</Link>
+      </section>
+    </Sonoro>
   );
 }

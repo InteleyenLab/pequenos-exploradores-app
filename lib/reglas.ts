@@ -28,10 +28,11 @@ export const puede = (rol: Rol | Rol[], accion: Accion): boolean => {
   return lista.some((r) => (PERMISOS[accion] as Rol[]).includes(r));
 };
 
+// Colegios e instituciones no es un plan de estudiante: se negocia aparte según el número de usuarios.
+// pago: null mientras no existan enlaces de PayU con los precios nuevos (se paga escribiendo a la escuela).
 export const PLANES = {
-  Inicial: { precio: "$149.000", incluye: "6 clases al mes", cupo: 6, unidad: "clases", pago: "https://biz.payulatam.com/L0f5b88EB9473C2" },
-  Intermedio: { precio: "$199.000", incluye: "10 horas al mes", cupo: 10, unidad: "horas", pago: "https://biz.payulatam.com/L0f5b8836CF7BA9" },
-  Avanzado: { precio: "$399.000", incluye: "20 horas al mes", cupo: 20, unidad: "horas", pago: "https://biz.payulatam.com/L0f5b889D71AFD5" },
+  "Básico": { precio: "$20.000", incluye: "la plataforma de práctica, sin docente", cupo: 0, conDocente: false, pago: null as string | null },
+  Pro: { precio: "$99.000", incluye: "la plataforma y 4 clases de una hora al mes con docente", cupo: 4, conDocente: true, pago: null as string | null },
 } as const;
 export type Plan = keyof typeof PLANES;
 export const esPlan = (x: unknown): x is Plan => typeof x === "string" && Object.hasOwn(PLANES, x);
@@ -43,13 +44,14 @@ export const PASOS: Record<Paso, string> = {
   docente: "Falta asignar docente",
   listo: "Listo para empezar",
 };
-export function paso(e: { autorizado_en: unknown; pagado_en: unknown; docente_id: unknown }): Paso {
+type Requisitos = { autorizado_en: unknown; pagado_en: unknown; docente_id: unknown; plan: Plan };
+export function paso(e: Requisitos): Paso {
   if (!e.autorizado_en) return "autorizacion";
   if (!e.pagado_en) return "pago";
-  if (!e.docente_id) return "docente";
+  if (!e.docente_id && PLANES[e.plan].conDocente) return "docente";
   return "listo";
 }
-export const puedeEmpezar = (e: { autorizado_en: unknown; pagado_en: unknown; docente_id: unknown }): boolean =>
+export const puedeEmpezar = (e: Requisitos): boolean =>
   paso(e) === "listo";
 
 // Cambiar la versión cuando cambie el texto: queda guardado cuál aceptó cada acudiente
@@ -65,3 +67,8 @@ export const sqlAutorizado = (p = "") =>
 
 // En Colombia el bachillerato va de 6° a 11°. Cambia el tono y el aspecto, no las reglas.
 export const esBachillerato = (grado: number) => grado >= 6;
+
+// Cuatro edades: cambian sonidos, colores y forma de celebrar.
+export type Etapa = "peques" | "primaria" | "bachillerato" | "media";
+export const etapaDe = (grado: number): Etapa =>
+  grado <= 2 ? "peques" : grado <= 5 ? "primaria" : grado <= 9 ? "bachillerato" : "media";

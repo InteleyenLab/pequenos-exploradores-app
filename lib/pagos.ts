@@ -29,7 +29,7 @@ export function usoDelMes(clases: Clase[], plan: Plan, mes: string = mesActual()
   const cuentan = clases.filter(
     (c) => mesActual(c.inicia_en) === mes && (c.estado === "dada" || (c.estado === "cancelada" && c.se_repone === false)),
   );
-  const { cupo, unidad } = PLANES[plan];
-  const usado = unidad === "clases" ? cuentan.length : cuentan.reduce((n, c) => n + c.duracion_min, 0) / 60;
-  return `${usado.toLocaleString("es-CO", { maximumFractionDigits: 2 })} de ${cupo} ${unidad}`;
+  const { cupo, conDocente } = PLANES[plan];
+  if (!conDocente) return "Sin clases en su plan";
+  return `${cuentan.length} de ${cupo} clases`;
 }

@@ -9,6 +9,7 @@ import { historialDePagos, mesActual, mesVecino, nombreMes, usoDelMes } from "..
 import { estrellasDe, rachaDe, tareasDe } from "../../lib/practica.ts";
 import { AUTORIZACION, PASOS, PLANES, ROLES, esRol, paso, esBachillerato, puedeEmpezar, type Paso, type Rol } from "../../lib/reglas.ts";
 import { usuarioActual } from "../../lib/sesion.ts";
+import { urlWhatsApp } from "../../lib/whatsapp.ts";
 import { AgendaEstudiante, AvanceFamilia, TableroEscuela } from "../clases/vistas.tsx";
 import { asignarDocente, autorizar, borrarDatos, cambiarPlan, marcarPago, retirarAutorizacion } from "../acciones.ts";
 import { FormClase } from "../clases/formularios.tsx";
@@ -197,8 +198,9 @@ function Acudiente({ u, estudiantes }: { u: Usuario; estudiantes: Estudiante[] }
                     Pago de {nombreMes(mesActual())} pendiente de confirmar.
                     {e.pagado_en && " Las prácticas siguen activas hasta el día 5."}
                   </p>
-                  <a className="btn payu" href={plan.pago} target="_blank" rel="noopener noreferrer">Paga con PayU</a>
-                  <p className="nota">Este botón abre el enlace de pago real de la escuela.</p>
+                  <a className="btn payu" href={plan.pago ?? urlWhatsApp(`Hola, quiero pagar el plan ${e.plan} de ${e.alias}.`)} target="_blank" rel="noopener noreferrer">
+                    {plan.pago ? "Paga con PayU" : "Pedir los datos de pago"}
+                  </a>
                 </>
               )}
             </div>
@@ -347,7 +349,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
         {vistaActiva === "direccion" && <Direccion u={u} estudiantes={estudiantes} />}
         {vistaActiva === "coordinacion" && <Lista titulo="Coordinación" texto="Vista de consulta: en qué paso va cada estudiante." estudiantes={estudiantes} vista={vistaActiva} />}
         {(vistaActiva === "coordinacion" || vistaActiva === "direccion") && <TableroEscuela u={u} />}
-        {vistaActiva === "docente" && <Lista titulo="Mis estudiantes" texto="Puedes aplicar el diagnóstico a tus estudiantes de 6° a 11° cuando estén listos." estudiantes={estudiantes} vista={vistaActiva} />}
+        {vistaActiva === "docente" && <Lista titulo="Mis estudiantes" texto="Puedes aplicar el diagnóstico a tus estudiantes cuando estén listos." estudiantes={estudiantes} vista={vistaActiva} />}
         {vistaActiva === "estudiante" && <InicioEstudiante u={u} estudiantes={estudiantes} />}
         {vistaActiva === "acudiente" && <Acudiente u={u} estudiantes={estudiantes} />}
       </main>

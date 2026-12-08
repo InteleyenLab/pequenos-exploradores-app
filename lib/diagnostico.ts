@@ -1,13 +1,13 @@
 // Diagnóstico por estudiante. Califica en el servidor y nunca entrega respuestas ni semillas al navegador.
 import { randomInt } from "node:crypto";
 import { SinPermiso, type Db, type Usuario } from "./escuela.ts";
-import { actual, iniciar, leer, resumen, responder, SKILLS, tieneDiagnostico, type EstadoDiagnostico, type ResumenDiagnostico, type SkillId } from "./motor.ts";
+import { actual, iniciar, instruccionDe, leer, resumen, responder, SKILLS, tieneDiagnostico, type EstadoDiagnostico, type ResumenDiagnostico, type SkillId } from "./motor.ts";
 import { asignarSiguienteAutomatica } from "./practica.ts";
 import { puede, puedeEmpezar, sqlAutorizado, type Plan } from "./reglas.ts";
 
 export type PreguntaActual =
   | { terminado: true; alias: string; respondidas: number }
-  | { terminado: false; alias: string; numero: number; texto: string };
+  | { terminado: false; alias: string; numero: number; texto: string; instruccion: string | null };
 
 type FilaEstudiante = {
   id: string;
@@ -16,6 +16,7 @@ type FilaEstudiante = {
   autorizado_en: Date | null;
   pagado_en: Date | null;
   docente_id: string | null;
+  plan: Plan;
 };
 
 type FilaDiagnostico = {
@@ -27,14 +28,14 @@ type FilaDiagnostico = {
 async function cargarEstudianteAutorizado(db: Db, u: Usuario | null, estudianteId: string): Promise<FilaEstudiante> {
   if (!u || u.debeCambiarClave || !puede(u.roles, "diagnosticar")) throw new SinPermiso();
   const { rows } = await db.query(
-    `select id, alias, grado, ${sqlAutorizado()}, pago_vigente(id) as pagado_en, docente_id
+    `select id, alias, grado, plan, ${sqlAutorizado()}, pago_vigente(id) as pagado_en, docente_id
        from estudiante
       where id = $1 and (cuenta_id = $2 or docente_id = $2)`,
     [estudianteId, u.id],
   );
   const est = rows[0] as FilaEstudiante | undefined;
   if (!est || !puedeEmpezar(est)) throw new SinPermiso();
-  if (!tieneDiagnostico(est.grado)) throw new Error("El diagnóstico automático aplica de 6° a 11°.");
+  if (!tieneDiagnostico(est.grado)) throw new Error("No hay diagnóstico para ese grado.");
   return est;
 }
 
@@ -51,6 +52,7 @@ function proyectar(alias: string, fila: FilaDiagnostico): PreguntaActual {
     alias,
     numero: fila.estado.respuestas.length + 1,
     texto: item.texto,
+    instruccion: instruccionDe(item.skill, item.texto),
   };
 }
 

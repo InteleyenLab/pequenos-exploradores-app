@@ -35,7 +35,7 @@ before(async () => {
 
   const r = await pool.query(
     `insert into estudiante (alias, grado, plan, cuenta_id, acudiente_id, docente_id, autorizado_en, autorizado_por, autorizacion_version, pagado_en, pagado_por)
-     values ('DiagUno', 8, 'Intermedio', $1, $2, $3, now(), $2, 'borrador-1', now(), $4)
+     values ('DiagUno', 8, 'Pro', $1, $2, $3, now(), $2, 'borrador-1', now(), $4)
      returning id`,
     [u.est1.id, u.papa.id, u.docA.id, u.dir.id],
   );
@@ -43,7 +43,7 @@ before(async () => {
   await pool.query(`insert into pago (estudiante_id, mes) values ($1, date_trunc('month', now() at time zone 'America/Bogota'))`, [estListo]);
   const r2 = await pool.query(
     `insert into estudiante (alias, grado, plan, cuenta_id, acudiente_id, docente_id, autorizado_en, autorizado_por, autorizacion_version, pagado_en, pagado_por)
-     values ('DiagConc', 8, 'Intermedio', $1, $2, $3, now(), $2, 'borrador-1', now(), $4)
+     values ('DiagConc', 8, 'Pro', $1, $2, $3, now(), $2, 'borrador-1', now(), $4)
      returning id`,
     [u.est2.id, u.papa.id, u.docA.id, u.dir.id],
   );
@@ -85,7 +85,7 @@ test("un estudiante tiene como máximo un diagnóstico sin terminar", async () =
 test("preguntaActual entrega solo el enunciado, sin respuesta ni semilla", async () => {
   const p = await diagnostico.preguntaActual(db, u.est1, estListo);
   assert.strictEqual(p.terminado, false);
-  assert.deepStrictEqual(Object.keys(p).sort(), ["alias", "numero", "terminado", "texto"]);
+  assert.deepStrictEqual(Object.keys(p).sort(), ["alias", "instruccion", "numero", "terminado", "texto"]);
   assert.strictEqual(p.alias, "DiagUno");
   assert.strictEqual(p.numero, 1);
   assert.ok(typeof p.texto === "string" && p.texto.length > 0);
@@ -105,7 +105,7 @@ test("permisos de diagnóstico niegan otro estudiante, otro docente, otros roles
   const sinReq = (
     await db.query(
       `insert into estudiante (alias, grado, plan, cuenta_id, acudiente_id, docente_id, autorizado_en, pagado_en)
-       values ('SinReq', 8, 'Inicial', $1, $2, null, null, null) returning id`,
+       values ('SinReq', 8, 'Pro', $1, $2, null, null, null) returning id`,
       [u.estSin.id, u.papa.id],
     )
   ).rows[0].id as string;
@@ -119,12 +119,13 @@ test("permisos de diagnóstico niegan otro estudiante, otro docente, otros roles
   const prim = (
     await db.query(
       `insert into estudiante (alias, grado, plan, cuenta_id, acudiente_id, docente_id, autorizado_en, autorizacion_version)
-       values ('Prim', 4, 'Inicial', $1, $2, $3, now(), 'borrador-1') returning id`,
+       values ('Prim', 4, 'Pro', $1, $2, $3, now(), 'borrador-1') returning id`,
       [u.estPrim.id, u.papa.id, u.docA.id],
     )
   ).rows[0].id as string;
   await db.query(`insert into pago (estudiante_id, mes) values ($1, date_trunc('month', now() at time zone 'America/Bogota'))`, [prim]);
-  await assert.rejects(diagnostico.preguntaActual(db, u.estPrim, prim), /6° a 11°/);
+  const dePrimaria = await diagnostico.preguntaActual(db, u.estPrim, prim);
+  assert.strictEqual(dePrimaria.terminado, false);
 
   // Docente asignado y Dirección con rol doble asignada sí pueden
   const porDoc = await diagnostico.preguntaActual(db, u.docA, estListo);
@@ -146,7 +147,7 @@ test("responderDiagnostico avanza, acepta No sé y termina sin decir si acertó"
 
   const p2 = await diagnostico.responderDiagnostico(db, u.est1, estListo, 1, "10");
   assert.strictEqual(p2.terminado, false);
-  assert.deepStrictEqual(Object.keys(p2).sort(), ["alias", "numero", "terminado", "texto"]);
+  assert.deepStrictEqual(Object.keys(p2).sort(), ["alias", "instruccion", "numero", "terminado", "texto"]);
   if (!p2.terminado) assert.strictEqual(p2.numero, 2);
 
   actual = p2;

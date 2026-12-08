@@ -2,7 +2,7 @@
 import { SinPermiso, type Db, type Usuario } from "./escuela.ts";
 import { SKILLS, type SkillId } from "./motor.ts";
 import { anotar } from "./privacidad.ts";
-import { AUTORIZACION, puede, puedeEmpezar, sqlAutorizado, type Plan } from "./reglas.ts";
+import { AUTORIZACION, PLANES, puede, puedeEmpezar, sqlAutorizado, type Plan } from "./reglas.ts";
 
 // Error con un texto que sí se le puede mostrar a la persona.
 export class DatoInvalido extends Error {}
@@ -131,15 +131,8 @@ const REGLA_GENERAL = [
   "Si la escuela cancela, siempre la reponemos sin costo.",
   "Las reposiciones se toman dentro de los 30 días siguientes.",
 ];
-// El Plan Inicial se vende con horarios fijos, sin modificaciones.
-export const reglaPara = (plan: Plan): string[] =>
-  plan === "Inicial"
-    ? [
-        "El Plan Inicial tiene horarios fijos: las clases no se reprograman.",
-        "Por enfermedad o calamidad reponemos una clase al mes.",
-        ...REGLA_GENERAL.slice(3),
-      ]
-    : REGLA_GENERAL;
+// El Plan Básico no incluye clases.
+export const reglaPara = (plan: Plan): string[] => (PLANES[plan].conDocente ? REGLA_GENERAL : []);
 
 export const limiteDeAviso = (inicia: Date): Date => new Date(inicia.getTime() - AVISO_HORAS * 3600_000);
 
@@ -149,10 +142,8 @@ export function seRepone(d: {
   aTiempo: boolean;
   salud: boolean;
   previas: { aTiempo: number; salud: number };
-  plan?: Plan;
 }): boolean {
   if (d.quien === "escuela") return true;
-  if (d.plan === "Inicial") return d.salud && d.previas.salud < 1;
   if (d.aTiempo) return d.previas.aTiempo < 2;
   return d.salud && d.previas.salud < 1;
 }
@@ -185,16 +176,15 @@ export async function cancelarClase(
 
   const usadas = await db.query(
     `select count(*) filter (where aviso_en <= inicia_en - make_interval(hours => $3))::int as a_tiempo,
-            count(*) filter (where por_salud and ($4 or aviso_en > inicia_en - make_interval(hours => $3)))::int as salud
+            count(*) filter (where por_salud and aviso_en > inicia_en - make_interval(hours => $3))::int as salud
        from clase
       where estudiante_id = $1 and estado = 'cancelada' and cancelada_por = 'familia' and se_repone
         and date_trunc('month', inicia_en at time zone 'America/Bogota')
           = date_trunc('month', $2::timestamptz at time zone 'America/Bogota')`,
-    [e.id, inicia, AVISO_HORAS, e.plan === "Inicial"],
+    [e.id, inicia, AVISO_HORAS],
   );
   const salud = quien === "familia" && !!d.salud;
   let repone = seRepone({
-    plan: e.plan,
     quien,
     aTiempo: aviso <= limiteDeAviso(inicia),
     salud,

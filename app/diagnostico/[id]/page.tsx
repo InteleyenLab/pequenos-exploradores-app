@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { pool } from "../../../lib/db.ts";
 import { preguntaActual, type PreguntaActual } from "../../../lib/diagnostico.ts";
 import { SinPermiso } from "../../../lib/escuela.ts";
-import { ROLES } from "../../../lib/reglas.ts";
+import { etapaDe, ROLES } from "../../../lib/reglas.ts";
 import { usuarioActual } from "../../../lib/sesion.ts";
 import { Salir } from "../../inicio/formularios.tsx";
 import { ClienteDiagnostico } from "./cliente.tsx";
@@ -23,12 +23,15 @@ export default async function PaginaDiagnostico({ params }: { params: Promise<{ 
     inicial = await preguntaActual(pool, u, id);
   } catch (e) {
     if (e instanceof SinPermiso) redirect("/sin-permiso");
-    if (e instanceof Error && /6° a 11°/.test(e.message)) {
+    if (e instanceof Error && /No hay diagnóstico/.test(e.message)) {
       mensajeGrado = e.message;
     } else {
       throw e;
     }
   }
+
+  // La etapa (voces y tamaños) sale del grado; solo se consulta si ya se autorizó ver la pregunta
+  const grado = inicial ? (await pool.query(`select grado from estudiante where id = $1`, [id])).rows[0]?.grado : undefined;
 
   return (
     <>
@@ -41,10 +44,10 @@ export default async function PaginaDiagnostico({ params }: { params: Promise<{ 
       </header>
       <main className="contenido">
         {inicial ? (
-          <ClienteDiagnostico estudianteId={id} inicial={inicial} volverHref={volverHref} />
+          <ClienteDiagnostico etapa={etapaDe(grado ?? 5)} estudianteId={id} inicial={inicial} volverHref={volverHref} />
         ) : (
           <section className="tarjeta centro">
-            <h1>Primaria</h1>
+            <h1>Sin diagnóstico</h1>
             <p>{mensajeGrado}</p>
             <Link className="btn naranja" href={volverHref}>Volver al inicio</Link>
           </section>

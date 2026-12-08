@@ -110,9 +110,7 @@ export async function ClasesDeLaFicha({
                         </select>
                       </label>
                       <p className="nota">
-                        {plan === "Inicial"
-                          ? "Plan Inicial: solo se repone por enfermedad o calamidad, o si cancela la escuela."
-                          : `La familia avisa a tiempo si lo hace antes de: ${fechaLarga(limiteDeAviso(c.inicia_en))}`}
+                        La familia avisa a tiempo si lo hace antes de: {fechaLarga(limiteDeAviso(c.inicia_en))}
                       </p>
                       <div className="dos">
                         <label className="campo"><span>Día del aviso</span><input type="date" name="avisoFecha" /></label>

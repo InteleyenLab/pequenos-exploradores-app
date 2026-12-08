@@ -23,7 +23,7 @@ export default function Privacidad() {
 
         <h2>Quién responde por los datos</h2>
         <p>
-          Escuela Pequeños Exploradores, en Medellín, Colombia. Escríbenos a{" "}
+          Escuela Pequeños Exploradores, en Colombia. Escríbenos a{" "}
           <a href="mailto:info.pexploradores@gmail.com">info.pexploradores@gmail.com</a> o al WhatsApp{" "}
           <a href="https://wa.me/573007856514">+57 300 785 6514</a>.
         </p>
