@@ -17,8 +17,18 @@ const csp = [
 export default {
   turbopack: { root: raiz },
   poweredByHeader: false,
+  // Un asistente que pide la portada en Markdown recibe la versión en texto
+  async rewrites() {
+    return { beforeFiles: [{ source: "/", has: [{ type: "header", key: "accept", value: ".*text/markdown.*" }], destination: "/index.md" }] };
+  },
   async headers() {
     return [
+      {
+        source: "/",
+        headers: [
+          { key: "Link", value: '</llms.txt>; rel="describedby"; type="text/markdown", </index.md>; rel="alternate"; type="text/markdown", </sitemap.xml>; rel="sitemap"' },
+        ],
+      },
       {
         source: "/(.*)",
         headers: [

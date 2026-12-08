@@ -472,6 +472,16 @@ html { scroll-behavior: smooth; }
 .mi-color { position: relative; }
 .mi-color summary { list-style: none; cursor: pointer; display: grid; place-items: center; background: #fff; }
 .mi-color summary::-webkit-details-marker { display: none; }
+.mi-color summary::before, .mi-color[open] > summary::before { content: none; } /* sin la flechita de los otros desplegables */
+/* En celular: Salir en la esquina superior derecha; el nombre y las vistas, debajo */
+@media (max-width: 700px) {
+  .top { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+  .top .quien { display: contents; font-weight: 600; }
+  .top > img { grid-area: 1 / 1; }
+  .quien > button { grid-area: 1 / 2; justify-self: end; align-self: start; }
+  .quien > span, .quien > nav { grid-column: 1 / -1; }
+}
+@media print { .top.top { display: none; } }
 .mi-color form { position: absolute; right: 0; top: calc(100% + 6px); z-index: 5; width: 196px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; justify-items: center; padding: 12px; background: #fff; color: var(--ink); border-radius: 16px; box-shadow: 0 14px 30px rgba(12, 34, 55, .28); }
 .mi-color p, .muestra-original { grid-column: 1 / -1; font-weight: 800; }
 .muestra { width: 46px; height: 46px; border: 3px solid #fff; border-radius: 50%; box-shadow: 0 0 0 2px #c8d8e0; cursor: pointer; }

@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
-import { SITIO } from "../../lib/sitio.ts";
+import { datosEstructurados } from "../../lib/publico.ts";
+import { SITIO, direccionBase } from "../../lib/sitio.ts";
 import { Marco } from "./marco.tsx";
 
 const title = "Pequeños Exploradores | Clases de refuerzo virtuales y en casa";
@@ -25,6 +26,8 @@ const ACCESOS = [
 export default function Inicio() {
   return (
     <Marco activa="/">
+      {/* Datos para buscadores y asistentes. Son nuestros, no de usuarios; "<" se escapa igual. */}
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(datosEstructurados(direccionBase())).replace(/</g, String.fromCharCode(92) + "u003c") }} />
       <section className="hero grad">
         <svg className="doodles" viewBox="0 0 1200 600" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
           <g fill="none" stroke="#fff" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" opacity={0.75}>
