@@ -13,6 +13,7 @@ const PERMISOS = {
   inscribir: ["direccion"],
   administrar: ["direccion"],
   ver_estudiantes: ["direccion", "coordinacion", "docente", "estudiante", "acudiente"],
+  diagnosticar: ["docente", "estudiante"],
   autorizar: ["acudiente"],
 } satisfies Record<string, Rol[]>;
 export type Accion = keyof typeof PERMISOS;
@@ -44,6 +45,8 @@ export function paso(e: { autorizado_en: unknown; pagado_en: unknown; docente_id
   if (!e.docente_id) return "docente";
   return "listo";
 }
+export const puedeEmpezar = (e: { autorizado_en: unknown; pagado_en: unknown; docente_id: unknown }): boolean =>
+  paso(e) === "listo";
 
 // Cambiar la versión cuando cambie el texto: queda guardado cuál aceptó cada acudiente
 export const AUTORIZACION = {

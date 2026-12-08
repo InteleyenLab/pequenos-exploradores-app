@@ -1,6 +1,7 @@
 import assert from "node:assert";
 import { after, before, test } from "node:test";
 import { pool } from "../lib/db.ts";
+import * as diagnostico from "../lib/diagnostico.ts";
 import * as escuela from "../lib/escuela.ts";
 import type { Usuario } from "../lib/escuela.ts";
 import * as motor from "../lib/motor.ts";
@@ -25,6 +26,11 @@ before(async () => {
   await persona("papa", "acudiente");
   await persona("est1", "estudiante");
   await persona("est2", "estudiante");
+  await persona("estSin", "estudiante");
+  await persona("estPrim", "estudiante");
+  await persona("duena", "direccion");
+  await escuela.activarRolDocente(pool, u.duena, true);
+  u.duena.roles = ["direccion", "docente"];
 
   const r = await pool.query(
     `insert into estudiante (alias, grado, plan, cuenta_id, acudiente_id, docente_id, autorizado_en, autorizado_por, autorizacion_version, pagado_en, pagado_por)
@@ -62,4 +68,84 @@ test("un estudiante tiene como máximo un diagnóstico sin terminar", async () =
 
   await db.query(`update diagnostico set terminado_en = now() where id = $1`, [primero.rows[0].id]);
   await db.query(`insert into diagnostico (estudiante_id, estado) values ($1, $2::jsonb)`, [estListo, estado]);
+  await db.query(`delete from diagnostico where estudiante_id = $1`, [estListo]);
+});
+
+test("preguntaActual entrega solo el enunciado, sin respuesta ni semilla", async () => {
+  const p = await diagnostico.preguntaActual(db, u.est1, estListo);
+  assert.strictEqual(p.terminado, false);
+  assert.deepStrictEqual(Object.keys(p).sort(), ["alias", "numero", "terminado", "texto"]);
+  assert.strictEqual(p.alias, "DiagUno");
+  assert.strictEqual(p.numero, 1);
+  assert.ok(typeof p.texto === "string" && p.texto.length > 0);
+});
+
+test("permisos de diagnóstico niegan otro estudiante, otro docente, otros roles y sin requisitos", async () => {
+  const negado = (pr: Promise<unknown>) => assert.rejects(pr, escuela.SinPermiso);
+
+  for (const quien of [null, u.est2, u.docB, u.papa, u.coord, u.dir]) {
+    await negado(diagnostico.preguntaActual(db, quien, estListo));
+    await negado(diagnostico.responderDiagnostico(db, quien, estListo, null));
+  }
+  await negado(diagnostico.preguntaActual(db, { ...u.est1, debeCambiarClave: true }, estListo));
+  await negado(diagnostico.preguntaActual(db, { ...u.docA, debeCambiarClave: true }, estListo));
+
+  // Requisitos faltantes (sin autorización, sin pago, sin docente)
+  const sinReq = (
+    await db.query(
+      `insert into estudiante (alias, grado, plan, cuenta_id, acudiente_id, docente_id, autorizado_en, pagado_en)
+       values ('SinReq', 8, 'Inicial', $1, $2, null, null, null) returning id`,
+      [u.estSin.id, u.papa.id],
+    )
+  ).rows[0].id as string;
+  await negado(diagnostico.preguntaActual(db, u.estSin, sinReq));
+  await db.query(`update estudiante set autorizado_en = now(), autorizado_por = $2 where id = $1`, [sinReq, u.papa.id]);
+  await negado(diagnostico.preguntaActual(db, u.estSin, sinReq));
+  await db.query(`update estudiante set pagado_en = now(), pagado_por = $2 where id = $1`, [sinReq, u.dir.id]);
+  await negado(diagnostico.preguntaActual(db, u.estSin, sinReq));
+
+  // Grado de primaria
+  const prim = (
+    await db.query(
+      `insert into estudiante (alias, grado, plan, cuenta_id, acudiente_id, docente_id, autorizado_en, pagado_en)
+       values ('Prim', 4, 'Inicial', $1, $2, $3, now(), now()) returning id`,
+      [u.estPrim.id, u.papa.id, u.docA.id],
+    )
+  ).rows[0].id as string;
+  await assert.rejects(diagnostico.preguntaActual(db, u.estPrim, prim), /6° a 11°/);
+
+  // Docente asignado y Dirección con rol doble asignada sí pueden
+  const porDoc = await diagnostico.preguntaActual(db, u.docA, estListo);
+  assert.strictEqual(porDoc.terminado, false);
+
+  await db.query(`update estudiante set docente_id = $2 where id = $1`, [sinReq, u.duena.id]);
+  const porDuena = await diagnostico.preguntaActual(db, u.duena, sinReq);
+  assert.strictEqual(porDuena.terminado, false);
+});
+
+test("responderDiagnostico avanza, acepta No sé y termina sin decir si acertó", async () => {
+  let actual = await diagnostico.preguntaActual(db, u.est1, estListo);
+  assert.strictEqual(actual.terminado, false);
+
+  await assert.rejects(diagnostico.responderDiagnostico(db, u.est1, estListo, "abc"), /Escribe un número/);
+  const sigue = await diagnostico.preguntaActual(db, u.est1, estListo);
+  assert.strictEqual(sigue.terminado, false);
+  if (!sigue.terminado) assert.strictEqual(sigue.numero, 1);
+
+  const p2 = await diagnostico.responderDiagnostico(db, u.est1, estListo, "10");
+  assert.strictEqual(p2.terminado, false);
+  assert.deepStrictEqual(Object.keys(p2).sort(), ["alias", "numero", "terminado", "texto"]);
+  if (!p2.terminado) assert.strictEqual(p2.numero, 2);
+
+  actual = p2;
+  let guard = 0;
+  while (!actual.terminado && guard < motor.MAXIMO + 2) {
+    actual = await diagnostico.responderDiagnostico(db, u.est1, estListo, null);
+    guard++;
+  }
+  assert.strictEqual(actual.terminado, true);
+  assert.deepStrictEqual(Object.keys(actual).sort(), ["alias", "respondidas", "terminado"]);
+
+  const { rows } = await db.query(`select terminado_en from diagnostico where estudiante_id = $1`, [estListo]);
+  assert.ok(rows[0].terminado_en instanceof Date);
 });
