@@ -1,0 +1,187 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { pool } from "../../../lib/db.ts";
+import { fichaDe } from "../../../lib/diagnostico.ts";
+import { SinPermiso } from "../../../lib/escuela.ts";
+import { crearItem, SKILLS, texto as textoFrac, type SkillId } from "../../../lib/motor.ts";
+import { PASOS, paso, ROLES } from "../../../lib/reglas.ts";
+import { usuarioActual } from "../../../lib/sesion.ts";
+import { Salir } from "../../inicio/formularios.tsx";
+import { BotonImprimir } from "./imprimir.tsx";
+
+const nombreSkill = (s: SkillId) => SKILLS[s].nombre;
+
+export default async function FichaEstudiante({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ tanda?: string; vista?: string }>;
+}) {
+  const u = await usuarioActual();
+  if (!u) redirect("/entrar");
+  if (u.debeCambiarClave) redirect("/clave");
+
+  const { id } = await params;
+  const { tanda: tandaRaw, vista } = await searchParams;
+  const tanda = Math.max(0, Number.parseInt(tandaRaw ?? "0", 10) || 0);
+
+  let ficha;
+  try {
+    ficha = await fichaDe(pool, u, id);
+  } catch (e) {
+    if (e instanceof SinPermiso) redirect("/sin-permiso");
+    throw e;
+  }
+
+  const est = ficha.estudiante;
+  const marca = est.grado <= 5 ? "Pequeños Exploradores" : "Exploradores";
+  const pasoEst = paso(est);
+  const volverADocente = u.roles.includes("direccion") && u.roles.includes("docente") && (vista === "docente" || ficha.puedeEditar);
+  const volverHref = volverADocente ? "/inicio?vista=docente" : "/inicio";
+  const rolVisible = volverADocente ? "docente" : u.rol;
+
+  const d = ficha.diagnostico;
+  const r = d?.resumen ?? null;
+  const foco = r ? (r.empezar.length ? r.empezar : r.pendientes.slice(0, 2)) : [];
+
+  const grupo = (titulo: string, clase: string, lista: SkillId[]) =>
+    lista.length > 0 && (
+      <div className={`grupo ${clase}`}>
+        <h3>{titulo}</h3>
+        <ul>
+          {lista.map((s) => (
+            <li key={s}>{nombreSkill(s)}</li>
+          ))}
+        </ul>
+      </div>
+    );
+
+  return (
+    <>
+      <header className="top no-imprimir">
+        <img src="/img/logo.png" width={651} height={160} alt="Escuela Pequeños Exploradores" />
+        <div className="quien">
+          <span>{ROLES[rolVisible] === u.name ? u.name : `${ROLES[rolVisible]}: ${u.name}`}</span>
+          <Salir />
+        </div>
+      </header>
+      <main className="contenido">
+        <div className="barra no-imprimir">
+          <Link href={volverHref}>← Volver</Link>
+          <BotonImprimir />
+        </div>
+
+        <section className="banda">
+          <h1>Ficha de {est.alias}</h1>
+          <p>{marca} · {est.grado}° · Plan {est.plan} · {est.docente ?? "Sin docente"}</p>
+          <span className={`insignia ${pasoEst}`}>{PASOS[pasoEst]}</span>
+        </section>
+
+        {!ficha.tieneDiagnostico ? (
+          <section className="tarjeta">
+            <h2>Primaria</h2>
+            <p>El diagnóstico automático cubre de 6° a 11°. Asigna la práctica según lo que veas en clase.</p>
+          </section>
+        ) : (!d || !d.terminado) && (
+          <section className="tarjeta">
+            <h2>{d ? "Diagnóstico a medias" : "Sin diagnóstico"}</h2>
+            <p>
+              {ficha.puedeEmpezar
+                ? "Puede responderlo aquí contigo o desde su rol de estudiante."
+                : `Antes de empezar: ${PASOS[pasoEst].toLowerCase()}.`}
+            </p>
+            {ficha.puedeEditar && ficha.puedeEmpezar && (
+              <Link className="btn naranja no-imprimir" href={`/diagnostico/${est.id}`}>
+                {d ? "Continuar diagnóstico" : "Aplicar diagnóstico"}
+              </Link>
+            )}
+          </section>
+        )}
+
+        {d && r && (
+          <>
+            <section className="tarjeta destacado">
+              <h2>{d.empezarConGuia.length ? "Empezar por aquí" : "Sin vacíos detectados hasta ahora"}</h2>
+              {d.empezarConGuia.length ? (
+                <ul className="simple">
+                  {d.empezarConGuia.map((item) => (
+                    <li key={item.skill}>
+                      <strong>{item.nombre}</strong>
+                      <p>{item.ensenar}</p>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p>{d.terminado ? "Resolvió bien lo evaluado." : "Faltan preguntas por responder."}</p>
+              )}
+            </section>
+
+            <div className="grupos">
+              {grupo("Por reforzar", "mal", r.vacios)}
+              {grupo("Lo resolvió", "bien", r.dominados)}
+              {grupo("Se supone (no se preguntó)", "", r.supuestos)}
+              {grupo("Sin evaluar", "", r.pendientes)}
+            </div>
+
+            {d.fallos.length > 0 && (
+              <section className="tarjeta">
+                <h2>En qué se equivocó</h2>
+                <div className="tabla">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Ejercicio</th>
+                        <th>Respondió</th>
+                        <th>Correcta</th>
+                        <th>Posible causa</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {d.fallos.map((x, i) => (
+                        <tr key={i}>
+                          <td>{x.texto}</td>
+                          <td data-t="Respondió">{x.dada}</td>
+                          <td data-t="Correcta">{x.esperada}</td>
+                          <td data-t="Posible causa">{x.causa || (x.dada === "No sé" ? "No lo intentó" : "Revisar en clase")}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+            )}
+
+            {foco.length > 0 && (
+              <section className="tarjeta">
+                <h2>Ejercicios para la clase</h2>
+                {foco.slice(0, 3).map((s) => (
+                  <div key={s}>
+                    <h3>{nombreSkill(s)}</h3>
+                    <ol className="ejercicios">
+                      {[0, 1, 2, 3].map((i) => {
+                        const it = crearItem(s, (d.semilla + 100003 * (tanda * 4 + i + 1)) >>> 0);
+                        return (
+                          <li key={i}>
+                            <span>{it.texto}</span>
+                            <span className="clave">R: {textoFrac(it.respuesta)}</span>
+                          </li>
+                        );
+                      })}
+                    </ol>
+                  </div>
+                ))}
+                <Link
+                  className="btn claro no-imprimir"
+                  href={`/estudiante/${est.id}?tanda=${tanda + 1}${volverADocente ? "&vista=docente" : ""}`}
+                >
+                  Otros ejercicios
+                </Link>
+              </section>
+            )}
+          </>
+        )}
+      </main>
+    </>
+  );
+}

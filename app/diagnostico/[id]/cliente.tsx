@@ -5,7 +5,15 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { PreguntaActual } from "../../../lib/diagnostico.ts";
 import { enviarRespuestaDiagnostico } from "../../acciones.ts";
 
-export function ClienteDiagnostico({ estudianteId, inicial }: { estudianteId: string; inicial: PreguntaActual }) {
+export function ClienteDiagnostico({
+  estudianteId,
+  inicial,
+  volverHref,
+}: {
+  estudianteId: string;
+  inicial: PreguntaActual;
+  volverHref: string;
+}) {
   const [pregunta, setPregunta] = useState<PreguntaActual>(inicial);
   const [valor, setValor] = useState("");
   const [aviso, setAviso] = useState("");
@@ -23,7 +31,7 @@ export function ClienteDiagnostico({ estudianteId, inicial }: { estudianteId: st
       <section className="tarjeta centro">
         <h1>¡Listo, {pregunta.alias}!</h1>
         <p>Terminaste el recorrido. Cada respuesta nos ayuda a saber por dónde empezar.</p>
-        <Link className="btn naranja" href="/inicio">Continuar</Link>
+        <Link className="btn naranja" href={volverHref}>Continuar</Link>
       </section>
     );
   }
@@ -97,7 +105,7 @@ export function ClienteDiagnostico({ estudianteId, inicial }: { estudianteId: st
           </button>
         </div>
       </form>
-      <Link className="enlace" href="/inicio">Pausar y seguir otro día</Link>
+      <Link className="enlace" href={volverHref}>Pausar y seguir otro día</Link>
     </section>
   );
 }

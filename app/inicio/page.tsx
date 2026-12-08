@@ -46,6 +46,7 @@ async function Direccion({ u, estudiantes }: { u: Usuario; estudiantes: Estudian
             <input type="hidden" name="pagado" value={e.pagado_en ? "no" : "si"} />
             <button className={e.pagado_en ? "btn claro" : "btn"}>{e.pagado_en ? "Quitar pago" : "Confirmar pago"}</button>
           </form>
+          <Link className="btn claro" href={`/estudiante/${e.id}`}>Ver ficha</Link>
         </article>
       ))}
       <div className="tres">
@@ -59,6 +60,7 @@ async function Direccion({ u, estudiantes }: { u: Usuario; estudiantes: Estudian
 
 function Lista({ titulo, texto, estudiantes, vista }: { titulo: string; texto: string; estudiantes: Estudiante[]; vista: Rol }) {
   const puedeDiagnosticar = vista === "docente" || vista === "estudiante";
+  const conFicha = vista === "docente" || vista === "coordinacion";
   return (
     <>
       <Banda titulo={titulo} texto={texto} />
@@ -69,15 +71,22 @@ function Lista({ titulo, texto, estudiantes, vista }: { titulo: string; texto: s
             <h3>{e.alias} · {e.grado}°</h3>
             <p className="nota">Plan {e.plan} · {e.docente ?? "Sin docente"}</p>
             <Insignia e={e} />
-            {puedeDiagnosticar && puedeEmpezar(e) && tieneDiagnostico(e.grado) && e.diagnostico_estado !== "terminado" && (
-              <Link className="btn naranja" href={`/diagnostico/${e.id}`}>
-                {e.diagnostico_estado === "en_curso"
-                  ? "Continuar diagnóstico"
-                  : vista === "docente"
-                    ? "Aplicar diagnóstico"
-                    : "Empezar diagnóstico"}
-              </Link>
-            )}
+            <div className="acciones-fila">
+              {conFicha && (
+                <Link className="btn claro" href={`/estudiante/${e.id}${vista === "docente" ? "?vista=docente" : ""}`}>
+                  Ver ficha
+                </Link>
+              )}
+              {puedeDiagnosticar && puedeEmpezar(e) && tieneDiagnostico(e.grado) && e.diagnostico_estado !== "terminado" && (
+                <Link className="btn naranja" href={`/diagnostico/${e.id}`}>
+                  {e.diagnostico_estado === "en_curso"
+                    ? "Continuar diagnóstico"
+                    : vista === "docente"
+                      ? "Aplicar diagnóstico"
+                      : "Empezar diagnóstico"}
+                </Link>
+              )}
+            </div>
             {puedeDiagnosticar && e.diagnostico_estado === "terminado" && (
               <p className="nota">Diagnóstico terminado.</p>
             )}

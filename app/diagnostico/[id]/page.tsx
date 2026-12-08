@@ -14,6 +14,8 @@ export default async function PaginaDiagnostico({ params }: { params: Promise<{ 
   if (u.debeCambiarClave) redirect("/clave");
 
   const { id } = await params;
+  const volverHref = u.roles.includes("direccion") && u.roles.includes("docente") ? "/inicio?vista=docente" : "/inicio";
+  const rolVisible = u.roles.includes("docente") ? "docente" : u.rol;
   let inicial: PreguntaActual | null = null;
   let mensajeGrado = "";
 
@@ -33,18 +35,18 @@ export default async function PaginaDiagnostico({ params }: { params: Promise<{ 
       <header className="top">
         <img src="/img/logo.png" width={651} height={160} alt="Escuela Pequeños Exploradores" />
         <div className="quien">
-          <span>{ROLES[u.rol] === u.name ? u.name : `${ROLES[u.rol]}: ${u.name}`}</span>
+          <span>{ROLES[rolVisible] === u.name ? u.name : `${ROLES[rolVisible]}: ${u.name}`}</span>
           <Salir />
         </div>
       </header>
       <main className="contenido">
         {inicial ? (
-          <ClienteDiagnostico estudianteId={id} inicial={inicial} />
+          <ClienteDiagnostico estudianteId={id} inicial={inicial} volverHref={volverHref} />
         ) : (
           <section className="tarjeta centro">
             <h1>Primaria</h1>
             <p>{mensajeGrado}</p>
-            <Link className="btn naranja" href="/inicio">Volver al inicio</Link>
+            <Link className="btn naranja" href={volverHref}>Volver al inicio</Link>
           </section>
         )}
       </main>
