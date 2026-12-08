@@ -1,6 +1,7 @@
 import assert from "node:assert";
 import { test } from "node:test";
 import { partirExpresion } from "../lib/mate.ts";
+import { crearItem } from "../lib/motor.ts";
 
 test("partirExpresion separa fracciones sin romper texto plano ni mixtos", () => {
   assert.deepStrictEqual(partirExpresion("1/2 + 1/3"), [
@@ -33,4 +34,10 @@ test("partirExpresion separa fracciones sin romper texto plano ni mixtos", () =>
   assert.deepStrictEqual(partirExpresion("81 ÷ 9"), [
     { tipo: "texto", valor: "81 ÷ 9" },
   ]);
+
+  for (const sem of [1, 42, 999, 12345]) {
+    const it = crearItem("F4", sem);
+    const fracs = partirExpresion(it.texto).filter((t) => t.tipo === "fraccion");
+    assert.strictEqual(fracs.length, 2);
+  }
 });

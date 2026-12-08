@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { partirExpresion } from "../../../lib/mate.ts";
 import type { PreguntaTarea, ResultadoRespuesta } from "../../../lib/practica.ts";
 import { enviarRespuestaPractica } from "../../acciones.ts";
 import { Expresion, FraccionVertical } from "../../componentes/mate.tsx";
@@ -514,41 +515,64 @@ export function LeccionF4({ tareaId, inicial }: { tareaId: string; inicial: Preg
           </div>
         )}
 
-        {step === 4 && !correccion && !pregunta.terminada && (
-          <div className="centro">
-            <p className="nota">{pregunta.nombre} · {pregunta.orden} de {pregunta.total}</p>
-            {pregunta.esRefuerzo && <p className="insignia docente">Uno parecido, ahora sin ayuda</p>}
-            <PanelPista pista={pista} />
-            <form onSubmit={manejarSubmit}>
-              <div className="leccion-respuesta">
-                <span className="ejercicio"><Expresion texto={`${pregunta.texto} =`} /></span>
-                <div className="leccion-caja">
-                  <input
-                    ref={numRef}
-                    inputMode="numeric"
-                    aria-label="Número de arriba"
-                    value={num}
-                    onChange={(e) => setNum(e.target.value)}
-                    disabled={enviando}
-                  />
-                  <hr />
-                  <input
-                    inputMode="numeric"
-                    aria-label="Número de abajo"
-                    value={den}
-                    onChange={(e) => setDen(e.target.value)}
-                    disabled={enviando}
-                  />
+        {step === 4 && !correccion && !pregunta.terminada && (() => {
+          const fracciones = partirExpresion(pregunta.texto).filter(
+            (t): t is Extract<typeof t, { tipo: "fraccion" }> => t.tipo === "fraccion",
+          );
+          const f1 = fracciones[0], f2 = fracciones[1];
+          const d1 = f1 ? Number(f1.den) : 0, n1 = f1 ? Number(f1.num) : 0;
+          const d2 = f2 ? Number(f2.den) : 0, n2 = f2 ? Number(f2.num) : 0;
+          const mostrarBarras = !pregunta.esRefuerzo && !pista && d1 > 0 && d2 > 0;
+          return (
+            <>
+              {mostrarBarras && (
+                <div>
+                  <div className="leccion-fila">
+                    <div className="leccion-etiqueta"><FraccionVertical num={f1.num} den={f1.den} /></div>
+                    <BarraHtml total={d1} pintadas={n1} cls="a" />
+                  </div>
+                  <div className="leccion-fila">
+                    <div className="leccion-etiqueta"><FraccionVertical num={f2.num} den={f2.den} /></div>
+                    <BarraHtml total={d2} pintadas={n2} cls="c" />
+                  </div>
                 </div>
-                <button className="btn naranja" type="submit" disabled={enviando}>
-                  {enviando ? "Revisando…" : "Revisar"}
-                </button>
+              )}
+              <div className="centro">
+                <p className="nota">{pregunta.nombre} · {pregunta.orden} de {pregunta.total}</p>
+                {pregunta.esRefuerzo && <p className="insignia docente">Uno parecido, ahora sin ayuda</p>}
+                <PanelPista pista={pista} />
+                <form onSubmit={manejarSubmit}>
+                  <div className="leccion-respuesta">
+                    <span className="ejercicio"><Expresion texto={`${pregunta.texto} =`} /></span>
+                    <div className="leccion-caja">
+                      <input
+                        ref={numRef}
+                        inputMode="numeric"
+                        aria-label="Número de arriba"
+                        value={num}
+                        onChange={(e) => setNum(e.target.value)}
+                        disabled={enviando}
+                      />
+                      <hr />
+                      <input
+                        inputMode="numeric"
+                        aria-label="Número de abajo"
+                        value={den}
+                        onChange={(e) => setDen(e.target.value)}
+                        disabled={enviando}
+                      />
+                    </div>
+                    <button className="btn naranja" type="submit" disabled={enviando}>
+                      {enviando ? "Revisando…" : "Revisar"}
+                    </button>
+                  </div>
+                  <p className="aviso" role="alert">{aviso}</p>
+                </form>
+                <Link className="enlace" href="/inicio">Volver al inicio</Link>
               </div>
-              <p className="aviso" role="alert">{aviso}</p>
-            </form>
-            <Link className="enlace" href="/inicio">Volver al inicio</Link>
-          </div>
-        )}
+            </>
+          );
+        })()}
       </section>
 
       {!(step === 4 && pregunta.terminada && !correccion) && (
