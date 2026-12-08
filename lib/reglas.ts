@@ -16,7 +16,12 @@ const PERMISOS = {
   autorizar: ["acudiente"],
 } satisfies Record<string, Rol[]>;
 export type Accion = keyof typeof PERMISOS;
-export const puede = (rol: Rol, accion: Accion): boolean => (PERMISOS[accion] as Rol[]).includes(rol);
+export const rolesDe = (rol: Rol, tambienDocente = false): Rol[] =>
+  rol === "direccion" && tambienDocente ? ["direccion", "docente"] : [rol];
+export const puede = (rol: Rol | Rol[], accion: Accion): boolean => {
+  const lista = Array.isArray(rol) ? rol : [rol];
+  return lista.some((r) => (PERMISOS[accion] as Rol[]).includes(r));
+};
 
 export const PLANES = {
   Inicial: { precio: "$149.000", incluye: "6 clases al mes", pago: "https://biz.payulatam.com/L0f5b88EB9473C2" },

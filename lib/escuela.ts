@@ -3,7 +3,7 @@ import { randomInt, randomUUID } from "node:crypto";
 import { auth } from "./auth.ts";
 import { AUTORIZACION, esPlan, puede, type Accion, type Plan, type Rol } from "./reglas.ts";
 
-export type Usuario = { id: string; rol: Rol; name: string; debeCambiarClave: boolean };
+export type Usuario = { id: string; rol: Rol; roles: Rol[]; name: string; debeCambiarClave: boolean };
 export type Db = { query: (sql: string, valores?: unknown[]) => Promise<{ rows: any[]; rowCount: number | null }> };
 export type Estudiante = {
   id: string; alias: string; grado: number; plan: Plan;
@@ -17,7 +17,7 @@ export class SinPermiso extends Error {
   constructor() { super("Sin permiso"); }
 }
 function exigir(u: Usuario | null, accion: Accion): asserts u is Usuario {
-  if (!u || u.debeCambiarClave || !puede(u.rol, accion)) throw new SinPermiso();
+  if (!u || u.debeCambiarClave || !puede(u.roles, accion)) throw new SinPermiso();
 }
 function unaFila(r: { rowCount: number | null }) {
   if (r.rowCount !== 1) throw new SinPermiso();
@@ -32,9 +32,11 @@ const FILTRO: Record<Rol, string> = {
   estudiante: "e.cuenta_id = $1",
 };
 
-export async function listarEstudiantes(db: Db, u: Usuario | null): Promise<Estudiante[]> {
+export async function listarEstudiantes(db: Db, u: Usuario | null, vista?: Rol): Promise<Estudiante[]> {
   exigir(u, "ver_estudiantes");
-  const filtro = FILTRO[u.rol];
+  const rolActivo = vista ?? u.rol;
+  if (!u.roles.includes(rolActivo)) throw new SinPermiso();
+  const filtro = FILTRO[rolActivo];
   const { rows } = await db.query(
     `select e.id, e.alias, e.grado, e.plan, e.acudiente_id, e.docente_id, e.autorizado_en, e.pagado_en,
             a.name as acudiente, d.name as docente
@@ -50,7 +52,11 @@ export async function listarEstudiantes(db: Db, u: Usuario | null): Promise<Estu
 
 export async function listarPorRol(db: Db, u: Usuario | null, rol: "docente" | "acudiente") {
   exigir(u, "administrar");
-  const { rows } = await db.query(`select id, name, username from "user" where rol = $1 order by name`, [rol]);
+  const sql =
+    rol === "docente"
+      ? `select id, name, username from "user" where rol = 'docente' or (rol = 'direccion' and tambien_docente = true) order by name`
+      : `select id, name, username from "user" where rol = 'acudiente' order by name`;
+  const { rows } = await db.query(sql);
   return rows as { id: string; name: string; username: string }[];
 }
 
@@ -70,11 +76,19 @@ export async function cambiarPlan(db: Db, u: Usuario | null, estudianteId: strin
 
 export async function asignarDocente(db: Db, u: Usuario | null, estudianteId: string, docenteId: string) {
   exigir(u, "administrar");
-  // Solo se puede asignar a quien de verdad es docente
+  // Solo se puede asignar a quien de verdad es docente (o a Dirección con rol doble)
   unaFila(await db.query(
     `update estudiante set docente_id = nullif($2, '')
-      where id = $1 and ($2 = '' or exists (select 1 from "user" where id = $2 and rol = 'docente'))`,
+      where id = $1 and ($2 = '' or exists (select 1 from "user" where id = $2 and (rol = 'docente' or (rol = 'direccion' and tambien_docente = true))))`,
     [estudianteId, docenteId],
+  ));
+}
+
+export async function activarRolDocente(db: Db, u: Usuario | null, activo: boolean) {
+  exigir(u, "administrar");
+  unaFila(await db.query(
+    `update "user" set tambien_docente = $2 where id = $1 and rol = 'direccion'`,
+    [u.id, activo],
   ));
 }
 

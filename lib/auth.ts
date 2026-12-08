@@ -11,6 +11,7 @@ export const auth = betterAuth({
     additionalFields: {
       rol: { type: "string", required: true, input: false, defaultValue: "estudiante" },
       debe_cambiar_clave: { type: "boolean", required: true, input: false, defaultValue: false },
+      tambien_docente: { type: "boolean", required: true, input: false, defaultValue: false },
     },
   },
   hooks: {

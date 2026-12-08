@@ -14,7 +14,7 @@ let alfa: string; // estudiante de prueba
 async function persona(clave: string, rol: Usuario["rol"]) {
   const c = await escuela.crearCuenta(rol, `T ${clave}`);
   creadas.push(c.id);
-  u[clave] = { id: c.id, rol, name: `T ${clave}`, debeCambiarClave: false };
+  u[clave] = { id: c.id, rol, roles: [rol], name: `T ${clave}`, debeCambiarClave: false };
   return c;
 }
 
@@ -132,7 +132,7 @@ test("clave inicial o regenerada obliga a cambiarla antes de actuar", async () =
   const inicial = await pool.query(`select debe_cambiar_clave from "user" where id = $1`, [nueva.id]);
   assert.strictEqual(inicial.rows[0].debe_cambiar_clave, true);
 
-  const docPendiente: Usuario = { id: nueva.id, rol: "docente", name: "T Nueva", debeCambiarClave: true };
+  const docPendiente: Usuario = { id: nueva.id, rol: "docente", roles: ["docente"], name: "T Nueva", debeCambiarClave: true };
   await negado(escuela.listarEstudiantes(db, docPendiente));
 
   const dirPendiente: Usuario = { ...u.dir, debeCambiarClave: true };
@@ -174,7 +174,7 @@ test("clave inicial o regenerada obliga a cambiarla antes de actuar", async () =
 test("cambiar la clave cierra las demás sesiones y mantiene la actual", async () => {
   const cuenta = await escuela.crearCuenta("docente", "T Sesiones");
   creadas.push(cuenta.id);
-  const docente: Usuario = { id: cuenta.id, rol: "docente", name: "T Sesiones", debeCambiarClave: true };
+  const docente: Usuario = { id: cuenta.id, rol: "docente", roles: ["docente"], name: "T Sesiones", debeCambiarClave: true };
 
   const s1 = await auth.api.signInUsername({
     body: { username: cuenta.credencial.usuario, password: cuenta.credencial.clave },
@@ -196,4 +196,47 @@ test("cambiar la clave cierra las demás sesiones y mantiene la actual", async (
   assert.ok(actual);
   assert.strictEqual((actual.user as { debe_cambiar_clave?: unknown }).debe_cambiar_clave, false);
   assert.strictEqual(await auth.api.getSession({ headers: headers2 }), null);
+});
+
+test("Dirección también puede actuar como Docente sin dos cuentas", async () => {
+  const duena = await escuela.crearCuenta("direccion", "T Dueña");
+  creadas.push(duena.id);
+  const duenaU: Usuario = { id: duena.id, rol: "direccion", roles: ["direccion"], name: "T Dueña", debeCambiarClave: false };
+
+  await negado(escuela.asignarDocente(db, u.dir, alfa, duena.id));
+  await negado(escuela.listarEstudiantes(db, duenaU, "docente"));
+
+  for (const quien of [u.coord, u.docA, u.papaA, u.hijo, null]) {
+    await negado(escuela.activarRolDocente(db, quien, true));
+  }
+
+  await escuela.activarRolDocente(db, duenaU, true);
+  const duenaDoble: Usuario = { ...duenaU, roles: ["direccion", "docente"] };
+
+  const docentes = await escuela.listarPorRol(db, duenaDoble, "docente");
+  assert.ok(docentes.some((d) => d.id === duena.id));
+
+  await escuela.asignarDocente(db, duenaDoble, alfa, duena.id);
+  const comoDir = await escuela.listarEstudiantes(db, duenaDoble, "direccion");
+  const comoDoc = await escuela.listarEstudiantes(db, duenaDoble, "docente");
+  assert.ok(comoDir.some((e) => e.id === alfa));
+  assert.ok(comoDoc.some((e) => e.id === alfa));
+
+  // Otro estudiante sin asignar a ella no aparece en su vista docente
+  const otroHijo = await escuela.crearCuenta("estudiante", "T Beta");
+  creadas.push(otroHijo.id);
+  const beta = (
+    await db.query(
+      `insert into estudiante (alias, grado, plan, cuenta_id, acudiente_id) values ('Beta', 7, 'Inicial', $1, $2) returning id`,
+      [otroHijo.id, u.papaB.id],
+    )
+  ).rows[0].id;
+  const dirBeta = await escuela.listarEstudiantes(db, duenaDoble, "direccion");
+  const docBeta = await escuela.listarEstudiantes(db, duenaDoble, "docente");
+  assert.ok(dirBeta.some((e) => e.id === beta));
+  assert.ok(!docBeta.some((e) => e.id === beta));
+
+  await negado(escuela.listarEstudiantes(db, u.docA, "direccion"));
+  const duenaPendiente: Usuario = { ...duenaDoble, debeCambiarClave: true };
+  await negado(escuela.listarEstudiantes(db, duenaPendiente, "docente"));
 });

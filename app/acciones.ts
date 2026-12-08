@@ -22,6 +22,10 @@ export async function marcarPago(f: FormData) {
   await escuela.marcarPago(pool, await usuarioActual(), texto(f, "id"), texto(f, "pagado") === "si");
   revalidatePath("/inicio");
 }
+export async function cambiarTambienDocente(f: FormData) {
+  await escuela.activarRolDocente(pool, await usuarioActual(), texto(f, "activo") === "si");
+  revalidatePath("/inicio");
+}
 export async function autorizar(f: FormData) {
   if (!f.get("acepto") || !f.get("informado")) return;
   await escuela.autorizar(pool, await usuarioActual(), texto(f, "id"));

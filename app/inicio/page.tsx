@@ -1,9 +1,10 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { pool } from "../../lib/db.ts";
 import { listarCuentas, listarEstudiantes, listarPorRol, type Estudiante, type Usuario } from "../../lib/escuela.ts";
-import { AUTORIZACION, PASOS, PLANES, ROLES, paso, type Paso } from "../../lib/reglas.ts";
+import { AUTORIZACION, PASOS, PLANES, ROLES, esRol, paso, type Paso } from "../../lib/reglas.ts";
 import { usuarioActual } from "../../lib/sesion.ts";
-import { asignarDocente, autorizar, cambiarPlan, marcarPago } from "../acciones.ts";
+import { asignarDocente, autorizar, cambiarPlan, cambiarTambienDocente, marcarPago } from "../acciones.ts";
 import { ClavePerdida, Inscripcion, NuevoDocente, Salir, Selector } from "./formularios.tsx";
 
 const Insignia = ({ e }: { e: Estudiante }) => <span className={`insignia ${paso(e)}`}>{PASOS[paso(e)]}</span>;
@@ -18,9 +19,18 @@ async function Direccion({ u, estudiantes }: { u: Usuario; estudiantes: Estudian
     listarCuentas(pool, u),
   ]);
   const planes = Object.keys(PLANES);
+  const esTambienDocente = u.roles.includes("docente");
   return (
     <>
       <Banda titulo="Dirección" texto="El camino de cada estudiante hasta empezar sus clases." />
+      <form className="tarjeta fila-doble" action={cambiarTambienDocente}>
+        <div>
+          <h3>Mi rol en la plataforma</h3>
+          <p className="nota">{esTambienDocente ? "Esta cuenta también puede entrar como Docente." : "Activa esta opción si también das clases."}</p>
+        </div>
+        <input type="hidden" name="activo" value={esTambienDocente ? "no" : "si"} />
+        <button className={esTambienDocente ? "btn claro" : "btn"}>{esTambienDocente ? "Dejar de ser docente" : "También doy clases"}</button>
+      </form>
       <div className="cifras">
         {(Object.keys(PASOS) as Paso[]).map((p) => (
           <div key={p} className={`cifra ${p}`}><strong>{estudiantes.filter((e) => paso(e) === p).length}</strong><span>{PASOS[p]}</span></div>
@@ -109,23 +119,38 @@ function Acudiente({ estudiantes }: { estudiantes: Estudiante[] }) {
   );
 }
 
-export default async function Inicio() {
+export default async function Inicio({ searchParams }: { searchParams: Promise<{ vista?: string }> }) {
   const u = await usuarioActual();
   if (!u) redirect("/entrar");
   if (u.debeCambiarClave) redirect("/clave");
-  const estudiantes = await listarEstudiantes(pool, u);
+  const { vista } = await searchParams;
+  if (vista && (!esRol(vista) || !u.roles.includes(vista))) redirect("/sin-permiso");
+  const vistaActiva = vista && esRol(vista) ? vista : u.rol;
+  const estudiantes = await listarEstudiantes(pool, u, vistaActiva);
   return (
     <>
       <header className="top">
         <img src="/img/logo.png" width={651} height={160} alt="Escuela Pequeños Exploradores" />
-        <div className="quien"><span>{ROLES[u.rol] === u.name ? u.name : `${ROLES[u.rol]}: ${u.name}`}</span><Salir /></div>
+        <div className="quien">
+          {u.roles.length > 1 && (
+            <nav className="vistas" aria-label="Cambiar vista">
+              {u.roles.map((r) => (
+                <Link key={r} href={`/inicio?vista=${r}`} className={vistaActiva === r ? "btn" : "btn claro"} aria-current={vistaActiva === r ? "page" : undefined}>
+                  {ROLES[r]}
+                </Link>
+              ))}
+            </nav>
+          )}
+          <span>{ROLES[vistaActiva] === u.name ? u.name : `${ROLES[vistaActiva]}: ${u.name}`}</span>
+          <Salir />
+        </div>
       </header>
       <main className="contenido">
-        {u.rol === "direccion" && <Direccion u={u} estudiantes={estudiantes} />}
-        {u.rol === "coordinacion" && <Lista titulo="Coordinación" texto="Vista de consulta: en qué paso va cada estudiante." estudiantes={estudiantes} />}
-        {u.rol === "docente" && <Lista titulo="Mis estudiantes" texto="El diagnóstico y las clases llegan en la segunda entrega." estudiantes={estudiantes} />}
-        {u.rol === "estudiante" && <Lista titulo={`¡Hola, ${u.name}!`} texto="Tu diagnóstico y tu práctica llegan muy pronto." estudiantes={estudiantes} />}
-        {u.rol === "acudiente" && <Acudiente estudiantes={estudiantes} />}
+        {vistaActiva === "direccion" && <Direccion u={u} estudiantes={estudiantes} />}
+        {vistaActiva === "coordinacion" && <Lista titulo="Coordinación" texto="Vista de consulta: en qué paso va cada estudiante." estudiantes={estudiantes} />}
+        {vistaActiva === "docente" && <Lista titulo="Mis estudiantes" texto="El diagnóstico y las clases llegan en la segunda entrega." estudiantes={estudiantes} />}
+        {vistaActiva === "estudiante" && <Lista titulo={`¡Hola, ${u.name}!`} texto="Tu diagnóstico y tu práctica llegan muy pronto." estudiantes={estudiantes} />}
+        {vistaActiva === "acudiente" && <Acudiente estudiantes={estudiantes} />}
       </main>
     </>
   );
