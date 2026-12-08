@@ -1,6 +1,7 @@
 // Operaciones sobre los datos. Cada una comprueba el permiso antes de tocar nada.
 import { randomInt, randomUUID } from "node:crypto";
 import { auth } from "./auth.ts";
+import { anotar } from "./privacidad.ts";
 import { AUTORIZACION, esPlan, puede, type Accion, type Plan, type Rol } from "./reglas.ts";
 
 export type Usuario = { id: string; rol: Rol; roles: Rol[]; name: string; debeCambiarClave: boolean };
@@ -72,6 +73,7 @@ export async function cambiarPlan(db: Db, u: Usuario | null, estudianteId: strin
   exigir(u, "administrar");
   if (!esPlan(plan)) throw new Error("Plan no válido");
   unaFila(await db.query(`update estudiante set plan = $2 where id = $1`, [estudianteId, plan]));
+  await anotar(db, u.id, "plan", `estudiante:${estudianteId}:${plan}`);
 }
 
 export async function asignarDocente(db: Db, u: Usuario | null, estudianteId: string, docenteId: string) {
@@ -82,6 +84,7 @@ export async function asignarDocente(db: Db, u: Usuario | null, estudianteId: st
       where id = $1 and ($2 = '' or exists (select 1 from "user" where id = $2 and (rol = 'docente' or (rol = 'direccion' and tambien_docente = true))))`,
     [estudianteId, docenteId],
   ));
+  await anotar(db, u.id, "docente", `estudiante:${estudianteId}:${docenteId || "ninguno"}`);
 }
 
 export async function activarRolDocente(db: Db, u: Usuario | null, activo: boolean) {
@@ -90,6 +93,7 @@ export async function activarRolDocente(db: Db, u: Usuario | null, activo: boole
     `update "user" set tambien_docente = $2 where id = $1 and rol = 'direccion'`,
     [u.id, activo],
   ));
+  await anotar(db, u.id, "rol_docente", `cuenta:${u.id}:${activo ? "si" : "no"}`);
 }
 
 export async function marcarPago(db: Db, u: Usuario | null, estudianteId: string, pagado: boolean) {
@@ -98,6 +102,7 @@ export async function marcarPago(db: Db, u: Usuario | null, estudianteId: string
     `update estudiante set pagado_en = case when $2 then now() end, pagado_por = case when $2 then $3 end where id = $1`,
     [estudianteId, pagado, u.id],
   ));
+  await anotar(db, u.id, "pago", `estudiante:${estudianteId}:${pagado ? "si" : "no"}`);
 }
 
 export async function autorizar(db: Db, u: Usuario | null, estudianteId: string) {
@@ -107,6 +112,7 @@ export async function autorizar(db: Db, u: Usuario | null, estudianteId: string)
       where id = $1 and acudiente_id = $2 and autorizado_en is null`,
     [estudianteId, u.id, AUTORIZACION.version],
   ));
+  await anotar(db, u.id, "autorizar", `estudiante:${estudianteId}:${AUTORIZACION.version}`);
 }
 
 // ---------- Cuentas ----------
@@ -132,9 +138,11 @@ function limpio(texto: string, campo: string) {
   return t;
 }
 
-export async function crearDocente(u: Usuario | null, nombre: string) {
+export async function crearDocente(db: Db, u: Usuario | null, nombre: string) {
   exigir(u, "inscribir");
-  return (await crearCuenta("docente", limpio(nombre, "Nombre"))).credencial;
+  const creada = await crearCuenta("docente", limpio(nombre, "Nombre"));
+  await anotar(db, u.id, "crear_docente", `cuenta:${creada.id}`);
+  return creada.credencial;
 }
 
 export async function inscribir(
@@ -161,10 +169,11 @@ export async function inscribir(
     const e = await crearCuenta("estudiante", alias);
     creadas.push(e.id);
     credenciales.push(e.credencial);
-    await db.query(
-      `insert into estudiante (alias, grado, plan, cuenta_id, acudiente_id) values ($1, $2, $3, $4, $5)`,
+    const { rows } = await db.query(
+      `insert into estudiante (alias, grado, plan, cuenta_id, acudiente_id) values ($1, $2, $3, $4, $5) returning id`,
       [alias, d.grado, d.plan, e.id, acudienteId],
     );
+    await anotar(db, u.id, "inscribir", `estudiante:${rows[0].id}`);
     return credenciales;
   } catch (error) {
     for (const id of creadas) await borrarCuenta(db, id);
@@ -182,6 +191,7 @@ export async function nuevaClavePara(db: Db, u: Usuario | null, cuentaId: string
   await ctx.internalAdapter.updatePassword(cuentaId, await ctx.password.hash(clave));
   await db.query(`update "user" set debe_cambiar_clave = true where id = $1`, [cuentaId]);
   await db.query(`delete from session where "userId" = $1`, [cuentaId]);
+  await anotar(db, u.id, "clave_nueva", `cuenta:${cuentaId}`);
   return { nombre: rows[0].name, usuario: rows[0].username, clave };
 }
 
@@ -195,4 +205,5 @@ export async function cambiarMiClave(db: Db, u: Usuario | null, headers: Headers
   });
   await auth.api.revokeOtherSessions({ headers });
   await db.query(`update "user" set debe_cambiar_clave = false where id = $1`, [u.id]);
+  await anotar(db, u.id, "clave_propia", `cuenta:${u.id}`);
 }

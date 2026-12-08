@@ -41,6 +41,7 @@ after(async () => {
   await db.query("rollback");
   db.release();
   await pool.query(`delete from estudiante where id = $1`, [alfa]);
+  await pool.query(`delete from auditoria where usuario_id = any($1)`, [creadas]);
   await pool.query(`delete from "user" where id = any($1)`, [creadas]);
   await pool.end();
 });
@@ -60,7 +61,7 @@ test("solo Dirección administra", async () => {
     await negado(escuela.cambiarPlan(db, quien, alfa, "Avanzado"));
     await negado(escuela.asignarDocente(db, quien, alfa, u.docA.id));
     await negado(escuela.inscribir(db, quien, { alias: "X", grado: 6, plan: "Inicial", acudiente: "Y" }));
-    await negado(escuela.crearDocente(quien, "X"));
+    await negado(escuela.crearDocente(db, quien, "X"));
     await negado(escuela.nuevaClavePara(db, quien, u.papaA.id));
   }
 });
@@ -141,7 +142,7 @@ test("clave inicial o regenerada obliga a cambiarla antes de actuar", async () =
   await negado(escuela.asignarDocente(db, dirPendiente, alfa, u.docA.id));
   await negado(escuela.marcarPago(db, dirPendiente, alfa, true));
   await negado(escuela.inscribir(db, dirPendiente, { alias: "X", grado: 6, plan: "Inicial", acudiente: "Y" }));
-  await negado(escuela.crearDocente(dirPendiente, "X"));
+  await negado(escuela.crearDocente(db, dirPendiente, "X"));
   await negado(escuela.nuevaClavePara(db, dirPendiente, nueva.id));
 
   const acPendiente: Usuario = { ...u.papaA, debeCambiarClave: true };
@@ -239,4 +240,62 @@ test("Dirección también puede actuar como Docente sin dos cuentas", async () =
   await negado(escuela.listarEstudiantes(db, u.docA, "direccion"));
   const duenaPendiente: Usuario = { ...duenaDoble, debeCambiarClave: true };
   await negado(escuela.listarEstudiantes(db, duenaPendiente, "docente"));
+});
+
+test("las acciones importantes dejan registro en auditoria", async () => {
+  await escuela.cambiarPlan(db, u.dir, alfa, "Intermedio");
+  await escuela.asignarDocente(db, u.dir, alfa, u.docA.id);
+  await escuela.marcarPago(db, u.dir, alfa, true);
+
+  const credInscripcion = await escuela.inscribir(db, u.dir, { alias: "AudEst", grado: 6, plan: "Inicial", acudienteId: u.papaA.id });
+  const credDocente = await escuela.crearDocente(db, u.dir, "AudDoc");
+  const audCuenta = await escuela.crearCuenta("docente", "AudClave");
+  creadas.push(audCuenta.id);
+  for (const c of [...credInscripcion, credDocente]) {
+    const r = await pool.query(`select id from "user" where username = $1`, [c.usuario]);
+    if (r.rows[0]) creadas.push(r.rows[0].id);
+  }
+
+  const audEst = (await db.query(`select id from estudiante where alias = 'AudEst'`)).rows[0].id as string;
+  await escuela.autorizar(db, u.papaA, audEst);
+  const regen = await escuela.nuevaClavePara(db, u.dir, u.docB.id);
+
+  const s = await auth.api.signInUsername({
+    body: { username: audCuenta.credencial.usuario, password: audCuenta.credencial.clave },
+    returnHeaders: true,
+  });
+  const headers = new Headers({ cookie: s.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ") });
+  await escuela.cambiarMiClave(
+    db,
+    { id: audCuenta.id, rol: "docente", roles: ["docente"], name: "AudClave", debeCambiarClave: true },
+    headers,
+    audCuenta.credencial.clave,
+    "clave-auditoria-2026",
+  );
+
+  // Acción rechazada no debe dejar fila
+  await negado(escuela.marcarPago(db, u.docA, alfa, false));
+
+  const { rows } = await db.query(
+    `select usuario_id, accion, objeto, creado_en from auditoria where usuario_id = any($1) order by creado_en`,
+    [[u.dir.id, u.papaA.id, audCuenta.id, u.docA.id]],
+  );
+  const esperadas: [string, string][] = [
+    [u.dir.id, "plan"],
+    [u.dir.id, "docente"],
+    [u.dir.id, "pago"],
+    [u.papaA.id, "autorizar"],
+    [u.dir.id, "inscribir"],
+    [u.dir.id, "crear_docente"],
+    [u.dir.id, "clave_nueva"],
+    [audCuenta.id, "clave_propia"],
+  ];
+  for (const [uid, acc] of esperadas) {
+    const fila = rows.find((r) => r.usuario_id === uid && r.accion === acc);
+    assert.ok(fila, `Falta auditoria para ${acc}`);
+    assert.ok(fila.objeto && typeof fila.objeto === "string");
+    assert.ok(fila.creado_en instanceof Date);
+    assert.ok(!fila.objeto.includes(regen.clave) && !fila.objeto.includes("clave-auditoria-2026"));
+  }
+  assert.ok(!rows.some((r) => r.usuario_id === u.docA.id));
 });

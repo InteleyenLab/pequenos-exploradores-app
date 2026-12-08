@@ -58,7 +58,7 @@ export async function inscribir(_: Resultado, f: FormData) {
   );
 }
 export async function crearDocente(_: Resultado, f: FormData) {
-  return conResultado(async () => [await escuela.crearDocente(await usuarioActual(), texto(f, "nombre"))]);
+  return conResultado(async () => [await escuela.crearDocente(pool, await usuarioActual(), texto(f, "nombre"))]);
 }
 export async function nuevaClave(_: Resultado, f: FormData) {
   return conResultado(async () => [await escuela.nuevaClavePara(pool, await usuarioActual(), texto(f, "cuenta"))]);
