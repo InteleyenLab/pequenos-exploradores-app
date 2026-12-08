@@ -369,7 +369,7 @@ test("entrar: 10 intentos por minuto desde la misma conexión y el 11 espera", a
   const ip = `203.0.113.${1 + Math.floor(Math.random() * 250)}`;
   const intentar = () => auth.handler(new Request(`${process.env.BETTER_AUTH_URL ?? "http://localhost:3100"}/api/auth/sign-in/username`, {
     method: "POST",
-    headers: { "content-type": "application/json", origin: process.env.BETTER_AUTH_URL ?? "http://localhost:3100", "x-forwarded-for": ip },
+    headers: { "content-type": "application/json", origin: process.env.BETTER_AUTH_URL ?? "http://localhost:3100", "x-real-ip": ip },
     body: JSON.stringify({ username: "no.existe", password: "clave-que-no-es" }),
   }));
   await pool.query(`delete from "rateLimit" where key like $1`, [`${ip}%`]);

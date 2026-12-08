@@ -23,6 +23,9 @@ export const auth = betterAuth({
   },
   // admin() se usa solo para crear cuentas desde el servidor; ningún usuario tiene su rol "admin"
   plugins: [username({ immutableUsername: true }), admin()],
+  // Hostinger escribe aquí la dirección real del visitante y reemplaza lo que este mande.
+  // x-forwarded-for no sirve: llega con varias direcciones y el visitante puede agregar las suyas.
+  advanced: { ipAddress: { ipAddressHeaders: ["x-real-ip"] } },
   rateLimit: {
     enabled: true,
     storage: "database",
