@@ -30,7 +30,7 @@ export default function Nosotros() {
             <br />
             Emprendedora
           </p>
-          <Image src="/img/explorador.png" width={720} height={820} sizes="190px" alt="" />
+          <Image src="/img/explorador.png" width={720} height={820} unoptimized alt="" />
         </div>
         <blockquote>
           “En el libro de la vida, cada niño es una página en blanco esperando ser escrita con historias de grandeza.”

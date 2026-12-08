@@ -1,6 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { datosEstructurados } from "../../lib/publico.ts";
+import { PLANES, pesos, precioDe } from "../../lib/reglas.ts";
+import { urlWhatsApp } from "../../lib/whatsapp.ts";
 import { SITIO, direccionBase } from "../../lib/sitio.ts";
 import { Marco } from "./marco.tsx";
 
@@ -16,12 +18,17 @@ export const metadata = {
   robots: { index: !!SITIO, follow: !!SITIO },
 };
 
-const ACCESOS = [
-  ["c1", "/metodologia", "Metodología", "Cómo aprende y qué materias enseñamos."],
-  ["c2", "/planes", "Planes", "Elige cuántas clases quieres y mira el precio."],
-  ["c6", "/nosotros", "Nosotros", "Quién enseña y hacia dónde vamos."],
-  ["c4", "/contacto", "Contacto", "Cuéntanos qué necesita."],
+const PASOS = [
+  ["🔎", "Descubrimos dónde está", "Un diagnóstico corto muestra qué domina y qué conviene reforzar. No es una nota."],
+  ["🎮", "Practica jugando", "Retos cortos desde el celular, con pistas cuando se traba y premios por constancia."],
+  ["👩‍🏫", "Su docente le acompaña", "Clases uno a uno, virtuales o en casa, y la familia ve el avance."],
 ];
+
+const OFERTA = [
+  ["Explorador", "Practica a su ritmo en la plataforma, sin docente."],
+  ["Guía Virtual", "Plataforma y clases virtuales de una hora, uno a uno."],
+  ["Guía en Casa", "Plataforma y clases de una hora en tu casa."],
+] as const;
 
 export default function Inicio() {
   return (
@@ -72,9 +79,14 @@ export default function Inicio() {
               <Link className="btn btn-orange" href="/contacto">Escríbenos</Link>{" "}
               <Link className="btn btn-white" href="/planes">Ver planes</Link>
             </p>
+            <ul className="sellos">
+              <li>De 1° a 11°</li>
+              <li>Uno a uno</li>
+              <li>Virtual o en casa</li>
+            </ul>
           </div>
           <div className="hero-art">
-            <Image src="/img/explorador.png" width={720} height={820} sizes="360px" loading="eager" alt="" />
+            <Image src="/img/explorador.png" width={720} height={820} unoptimized loading="eager" alt="" />
           </div>
         </div>
 
@@ -98,15 +110,45 @@ export default function Inicio() {
         </svg>
       </section>
 
-      <section aria-label="Conoce la escuela">
-        <div className="tiles accesos">
-          {ACCESOS.map(([color, href, titulo, texto]) => (
-            <Link key={href} href={href} className={color}>
-              <h2>{titulo}</h2>
-              <p>{texto}</p>
-              <span aria-hidden="true">→</span>
-            </Link>
-          ))}
+      <section className="franja">
+        <div className="wrap">
+          <h2>Así aprende con nosotros</h2>
+          <p className="bajada">Matemáticas en la plataforma; en las clases, también lengua y biología.</p>
+          <ol className="trio">
+            {PASOS.map(([icono, titulo, texto]) => (
+              <li key={titulo}>
+                <span className="icono" aria-hidden="true">{icono}</span>
+                <h3>{titulo}</h3>
+                <p>{texto}</p>
+              </li>
+            ))}
+          </ol>
+          <p className="cierre" style={{ marginTop: 22 }}><Link href="/metodologia">Ver la metodología y el mapa de temas →</Link></p>
+        </div>
+      </section>
+
+      <section className="franja suave">
+        <div className="wrap">
+          <h2>Elige cómo quieres aprender</h2>
+          <p className="bajada">Precios al mes, en pesos colombianos.</p>
+          <ul className="trio">
+            {OFERTA.map(([plan, texto]) => (
+              <li key={plan}>
+                <h3>{plan}</h3>
+                <p className="precio">{PLANES[plan].conDocente ? "Desde " : ""}{pesos(precioDe(plan))}</p>
+                <p>{texto}</p>
+                <Link className="btn btn-entrar" href="/planes">Ver detalles</Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      <section className="franja cierre">
+        <div className="wrap">
+          <h2>¿Hablamos?</h2>
+          <p>Cuéntanos en qué grado va y qué le está costando.</p>
+          <a className="btn btn-orange" href={urlWhatsApp("Hola, quiero información sobre las clases de refuerzo.")} target="_blank" rel="noopener noreferrer">Escribir por WhatsApp</a>
         </div>
       </section>
     </Marco>

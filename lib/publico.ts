@@ -7,8 +7,9 @@ export const NOMBRE = "Escuela Pequeños Exploradores";
 export const RESUMEN =
   "Clases de refuerzo uno a uno de matemáticas, lengua y biología, virtuales o en casa, para primaria y bachillerato en Colombia.";
 export const CORREO = "info.pexploradores@gmail.com";
-// Direcciones de las redes sociales de la escuela. Vacío hasta tenerlas: no se inventan.
-export const REDES: string[] = [];
+export const FACEBOOK = "https://www.facebook.com/pexploradores";
+// Perfiles de la escuela; solo los que existen
+export const REDES: string[] = [FACEBOOK];
 
 const PAGINAS = [
   ["/metodologia", "Metodología", "Cómo aprende cada estudiante y qué materias se enseñan."],
