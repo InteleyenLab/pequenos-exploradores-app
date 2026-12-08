@@ -3,7 +3,7 @@ import { randomInt } from "node:crypto";
 import { SinPermiso, type Db, type Usuario } from "./escuela.ts";
 import { actual, iniciar, leer, resumen, responder, SKILLS, tieneDiagnostico, type EstadoDiagnostico, type ResumenDiagnostico, type SkillId } from "./motor.ts";
 import { asignarSiguienteAutomatica } from "./practica.ts";
-import { puede, puedeEmpezar, type Plan } from "./reglas.ts";
+import { puede, puedeEmpezar, sqlAutorizado, type Plan } from "./reglas.ts";
 
 export type PreguntaActual =
   | { terminado: true; alias: string; respondidas: number }
@@ -27,7 +27,7 @@ type FilaDiagnostico = {
 async function cargarEstudianteAutorizado(db: Db, u: Usuario | null, estudianteId: string): Promise<FilaEstudiante> {
   if (!u || u.debeCambiarClave || !puede(u.roles, "diagnosticar")) throw new SinPermiso();
   const { rows } = await db.query(
-    `select id, alias, grado, autorizado_en, pago_vigente(id) as pagado_en, docente_id
+    `select id, alias, grado, ${sqlAutorizado()}, pago_vigente(id) as pagado_en, docente_id
        from estudiante
       where id = $1 and (cuenta_id = $2 or docente_id = $2)`,
     [estudianteId, u.id],
@@ -159,7 +159,7 @@ export async function fichaDe(db: Db, u: Usuario | null, estudianteId: string): 
   if (!u || u.debeCambiarClave || !puede(u.roles, "ver_ficha")) throw new SinPermiso();
   const veTodos = u.roles.includes("direccion") || u.roles.includes("coordinacion");
   const { rows } = await db.query(
-    `select e.id, e.alias, e.grado, e.plan, e.docente_id, e.autorizado_en, pago_vigente(e.id) as pagado_en,
+    `select e.id, e.alias, e.grado, e.plan, e.docente_id, ${sqlAutorizado("e.")}, pago_vigente(e.id) as pagado_en,
             a.name as acudiente, d.name as docente
        from estudiante e
        join "user" a on a.id = e.acudiente_id

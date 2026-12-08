@@ -6,6 +6,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { pool } from "../lib/db.ts";
 import { responderDiagnostico, type PreguntaActual } from "../lib/diagnostico.ts";
+import { borrarEstudiante } from "../lib/datos.ts";
 import * as escuela from "../lib/escuela.ts";
 import * as practica from "../lib/practica.ts";
 import { usuarioActual } from "../lib/sesion.ts";
@@ -42,6 +43,25 @@ export async function autorizar(f: FormData) {
   if (!f.get("acepto") || !f.get("informado")) return;
   await escuela.autorizar(pool, await usuarioActual(), texto(f, "id"));
   revalidatePath("/inicio");
+}
+
+export async function retirarAutorizacion(f: FormData) {
+  if (!f.get("entiendo")) return;
+  await escuela.retirarAutorizacion(pool, await usuarioActual(), texto(f, "id"));
+  revalidatePath("/inicio");
+}
+
+export async function borrarDatos(_: ResultadoAviso, f: FormData): Promise<{ error?: string; ok?: string }> {
+  try {
+    await borrarEstudiante(pool, await usuarioActual(), texto(f, "id"), texto(f, "confirmacion"));
+  } catch (e) {
+    if (e instanceof escuela.SinPermiso) return { error: "No tienes permiso para esto." };
+    if (e instanceof Error && /escribe el apodo/.test(e.message)) return { error: e.message };
+    console.error(e);
+    return { error: "No se pudo borrar." };
+  }
+  revalidatePath("/inicio");
+  return { ok: "Datos borrados." };
 }
 
 export type Resultado = { error?: string; credenciales?: escuela.Credencial[] };

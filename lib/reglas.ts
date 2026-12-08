@@ -58,3 +58,7 @@ export const AUTORIZACION = {
   texto:
     "La escuela guarda el apodo, el grado, las respuestas y las notas de clase de tu hijo o hija para planear su refuerzo. La información se almacena en servidores en Estados Unidos. Puedes pedir verla, corregirla o borrarla.",
 };
+
+// Vale solo la autorización dada con el texto vigente; si cambia la versión se vuelve a pedir.
+export const sqlAutorizado = (p = "") =>
+  `case when ${p}autorizacion_version = '${AUTORIZACION.version}' then ${p}autorizado_en end as autorizado_en`;

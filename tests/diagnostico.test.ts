@@ -110,7 +110,7 @@ test("permisos de diagnóstico niegan otro estudiante, otro docente, otros roles
     )
   ).rows[0].id as string;
   await negado(diagnostico.preguntaActual(db, u.estSin, sinReq));
-  await db.query(`update estudiante set autorizado_en = now(), autorizado_por = $2 where id = $1`, [sinReq, u.papa.id]);
+  await db.query(`update estudiante set autorizado_en = now(), autorizado_por = $2, autorizacion_version = 'borrador-1' where id = $1`, [sinReq, u.papa.id]);
   await negado(diagnostico.preguntaActual(db, u.estSin, sinReq));
   await db.query(`insert into pago (estudiante_id, mes) values ($1, date_trunc('month', now() at time zone 'America/Bogota'))`, [sinReq]);
   await negado(diagnostico.preguntaActual(db, u.estSin, sinReq));
@@ -118,8 +118,8 @@ test("permisos de diagnóstico niegan otro estudiante, otro docente, otros roles
   // Grado de primaria
   const prim = (
     await db.query(
-      `insert into estudiante (alias, grado, plan, cuenta_id, acudiente_id, docente_id, autorizado_en, pagado_en)
-       values ('Prim', 4, 'Inicial', $1, $2, $3, now(), now()) returning id`,
+      `insert into estudiante (alias, grado, plan, cuenta_id, acudiente_id, docente_id, autorizado_en, autorizacion_version)
+       values ('Prim', 4, 'Inicial', $1, $2, $3, now(), 'borrador-1') returning id`,
       [u.estPrim.id, u.papa.id, u.docA.id],
     )
   ).rows[0].id as string;

@@ -244,20 +244,23 @@ export async function AvanceFamilia({ u, estudiante }: { u: Usuario; estudiante:
 
   return (
     <>
-      <div className="tarjeta">
-        <h2>Avance de {estudiante.alias}</h2>
-        <div className="cifras-familia">
-          <div><strong>{estrellas}</strong><span>{estrellas === 1 ? "estrella" : "estrellas"}</span></div>
-          <div><strong>{terminadas}</strong><span>prácticas terminadas</span></div>
-          <div><strong>{tareas.length - terminadas}</strong><span>prácticas pendientes</span></div>
+      {/* Sin autorización vigente no se consulta el avance: mejor no mostrarlo que mostrar ceros */}
+      {estudiante.autorizado_en && (
+        <div className="tarjeta">
+          <h2>Avance de {estudiante.alias}</h2>
+          <div className="cifras-familia">
+            <div><strong>{estrellas}</strong><span>{estrellas === 1 ? "estrella" : "estrellas"}</span></div>
+            <div><strong>{terminadas}</strong><span>prácticas terminadas</span></div>
+            <div><strong>{tareas.length - terminadas}</strong><span>prácticas pendientes</span></div>
+          </div>
+          {temas.length > 0 && (
+            <>
+              <h3>Temas que estamos reforzando</h3>
+              <ul>{temas.map((t) => <li key={t}>{t}</li>)}</ul>
+            </>
+          )}
         </div>
-        {temas.length > 0 && (
-          <>
-            <h3>Temas que estamos reforzando</h3>
-            <ul>{temas.map((t) => <li key={t}>{t}</li>)}</ul>
-          </>
-        )}
-      </div>
+      )}
       <div className="tarjeta">
         <h2>Próximas clases</h2>
         <p>Este mes: <strong>{usoDelMes(lista, estudiante.plan)}</strong>.</p>

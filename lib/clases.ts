@@ -2,7 +2,7 @@
 import { SinPermiso, type Db, type Usuario } from "./escuela.ts";
 import { SKILLS, type SkillId } from "./motor.ts";
 import { anotar } from "./privacidad.ts";
-import { puede, puedeEmpezar, type Plan } from "./reglas.ts";
+import { AUTORIZACION, puede, puedeEmpezar, sqlAutorizado, type Plan } from "./reglas.ts";
 
 // Error con un texto que sí se le puede mostrar a la persona.
 export class DatoInvalido extends Error {}
@@ -60,7 +60,7 @@ function limpio(texto: string, maximo: number, obligatorio?: string): string {
 async function miEstudiante(db: Db, u: Usuario | null, estudianteId: string, sinPago = false) {
   if (!u || u.debeCambiarClave || !puede(u.roles, "ensenar")) throw new SinPermiso();
   const { rows } = await db.query(
-    `select id, alias, plan, autorizado_en, pago_vigente(id) as pagado_en, docente_id from estudiante where id = $1 and docente_id = $2`,
+    `select id, alias, plan, ${sqlAutorizado()}, pago_vigente(id) as pagado_en, docente_id from estudiante where id = $1 and docente_id = $2`,
     [estudianteId, u.id],
   );
   const e = rows[0] as { id: string; alias: string; plan: Plan; autorizado_en: Date | null; pagado_en: Date | null; docente_id: string | null } | undefined;
@@ -296,7 +296,7 @@ export async function tablero(db: Db, u: Usuario | null): Promise<FilaTablero[]>
                      or exists (select 1 from intento_practica i where i.tarea_id = t.id and i.refuerzo_pendiente))) as practicas_pendientes
        from estudiante e
        left join "user" d on d.id = e.docente_id
-      where e.autorizado_en is not null and pago_vigente(e.id) is not null
+      where e.autorizado_en is not null and e.autorizacion_version = '${AUTORIZACION.version}' and pago_vigente(e.id) is not null
       order by d.name nulls first, e.alias`,
   );
   return rows as FilaTablero[];

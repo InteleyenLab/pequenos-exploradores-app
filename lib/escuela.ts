@@ -3,7 +3,7 @@ import { randomInt, randomUUID } from "node:crypto";
 import { auth } from "./auth.ts";
 import { mesActual, mesVecino } from "./pagos.ts";
 import { anotar } from "./privacidad.ts";
-import { AUTORIZACION, esPlan, puede, type Accion, type Plan, type Rol } from "./reglas.ts";
+import { AUTORIZACION, esPlan, puede, sqlAutorizado, type Accion, type Plan, type Rol } from "./reglas.ts";
 
 export type Usuario = { id: string; rol: Rol; roles: Rol[]; name: string; debeCambiarClave: boolean };
 export type Db = { query: (sql: string, valores?: unknown[]) => Promise<{ rows: any[]; rowCount: number | null }> };
@@ -11,7 +11,9 @@ export type Estudiante = {
   id: string; alias: string; grado: number; plan: Plan;
   acudiente_id: string; docente_id: string | null;
   acudiente: string; docente: string | null;
-  autorizado_en: Date | null;
+  autorizado_en: Date | null; // solo si aceptó el texto vigente
+  autorizacion_vencida: boolean; // aceptó un texto anterior
+  autorizacion_retirada_en: Date | null;
   pagado_en: Date | null; // al día, contando los 5 días de plazo
   mes_pagado: boolean; // el mes en curso
   diagnostico_estado: "ninguno" | "en_curso" | "terminado";
@@ -43,7 +45,9 @@ export async function listarEstudiantes(db: Db, u: Usuario | null, vista?: Rol):
   if (!u.roles.includes(rolActivo)) throw new SinPermiso();
   const filtro = FILTRO[rolActivo];
   const { rows } = await db.query(
-    `select e.id, e.alias, e.grado, e.plan, e.acudiente_id, e.docente_id, e.autorizado_en, pago_vigente(e.id) as pagado_en,
+    `select e.id, e.alias, e.grado, e.plan, e.acudiente_id, e.docente_id, ${sqlAutorizado("e.")}, pago_vigente(e.id) as pagado_en,
+            (e.autorizado_en is not null and e.autorizacion_version is distinct from '${AUTORIZACION.version}') as autorizacion_vencida,
+            e.autorizacion_retirada_en,
             exists (select 1 from pago p where p.estudiante_id = e.id
                      and p.mes = date_trunc('month', now() at time zone 'America/Bogota')::date) as mes_pagado,
             a.name as acudiente, d.name as docente,
@@ -145,11 +149,27 @@ export async function marcarPago(db: Db, u: Usuario | null, estudianteId: string
 export async function autorizar(db: Db, u: Usuario | null, estudianteId: string) {
   exigir(u, "autorizar");
   unaFila(await db.query(
-    `update estudiante set autorizado_en = now(), autorizado_por = $2, autorizacion_version = $3
-      where id = $1 and acudiente_id = $2 and autorizado_en is null`,
+    `update estudiante set autorizado_en = now(), autorizado_por = $2, autorizacion_version = $3, autorizacion_retirada_en = null
+      where id = $1 and acudiente_id = $2 and (autorizado_en is null or autorizacion_version is distinct from $3)`,
     [estudianteId, u.id, AUTORIZACION.version],
   ));
   await anotar(db, u.id, "autorizar", `estudiante:${estudianteId}:${AUTORIZACION.version}`);
+}
+
+// El acudiente puede retirarla cuando quiera: se detiene el trabajo y se cancelan las clases por venir.
+export async function retirarAutorizacion(db: Db, u: Usuario | null, estudianteId: string) {
+  exigir(u, "autorizar");
+  unaFila(await db.query(
+    `update estudiante set autorizado_en = null, autorizado_por = null, autorizacion_version = null, autorizacion_retirada_en = now()
+      where id = $1 and acudiente_id = $2 and autorizado_en is not null`,
+    [estudianteId, u.id],
+  ));
+  await db.query(
+    `update clase set estado = 'cancelada', cancelada_por = 'familia', aviso_en = now()
+      where estudiante_id = $1 and estado = 'programada' and inicia_en > now()`,
+    [estudianteId],
+  );
+  await anotar(db, u.id, "retirar_autorizacion", `estudiante:${estudianteId}`);
 }
 
 // ---------- Cuentas ----------

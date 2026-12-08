@@ -10,7 +10,8 @@ import { estrellasDe, rachaDe, tareasDe } from "../../lib/practica.ts";
 import { AUTORIZACION, PASOS, PLANES, ROLES, esRol, paso, puedeEmpezar, type Paso, type Rol } from "../../lib/reglas.ts";
 import { usuarioActual } from "../../lib/sesion.ts";
 import { AgendaEstudiante, AvanceFamilia, TableroEscuela } from "../clases/vistas.tsx";
-import { asignarDocente, autorizar, cambiarPlan, marcarPago } from "../acciones.ts";
+import { asignarDocente, autorizar, borrarDatos, cambiarPlan, marcarPago, retirarAutorizacion } from "../acciones.ts";
+import { FormClase } from "../clases/formularios.tsx";
 import { ClavePerdida, Inscripcion, NuevoDocente, RolDoble, Salir, Selector } from "./formularios.tsx";
 
 const Insignia = ({ e }: { e: Estudiante }) => <span className={`insignia ${paso(e)}`}>{PASOS[paso(e)]}</span>;
@@ -72,6 +73,7 @@ async function Direccion({ u, estudiantes }: { u: Usuario; estudiantes: Estudian
                 );
               })}
             </details>
+            {e.autorizacion_retirada_en && <p className="nota">La familia retiró la autorización.</p>}
           </div>
           <form action={cambiarPlan}>
             <input type="hidden" name="id" value={e.id} />
@@ -90,6 +92,18 @@ async function Direccion({ u, estudiantes }: { u: Usuario; estudiantes: Estudian
             </button>
           </form>
           <Link className="btn claro" href={`/estudiante/${e.id}`}>Ver ficha</Link>
+          <details className="datos-adm">
+            <summary>Datos del estudiante</summary>
+            <a className="enlace" href={`/estudiante/${e.id}/datos`} download>Descargar copia de sus datos</a>
+            <FormClase accion={borrarDatos} boton="Borrar para siempre" claseBoton="btn claro">
+              <input type="hidden" name="id" value={e.id} />
+              <p className="nota">Borra sus prácticas, clases, pagos y cuentas. No se puede deshacer.</p>
+              <label className="campo">
+                <span>Escribe {e.alias} para confirmar</span>
+                <input name="confirmacion" autoComplete="off" required />
+              </label>
+            </FormClase>
+          </details>
         </article>
       ))}
       <div className="tres">
@@ -152,6 +166,7 @@ function Acudiente({ u, estudiantes }: { u: Usuario; estudiantes: Estudiante[] }
             {!e.autorizado_en && (
               <form className="tarjeta destacado" action={autorizar}>
                 <h2>Autorización de datos</h2>
+                {e.autorizacion_vencida && <p><strong>El texto cambió: léelo y autoriza de nuevo para que pueda seguir.</strong></p>}
                 <input type="hidden" name="id" value={e.id} />
                 <p>{AUTORIZACION.texto}</p>
                 <p className="nota">Texto de ejemplo: debe revisarlo un abogado antes de usarlo.</p>
@@ -161,6 +176,17 @@ function Acudiente({ u, estudiantes }: { u: Usuario; estudiantes: Estudiante[] }
               </form>
             )}
             <AvanceFamilia u={u} estudiante={e} />
+            {e.autorizado_en && (
+              <details className="tarjeta">
+                <summary>Retirar la autorización</summary>
+                <form action={retirarAutorizacion} className="form-clase">
+                  <input type="hidden" name="id" value={e.id} />
+                  <p>Se detienen sus prácticas y clases, y se cancelan las que estén agendadas. Para pedir una copia o que borren sus datos, escríbele a la escuela.</p>
+                  <label className="casilla"><input type="checkbox" name="entiendo" required />Entiendo y quiero retirarla.</label>
+                  <button className="btn claro">Retirar autorización</button>
+                </form>
+              </details>
+            )}
             <div className="tarjeta">
               <h2>Plan {e.plan}</h2>
               <p>{plan.precio} COP al mes · {plan.incluye}</p>

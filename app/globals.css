@@ -148,6 +148,7 @@ th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid #e3ecef;
 .insignia.docente { background: #ecdcff; }
 .insignia.listo { background: #e6efbd; }
 .fila-adm { display: grid; grid-template-columns: 1.3fr 1fr 1fr auto auto; gap: 16px; align-items: center; }
+.datos-adm { grid-column: 1 / -1; max-width: 28rem; }
 
 @media (max-width: 860px) {
   .tres, .fila-adm { grid-template-columns: 1fr; }
