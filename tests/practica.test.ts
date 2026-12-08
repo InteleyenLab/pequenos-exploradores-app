@@ -192,3 +192,28 @@ test("cada habilidad tiene explicación de estudiante distinta a la guía docent
   assert.strictEqual(r.explicacion, EXPLICACION_ESTUDIANTE.F4);
   assert.notStrictEqual(r.explicacion, motor.SKILLS.F4.ensenar);
 });
+
+test("estrellasDe cuenta solo aciertos en respuesta y equivocarse no resta", async () => {
+  const antes = await practica.estrellasDe(db, u.est1, estListo);
+  const tareaId = await practica.asignarTarea(db, u.docA, estListo, "N1", 3);
+  const semilla = Number((await db.query(`select semilla from tarea where id = $1`, [tareaId])).rows[0].semilla);
+
+  // Equivocarse no suma ni resta
+  await practica.responderTarea(db, u.est1, tareaId, 1, "999999");
+  assert.strictEqual(await practica.estrellasDe(db, u.est1, estListo), antes);
+
+  // Acertar suma exactamente 1
+  const item2 = motor.crearItem("N1", (semilla + 7919) >>> 0);
+  await practica.responderTarea(db, u.est1, tareaId, 2, motor.texto(item2.respuesta));
+  assert.strictEqual(await practica.estrellasDe(db, u.est1, estListo), antes + 1);
+
+  // Equivocarse después tampoco resta
+  await practica.responderTarea(db, u.est1, tareaId, 3, "999999");
+  assert.strictEqual(await practica.estrellasDe(db, u.est1, estListo), antes + 1);
+
+  // Quien puede ver al estudiante lee sus estrellas; otros reciben SinPermiso
+  assert.strictEqual(await practica.estrellasDe(db, u.docA, estListo), antes + 1);
+  await assert.rejects(practica.estrellasDe(db, u.est2, estListo), escuela.SinPermiso);
+  await assert.rejects(practica.estrellasDe(db, u.docB, estListo), escuela.SinPermiso);
+  await assert.rejects(practica.estrellasDe(db, { ...u.est1, debeCambiarClave: true }, estListo), escuela.SinPermiso);
+});

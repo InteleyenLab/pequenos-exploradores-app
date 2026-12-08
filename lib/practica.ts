@@ -143,6 +143,18 @@ export async function tareasDe(db: Db, u: Usuario | null, estudianteId: string):
   });
 }
 
+export async function estrellasDe(db: Db, u: Usuario | null, estudianteId: string): Promise<number> {
+  await puedeVerEstudiante(db, u, estudianteId);
+  const { rows } = await db.query(
+    `select count(*)::int as n
+       from respuesta r
+       join tarea t on t.id = r.tarea_id
+      where t.estudiante_id = $1 and r.correcta = true`,
+    [estudianteId],
+  );
+  return (rows[0]?.n as number) ?? 0;
+}
+
 type FilaTareaPropia = {
   id: string;
   estudiante_id: string;

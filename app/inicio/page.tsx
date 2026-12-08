@@ -1,16 +1,18 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { pool } from "../../lib/db.ts";
 import { listarCuentas, listarEstudiantes, listarPorRol, type Estudiante, type Usuario } from "../../lib/escuela.ts";
 import { tieneDiagnostico } from "../../lib/motor.ts";
+import { estrellasDe, tareasDe } from "../../lib/practica.ts";
 import { AUTORIZACION, PASOS, PLANES, ROLES, esRol, paso, puedeEmpezar, type Paso, type Rol } from "../../lib/reglas.ts";
 import { usuarioActual } from "../../lib/sesion.ts";
 import { asignarDocente, autorizar, cambiarPlan, marcarPago } from "../acciones.ts";
 import { ClavePerdida, Inscripcion, NuevoDocente, RolDoble, Salir, Selector } from "./formularios.tsx";
 
 const Insignia = ({ e }: { e: Estudiante }) => <span className={`insignia ${paso(e)}`}>{PASOS[paso(e)]}</span>;
-const Banda = ({ titulo, texto }: { titulo: string; texto: string }) => (
-  <section className="banda"><h1>{titulo}</h1><p>{texto}</p></section>
+const Banda = ({ titulo, texto, children }: { titulo: string; texto: string; children?: ReactNode }) => (
+  <section className="banda"><h1>{titulo}</h1><p>{texto}</p>{children}</section>
 );
 
 async function Direccion({ u, estudiantes }: { u: Usuario; estudiantes: Estudiante[] }) {
@@ -135,6 +137,88 @@ function Acudiente({ estudiantes }: { estudiantes: Estudiante[] }) {
   );
 }
 
+async function InicioEstudiante({ u, estudiantes }: { u: Usuario; estudiantes: Estudiante[] }) {
+  const e = estudiantes[0];
+  if (!e) {
+    return (
+      <>
+        <Banda titulo={`¡Hola, ${u.name}!`} texto="Cada intento cuenta." />
+        <p className="nota">Todavía no tienes un perfil de estudiante.</p>
+      </>
+    );
+  }
+  const listo = puedeEmpezar(e);
+  const [estrellas, tareas] = listo
+    ? await Promise.all([estrellasDe(pool, u, e.id), tareasDe(pool, u, e.id)])
+    : [0, []];
+  const pendientes = tareas.filter((t) => t.resueltos < t.total);
+  const terminadas = tareas.filter((t) => t.resueltos >= t.total);
+  return (
+    <>
+      <Banda titulo={`¡Hola, ${u.name}!`} texto="Cada intento cuenta. Equivocarse no quita estrellas.">
+        <p className="estrellas">★ {estrellas} {estrellas === 1 ? "estrella" : "estrellas"}</p>
+      </Banda>
+      {!listo && (
+        <section className="tarjeta">
+          <h2>Tu perfil</h2>
+          <Insignia e={e} />
+          <p className="nota">Cuando tu familia y la escuela completen el registro, aquí verás tu diagnóstico y tus prácticas.</p>
+        </section>
+      )}
+      {listo && tieneDiagnostico(e.grado) && e.diagnostico_estado !== "terminado" && (
+        <section className="tarjeta destacado">
+          <h2>Diagnóstico de entrada</h2>
+          <p>
+            {e.diagnostico_estado === "en_curso"
+              ? "Ya empezaste tu diagnóstico. Puedes seguir desde donde quedaste."
+              : "Responde estas preguntas cortas para saber por qué tema empezar."}
+          </p>
+          <div className="acciones-fila">
+            <Link className="btn naranja" href={`/diagnostico/${e.id}`}>
+              {e.diagnostico_estado === "en_curso" ? "Continuar diagnóstico" : "Empezar diagnóstico"}
+            </Link>
+          </div>
+        </section>
+      )}
+      {listo && (
+        <section className="bloque">
+          <h2>Tu práctica</h2>
+          {pendientes.length > 0 ? (
+            <div className="rejilla">
+              {pendientes.map((t) => (
+                <article key={t.id} className="tarjeta">
+                  <h3>{t.nombre}</h3>
+                  <p className="nota">{t.resueltos}/{t.total} resueltos · {t.aciertos} correctos</p>
+                  <div className="acciones-fila">
+                    <Link className="btn naranja" href={`/practica/${t.id}`}>
+                      {t.resueltos > 0 ? "Seguir practicando" : "Practicar"}
+                    </Link>
+                  </div>
+                </article>
+              ))}
+            </div>
+          ) : (
+            <p className="nota">No tienes práctica pendiente.</p>
+          )}
+          {terminadas.length > 0 && (
+            <div className="tarjeta">
+              <h3>Prácticas terminadas</h3>
+              <ul className="simple">
+                {terminadas.map((t) => (
+                  <li key={t.id}>
+                    <strong>{t.nombre}</strong>{" "}
+                    <span className="nota">· {t.aciertos}/{t.total} ★</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </section>
+      )}
+    </>
+  );
+}
+
 export default async function Inicio({ searchParams }: { searchParams: Promise<{ vista?: string }> }) {
   const u = await usuarioActual();
   if (!u) redirect("/entrar");
@@ -165,7 +249,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
         {vistaActiva === "direccion" && <Direccion u={u} estudiantes={estudiantes} />}
         {vistaActiva === "coordinacion" && <Lista titulo="Coordinación" texto="Vista de consulta: en qué paso va cada estudiante." estudiantes={estudiantes} vista={vistaActiva} />}
         {vistaActiva === "docente" && <Lista titulo="Mis estudiantes" texto="Puedes aplicar el diagnóstico a tus estudiantes de 6° a 11° cuando estén listos." estudiantes={estudiantes} vista={vistaActiva} />}
-        {vistaActiva === "estudiante" && <Lista titulo={`¡Hola, ${u.name}!`} texto="Cuando estés listo, aquí puedes hacer tu diagnóstico." estudiantes={estudiantes} vista={vistaActiva} />}
+        {vistaActiva === "estudiante" && <InicioEstudiante u={u} estudiantes={estudiantes} />}
         {vistaActiva === "acudiente" && <Acudiente estudiantes={estudiantes} />}
       </main>
     </>
