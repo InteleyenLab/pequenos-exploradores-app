@@ -29,8 +29,8 @@ export type Suceso =
   | "toque" | "pieza" | "quitar" | "acierto" | "combo" | "error" | "pista"
   | "pareja" | "salto" | "logro" | "nivel" | "aplauso";
 
-// [frecuencia, inicio, duración, volumen opcional, frecuencia final opcional]
-type Nota = [number, number, number, number?, number?];
+// [frecuencia, inicio, duración, volumen opcional, frecuencia final opcional, onda distinta opcional]
+type Nota = [number, number, number, number?, number?, OscillatorType?];
 type Voz = { onda: OscillatorType; notas: Nota[]; aplauso?: [inicio: number, duracion: number, palmas: number] };
 
 const PRIMARIA: Record<Suceso, Voz> = {
@@ -94,6 +94,25 @@ const VOCES: Record<Etapa, Record<Suceso, Voz>> = {
   },
 };
 
+// Variantes con el aire de los sonidos de moda, hechas aquí: golpe grave, bocina, "wow" y trombón triste.
+// Suenan al azar junto a la voz de siempre, para que no canse.
+const BOOM: Voz = { onda: "sine", notas: [[160, 0, .9, .5, 38], [90, 0, .5, .3, 40, "triangle"]] };
+const BOCINA: Voz = {
+  onda: "sawtooth",
+  notas: [0, .16, .32].flatMap((t, i): Nota[] => [[466, t, i === 2 ? .55 : .11, .07], [587, t, i === 2 ? .55 : .11, .05], [698, t, i === 2 ? .55 : .11, .04]]),
+};
+const WOW: Voz = { onda: "triangle", notas: [[330, 0, .22, .16, 990], [990, .21, .4, .16, 660], [1976, .24, .18, .05], [2637, .34, .22, .04]], aplauso: [.3, .7, 16] };
+const TACHAN: Voz = { onda: "triangle", notas: [[523, 0, .1], [523, .12, .08], [784, .22, .6], [1047, .22, .6, .1], [659, .22, .6, .1]], aplauso: [.25, 1.2, 35] };
+const TROMBON: Voz = { onda: "sawtooth", notas: [[311, 0, .2, .07, 294], [277, .22, .2, .07, 262], [247, .44, .55, .08, 175]] };
+const BURBUJA: Voz = { onda: "sine", notas: [[300, 0, .09, .2, 900], [450, .1, .09, .18, 1350]] };
+
+const VARIANTES: Record<Etapa, Partial<Record<Suceso, Voz[]>>> = {
+  peques: { acierto: [BURBUJA, WOW], combo: [WOW, TACHAN], logro: [TACHAN] },
+  primaria: { acierto: [WOW, BURBUJA], combo: [BOCINA, WOW, BOOM], error: [TROMBON], logro: [TACHAN], nivel: [BOCINA] },
+  bachillerato: { acierto: [WOW], combo: [BOOM, BOCINA], error: [TROMBON, BOOM], logro: [BOCINA, TACHAN], nivel: [BOCINA] },
+  media: { combo: [BOOM], logro: [TACHAN] },
+};
+
 export function usarEtapa(nueva: Etapa) {
   etapa = nueva;
 }
@@ -125,12 +144,13 @@ function aplaudir(ctx: AudioContext, inicio: number, duracion: number, palmas: n
 
 export function sonar(cual: Suceso) {
   if (!contexto || contexto.state !== "running" || callado()) return;
-  const { onda, notas, aplauso } = VOCES[etapa][cual];
-  for (const [frecuencia, inicio, duracion, fuerza = 0.18, final] of notas) {
+  const opciones = [VOCES[etapa][cual], ...(VARIANTES[etapa][cual] ?? [])];
+  const { onda, notas, aplauso } = opciones[Math.floor(Math.random() * opciones.length)];
+  for (const [frecuencia, inicio, duracion, fuerza = 0.18, final, propia] of notas) {
     const t = contexto.currentTime + inicio;
     const nota = contexto.createOscillator();
     const volumen = contexto.createGain();
-    nota.type = onda;
+    nota.type = propia ?? onda;
     nota.frequency.setValueAtTime(frecuencia, t);
     if (final) nota.frequency.exponentialRampToValueAtTime(final, t + duracion);
     volumen.gain.setValueAtTime(0.0001, t);

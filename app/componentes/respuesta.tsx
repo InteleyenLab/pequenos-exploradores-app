@@ -2,7 +2,7 @@
 
 // Las formas de responder: tocar una opción, armar el número o moverse en la recta.
 // Ninguna abre el teclado del celular. En computador también sirve el teclado físico.
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Formato } from "../../lib/formatos.ts";
 import { Expresion } from "./mate.tsx";
 import { sonar } from "./sonidos.tsx";
@@ -72,7 +72,8 @@ function Opciones({ opciones, valor, cambiar, desactivado }: Control & { opcione
   );
 }
 
-const FILAS = ["7", "8", "9", "4", "5", "6", "1", "2", "3", "-", "0", "borrar", "/", ",", "espacio"];
+// Cuatro columnas: los números como en una calculadora y los signos a la derecha
+const FILAS = ["7", "8", "9", "borrar", "4", "5", "6", "-", "1", "2", "3", "/", ",", "0", "espacio"];
 const NOMBRES: Record<string, string> = { "-": "Signo menos", "/": "Raya de fracción", ",": "Coma decimal", espacio: "Espacio, para números mixtos", borrar: "Borrar" };
 const CARAS: Record<string, string> = { "-": "−", "/": "a/b", ",": ",", espacio: "␣", borrar: "⌫" };
 
@@ -111,6 +112,80 @@ function Teclado({ valor, cambiar, desactivado }: Control) {
             onClick={() => pulsar(t)}
           >
             {CARAS[t] ?? t}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// Fracción: se toca la casilla de arriba o la de abajo y se arma con los números de la pantalla
+export function TecladoFraccion({
+  num,
+  den,
+  cambiar,
+  desactivado,
+  children,
+}: {
+  children: ReactNode; // la operación, para que las casillas queden a su lado
+  num: string;
+  den: string;
+  cambiar: (num: string, den: string) => void;
+  desactivado?: boolean;
+}) {
+  const [casilla, setCasilla] = useState<"num" | "den">("num");
+  const actual = casilla === "num" ? num : den;
+  const poner = (v: string) => (casilla === "num" ? cambiar(v, den) : cambiar(num, v));
+  const elegir = (c: "num" | "den") => {
+    sonar("pieza");
+    setCasilla(c);
+  };
+  const pulsar = (t: string) => {
+    if (t === "borrar") {
+      sonar("quitar");
+      // Si la casilla de abajo ya está vacía, vuelve a la de arriba
+      if (actual) poner(actual.slice(0, -1));
+      else setCasilla("num");
+    } else if (t === "otra") elegir(casilla === "num" ? "den" : "num");
+    else if (actual.length < 3) {
+      sonar("toque");
+      poner(actual + t);
+    }
+  };
+  useTeclaFisica((e) => {
+    if (desactivado) return;
+    if (e.key === "Backspace") pulsar("borrar");
+    else if (e.key === "/" || e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      pulsar("otra");
+    } else if (/^[0-9]$/.test(e.key)) pulsar(e.key);
+  });
+  const caja = (c: "num" | "den", valor: string, nombre: string) => (
+    <button type="button" className="casilla-numero" aria-pressed={casilla === c} aria-label={`${nombre}: ${valor || "vacío"}`} disabled={desactivado} onClick={() => elegir(c)}>
+      {valor || "?"}
+    </button>
+  );
+  return (
+    <div className="teclado fraccion-teclado">
+      <div className="fraccion-cuenta">
+        {children}
+        <div className="fraccion-casillas">
+          {caja("num", num, "Número de arriba")}
+          <hr />
+          {caja("den", den, "Número de abajo")}
+        </div>
+      </div>
+      <div className="teclado-teclas">
+        {["1", "2", "3", "4", "5", "6", "7", "8", "9", "otra", "0", "borrar"].map((t) => (
+          <button
+            key={t}
+            type="button"
+            className={/^[0-9]$/.test(t) ? "tecla" : "tecla signo"}
+            aria-label={t === "otra" ? "Cambiar de casilla" : t === "borrar" ? "Borrar" : t}
+            disabled={desactivado}
+            onClick={() => pulsar(t)}
+          >
+            {t === "otra" ? "↕" : t === "borrar" ? "⌫" : t}
           </button>
         ))}
       </div>

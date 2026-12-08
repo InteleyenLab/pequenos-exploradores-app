@@ -3,9 +3,9 @@ import Link from "next/link";
 import { SITIO } from "../../lib/sitio.ts";
 import { Marco } from "./marco.tsx";
 
-const title = "Pequeños Exploradores | Clases virtuales de refuerzo en primaria y secundaria";
+const title = "Pequeños Exploradores | Clases de refuerzo virtuales y en casa";
 const description =
-  "Clases virtuales individuales de matemáticas, lengua y biología para primaria y secundaria. Hecho en Colombia para colombianos.";
+  "Clases individuales de matemáticas, lengua y biología, virtuales o en tu casa, para primaria y secundaria. Hecho en Colombia para colombianos.";
 
 export const metadata = {
   title,
@@ -64,7 +64,7 @@ export default function Inicio() {
               </span>{" "}
               <span className="ribbon">llenos de sonrisas</span>
             </h1>
-            <p className="lead">Clases de refuerzo virtuales, uno a uno, para primaria y bachillerato.</p>
+            <p className="lead">Clases de refuerzo uno a uno, virtuales o en tu casa, para primaria y bachillerato.</p>
             <p className="acciones">
               <Link className="btn btn-orange" href="/contacto">Escríbenos</Link>{" "}
               <Link className="btn btn-white" href="/planes">Ver planes</Link>

@@ -130,10 +130,6 @@ th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid #e3ecef;
 .juego-cta { flex: 1; max-width: 420px; }
 .celebracion { animation: celebrarSalto .45s ease both; }
 @keyframes celebrarSalto { 0% { opacity: 0; transform: scale(.85); } 65% { transform: scale(1.06); } 100% { opacity: 1; transform: none; } }
-.leccion-respuesta { display: flex; gap: 14px; align-items: center; justify-content: center; flex-wrap: wrap; }
-.leccion-caja { display: flex; flex-direction: column; gap: 6px; width: 92px; }
-.leccion-caja input { text-align: center; font-size: 1.5rem; }
-.leccion-caja hr { border: 0; border-top: 3px solid var(--ink); }
 
 .cifras { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
 .cifra { background: #fff; border-radius: 14px; padding: 14px; border-top: 6px solid #b9c8d1; }
@@ -249,8 +245,6 @@ button, .btn { touch-action: manipulation; }
   .practicando .leccion-fila { grid-template-columns: 28px minmax(0, 1fr); align-items: center; }
   .practicando .leccion-barra { height: 36px; }
   .practicando .centro { gap: 6px; }
-  .practicando .leccion-caja { width: 76px; gap: 2px; }
-  .practicando .leccion-caja input { margin: 2px 0; }
 }
 @media (prefers-reduced-motion: reduce) { .cargando span { animation: none; } .confeti { display: none; } .transicion, .transicion *, .logro-heroe, .logro-cifras div, .pista, .leccion-feedback, .juego-dato { animation: none !important; } .btn, .leccion-pieza, .frase-entra, .juego-paso, .celebracion, .juego-progreso span { transition: none; animation: none; } .btn:hover { transform: none; } }
 @media print {
@@ -273,7 +267,7 @@ button, .btn { touch-action: manipulation; }
 .teclado { display: grid; gap: 8px; width: min(360px, 100%); margin-inline: auto; }
 .teclado-pantalla { min-height: 58px; display: flex; align-items: center; justify-content: center; border: 3px solid var(--teal); border-radius: 14px; font-size: 1.8rem; font-weight: 800; white-space: pre; }
 .teclado-vacio { font-size: .95rem; font-weight: 600; color: var(--muted); }
-.teclado-teclas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.teclado-teclas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .tecla { min-height: 48px; font: inherit; font-weight: 800; font-size: 1.35rem; color: var(--ink); background: #fff; border: 2px solid #c8d8e0; border-bottom-width: 5px; border-radius: 12px; cursor: pointer; touch-action: manipulation; user-select: none; }
 .tecla.signo { background: var(--soft); font-size: 1.15rem; }
 .tecla:active:not(:disabled) { transform: translateY(3px); border-bottom-width: 2px; }
@@ -428,3 +422,15 @@ html { scroll-behavior: smooth; }
 .niveles { list-style: none; padding: 0 !important; margin-block: 12px; display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
 .niveles li { display: grid; align-content: start; background: var(--soft); border-radius: 14px; padding: 10px 14px; }
 .niveles small { color: var(--muted); }
+
+/* Fracción con teclado en pantalla */
+.fraccion-cuenta { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; }
+.fraccion-casillas { display: grid; justify-items: center; gap: 4px; }
+.fraccion-casillas hr { width: 84px; border: 0; border-top: 4px solid var(--ink); }
+.fraccion-teclado .teclado-teclas { grid-template-columns: repeat(6, 1fr); }
+.casilla-numero { width: 76px; min-height: 46px; font: inherit; font-size: 1.6rem; font-weight: 800; color: var(--ink); background: #fff; border: 3px solid #c8d8e0; border-radius: 12px; cursor: pointer; touch-action: manipulation; }
+.casilla-numero[aria-pressed="true"] { border-color: var(--orange); background: #fff4ea; }
+/* En celulares bajos, mientras responde, se quita lo que no es el reto para que el teclado quepa */
+@media (max-height: 700px) {
+  .practicando .leccion-guia { display: none; }
+}

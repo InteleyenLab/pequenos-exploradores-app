@@ -11,6 +11,7 @@ import { ExploradorSvg } from "../../componentes/explorador.tsx";
 import { animo, BotonesFinal, Logro, Transicion, type Salto } from "../../componentes/fiesta.tsx";
 import { Expresion, FraccionVertical } from "../../componentes/mate.tsx";
 import { PanelPista, TarjetaCorreccion } from "./escalera.tsx";
+import { TecladoFraccion } from "../../componentes/respuesta.tsx";
 import { volverA } from "../../../lib/grafo.ts";
 
 const ESTACIONES = ["El reto", "Corta", "Junta", "Entiende", "Practica"] as const;
@@ -98,7 +99,6 @@ export function LeccionF4({
 
   const cuerpoRef = useRef<HTMLElement>(null);
   const guideRef = useRef<HTMLParagraphElement>(null);
-  const numRef = useRef<HTMLInputElement>(null);
   const siguienteRef = useRef<HTMLButtonElement>(null);
 
   const frasesBienvenida = [
@@ -138,9 +138,6 @@ export function LeccionF4({
     if (salto) return;
     if (correccion) {
       siguienteRef.current?.focus();
-    } else if (!enBienvenida && step === 4 && !pregunta.terminada) {
-      // sin desplazar: cada paso (y la pista) se empieza a leer desde arriba
-      numRef.current?.focus({ preventScroll: true });
     }
   }, [salto, enBienvenida, correccion, step, pregunta, pista]);
 
@@ -262,7 +259,6 @@ export function LeccionF4({
     const dTrim = den.trim();
     if (!nTrim || !dTrim) {
       setAviso("Escribe un número arriba y otro abajo.");
-      if (!nTrim) numRef.current?.focus();
       return;
     }
     const nVal = Number(nTrim);
@@ -281,7 +277,6 @@ export function LeccionF4({
     }
     if (res.error) {
       setAviso(res.error);
-      numRef.current?.focus();
       return;
     }
     if (res.resultado) {
@@ -689,27 +684,19 @@ export function LeccionF4({
                       {pregunta.esRefuerzo && <p className="insignia docente">Uno parecido, ahora sin ayuda</p>}
                       <PanelPista pista={pista} />
                       <form id="form-f4" onSubmit={manejarSubmit}>
-                        <div className="leccion-respuesta">
+                        <TecladoFraccion
+                          // Cada intento empieza en la casilla de arriba
+                          key={`${pregunta.orden}-${pregunta.intento}-${pregunta.esRefuerzo}`}
+                          num={num}
+                          den={den}
+                          cambiar={(n, d) => {
+                            setNum(n);
+                            setDen(d);
+                          }}
+                          desactivado={enviando || !!salto}
+                        >
                           <span className="ejercicio"><Expresion texto={`${pregunta.texto} =`} /></span>
-                          <div className="leccion-caja">
-                            <input
-                              ref={numRef}
-                              inputMode="numeric"
-                              aria-label="Número de arriba"
-                              value={num}
-                              onChange={(e) => setNum(e.target.value)}
-                              disabled={enviando}
-                            />
-                            <hr />
-                            <input
-                              inputMode="numeric"
-                              aria-label="Número de abajo"
-                              value={den}
-                              onChange={(e) => setDen(e.target.value)}
-                              disabled={enviando}
-                            />
-                          </div>
-                        </div>
+                        </TecladoFraccion>
                         <p className="aviso" role="alert">{aviso}</p>
                       </form>
                     </div>
