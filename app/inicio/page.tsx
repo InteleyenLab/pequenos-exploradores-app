@@ -1,0 +1,128 @@
+import { redirect } from "next/navigation";
+import { pool } from "../../lib/db.ts";
+import { listarEstudiantes, listarPorRol, type Estudiante, type Usuario } from "../../lib/escuela.ts";
+import { AUTORIZACION, PASOS, PLANES, ROLES, paso, type Paso } from "../../lib/reglas.ts";
+import { usuarioActual } from "../../lib/sesion.ts";
+import { asignarDocente, autorizar, cambiarPlan, marcarPago } from "../acciones.ts";
+import { ClavePerdida, Inscripcion, NuevoDocente, Salir, Selector } from "./formularios.tsx";
+
+const Insignia = ({ e }: { e: Estudiante }) => <span className={`insignia ${paso(e)}`}>{PASOS[paso(e)]}</span>;
+const Banda = ({ titulo, texto }: { titulo: string; texto: string }) => (
+  <section className="banda"><h1>{titulo}</h1><p>{texto}</p></section>
+);
+
+async function Direccion({ u, estudiantes }: { u: Usuario; estudiantes: Estudiante[] }) {
+  const [docentes, acudientes] = await Promise.all([listarPorRol(pool, u, "docente"), listarPorRol(pool, u, "acudiente")]);
+  const cuentas = await pool.query(`select id, name, username, rol from "user" where rol <> 'direccion' order by rol, name`);
+  const planes = Object.keys(PLANES);
+  return (
+    <>
+      <Banda titulo="Dirección" texto="El camino de cada estudiante hasta empezar sus clases." />
+      <div className="cifras">
+        {(Object.keys(PASOS) as Paso[]).map((p) => (
+          <div key={p} className={`cifra ${p}`}><strong>{estudiantes.filter((e) => paso(e) === p).length}</strong><span>{PASOS[p]}</span></div>
+        ))}
+      </div>
+      {estudiantes.map((e) => (
+        <article key={e.id} className="tarjeta fila-adm">
+          <div><h3>{e.alias} · {e.grado}°</h3><Insignia e={e} /><p className="nota">{e.acudiente}</p></div>
+          <form action={cambiarPlan}>
+            <input type="hidden" name="id" value={e.id} />
+            <Selector name="plan" etiqueta="Plan" valor={e.plan} opciones={planes.map((p) => [p, p])} />
+          </form>
+          <form action={asignarDocente}>
+            <input type="hidden" name="id" value={e.id} />
+            <Selector name="docente" etiqueta="Docente" valor={e.docente_id ?? ""} opciones={[["", "Sin asignar"], ...docentes.map((d) => [d.id, d.name] as [string, string])]} />
+          </form>
+          <form action={marcarPago}>
+            <input type="hidden" name="id" value={e.id} />
+            <input type="hidden" name="pagado" value={e.pagado_en ? "no" : "si"} />
+            <button className={e.pagado_en ? "btn claro" : "btn"}>{e.pagado_en ? "Quitar pago" : "Confirmar pago"}</button>
+          </form>
+        </article>
+      ))}
+      <div className="tres">
+        <Inscripcion planes={planes} acudientes={acudientes.map((a) => [a.id, a.name])} />
+        <NuevoDocente docentes={docentes.map((d) => `${d.name} (${d.username})`)} />
+        <ClavePerdida cuentas={cuentas.rows.map((c) => [c.id, `${c.name} (${c.username})`])} />
+      </div>
+    </>
+  );
+}
+
+function Lista({ titulo, texto, estudiantes }: { titulo: string; texto: string; estudiantes: Estudiante[] }) {
+  return (
+    <>
+      <Banda titulo={titulo} texto={texto} />
+      {estudiantes.length === 0 && <p className="nota">Todavía no hay estudiantes asignados.</p>}
+      <div className="rejilla">
+        {estudiantes.map((e) => (
+          <article key={e.id} className="tarjeta">
+            <h3>{e.alias} · {e.grado}°</h3>
+            <p className="nota">Plan {e.plan} · {e.docente ?? "Sin docente"}</p>
+            <Insignia e={e} />
+          </article>
+        ))}
+      </div>
+    </>
+  );
+}
+
+function Acudiente({ estudiantes }: { estudiantes: Estudiante[] }) {
+  return (
+    <>
+      <Banda titulo="Mi familia" texto="Autorización y plan." />
+      {estudiantes.map((e) => {
+        const plan = PLANES[e.plan];
+        return (
+          <section key={e.id} className="bloque">
+            <div className="tarjeta"><h2>{e.alias} · {e.grado}°</h2><Insignia e={e} /><p>Docente: {e.docente ?? "por asignar"}</p></div>
+            {!e.autorizado_en && (
+              <form className="tarjeta destacado" action={autorizar}>
+                <h2>Autorización de datos</h2>
+                <input type="hidden" name="id" value={e.id} />
+                <p>{AUTORIZACION.texto}</p>
+                <p className="nota">Texto de ejemplo: debe revisarlo un abogado antes de usarlo.</p>
+                <label className="casilla"><input type="checkbox" name="acepto" required />Soy su acudiente y autorizo.</label>
+                <label className="casilla"><input type="checkbox" name="informado" required />Le expliqué para qué es y está de acuerdo.</label>
+                <button className="btn naranja">Autorizar</button>
+              </form>
+            )}
+            <div className="tarjeta">
+              <h2>Plan {e.plan}</h2>
+              <p>{plan.precio} COP al mes · {plan.incluye}</p>
+              {e.pagado_en ? <p>Pago confirmado por la escuela.</p> : (
+                <>
+                  <p>Pago pendiente de confirmar.</p>
+                  <a className="btn payu" href={plan.pago} target="_blank" rel="noopener noreferrer">Paga con PayU</a>
+                  <p className="nota">Este botón abre el enlace de pago real de la escuela.</p>
+                </>
+              )}
+            </div>
+          </section>
+        );
+      })}
+    </>
+  );
+}
+
+export default async function Inicio() {
+  const u = await usuarioActual();
+  if (!u) redirect("/entrar");
+  const estudiantes = await listarEstudiantes(pool, u);
+  return (
+    <>
+      <header className="top">
+        <img src="/img/logo.png" width={651} height={160} alt="Escuela Pequeños Exploradores" />
+        <div className="quien"><span>{ROLES[u.rol] === u.name ? u.name : `${ROLES[u.rol]}: ${u.name}`}</span><Salir /></div>
+      </header>
+      <main className="contenido">
+        {u.rol === "direccion" && <Direccion u={u} estudiantes={estudiantes} />}
+        {u.rol === "coordinacion" && <Lista titulo="Coordinación" texto="Vista de consulta: en qué paso va cada estudiante." estudiantes={estudiantes} />}
+        {u.rol === "docente" && <Lista titulo="Mis estudiantes" texto="El diagnóstico y las clases llegan en la segunda entrega." estudiantes={estudiantes} />}
+        {u.rol === "estudiante" && <Lista titulo={`¡Hola, ${u.name}!`} texto="Tu diagnóstico y tu práctica llegan muy pronto." estudiantes={estudiantes} />}
+        {u.rol === "acudiente" && <Acudiente estudiantes={estudiantes} />}
+      </main>
+    </>
+  );
+}

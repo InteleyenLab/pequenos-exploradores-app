@@ -1,0 +1,48 @@
+// Roles, permisos y flujo de la escuela. Es la fuente de verdad de la aplicación.
+export const ROLES = {
+  direccion: "Dirección",
+  coordinacion: "Coordinación",
+  docente: "Docente",
+  estudiante: "Estudiante",
+  acudiente: "Acudiente",
+} as const;
+export type Rol = keyof typeof ROLES;
+export const esRol = (x: unknown): x is Rol => typeof x === "string" && Object.hasOwn(ROLES, x);
+
+const PERMISOS = {
+  inscribir: ["direccion"],
+  administrar: ["direccion"],
+  ver_estudiantes: ["direccion", "coordinacion", "docente", "estudiante", "acudiente"],
+  autorizar: ["acudiente"],
+} satisfies Record<string, Rol[]>;
+export type Accion = keyof typeof PERMISOS;
+export const puede = (rol: Rol, accion: Accion): boolean => (PERMISOS[accion] as Rol[]).includes(rol);
+
+export const PLANES = {
+  Inicial: { precio: "$149.000", incluye: "6 clases al mes", pago: "https://biz.payulatam.com/L0f5b88EB9473C2" },
+  Intermedio: { precio: "$199.000", incluye: "10 horas al mes", pago: "https://biz.payulatam.com/L0f5b8836CF7BA9" },
+  Avanzado: { precio: "$399.000", incluye: "20 horas al mes", pago: "https://biz.payulatam.com/L0f5b889D71AFD5" },
+} as const;
+export type Plan = keyof typeof PLANES;
+export const esPlan = (x: unknown): x is Plan => typeof x === "string" && Object.hasOwn(PLANES, x);
+
+export type Paso = "autorizacion" | "pago" | "docente" | "listo";
+export const PASOS: Record<Paso, string> = {
+  autorizacion: "Falta autorización",
+  pago: "Falta confirmar pago",
+  docente: "Falta asignar docente",
+  listo: "Listo para empezar",
+};
+export function paso(e: { autorizado_en: unknown; pagado_en: unknown; docente_id: unknown }): Paso {
+  if (!e.autorizado_en) return "autorizacion";
+  if (!e.pagado_en) return "pago";
+  if (!e.docente_id) return "docente";
+  return "listo";
+}
+
+// Cambiar la versión cuando cambie el texto: queda guardado cuál aceptó cada acudiente
+export const AUTORIZACION = {
+  version: "borrador-1",
+  texto:
+    "La escuela guarda el apodo, el grado, las respuestas y las notas de clase de tu hijo o hija para planear su refuerzo. La información se almacena en servidores en Estados Unidos. Puedes pedir verla, corregirla o borrarla.",
+};

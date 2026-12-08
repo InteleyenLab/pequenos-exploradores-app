@@ -1,0 +1,163 @@
+// Operaciones sobre los datos. Cada una comprueba el permiso antes de tocar nada.
+import { randomInt, randomUUID } from "node:crypto";
+import { auth } from "./auth.ts";
+import { AUTORIZACION, esPlan, puede, type Accion, type Plan, type Rol } from "./reglas.ts";
+
+export type Usuario = { id: string; rol: Rol; name: string };
+export type Db = { query: (sql: string, valores?: unknown[]) => Promise<{ rows: any[]; rowCount: number | null }> };
+export type Estudiante = {
+  id: string; alias: string; grado: number; plan: Plan;
+  acudiente_id: string; docente_id: string | null;
+  acudiente: string; docente: string | null;
+  autorizado_en: Date | null; pagado_en: Date | null;
+};
+export type Credencial = { nombre: string; usuario: string; clave: string };
+
+export class SinPermiso extends Error {
+  constructor() { super("Sin permiso"); }
+}
+function exigir(u: Usuario | null, accion: Accion): asserts u is Usuario {
+  if (!u || !puede(u.rol, accion)) throw new SinPermiso();
+}
+function unaFila(r: { rowCount: number | null }) {
+  if (r.rowCount !== 1) throw new SinPermiso();
+}
+
+// Cada rol ve solo lo suyo. Un rol desconocido no ve nada.
+const FILTRO: Record<Rol, string> = {
+  direccion: "true",
+  coordinacion: "true",
+  docente: "e.docente_id = $1",
+  acudiente: "e.acudiente_id = $1",
+  estudiante: "e.cuenta_id = $1",
+};
+
+export async function listarEstudiantes(db: Db, u: Usuario | null): Promise<Estudiante[]> {
+  exigir(u, "ver_estudiantes");
+  const filtro = FILTRO[u.rol];
+  const { rows } = await db.query(
+    `select e.id, e.alias, e.grado, e.plan, e.acudiente_id, e.docente_id, e.autorizado_en, e.pagado_en,
+            a.name as acudiente, d.name as docente
+       from estudiante e
+       join "user" a on a.id = e.acudiente_id
+       left join "user" d on d.id = e.docente_id
+      where ${filtro}
+      order by e.creado_en, e.alias`,
+    filtro.includes("$1") ? [u.id] : [],
+  );
+  return rows;
+}
+
+export async function listarPorRol(db: Db, u: Usuario | null, rol: "docente" | "acudiente") {
+  exigir(u, "administrar");
+  const { rows } = await db.query(`select id, name, username from "user" where rol = $1 order by name`, [rol]);
+  return rows as { id: string; name: string; username: string }[];
+}
+
+export async function cambiarPlan(db: Db, u: Usuario | null, estudianteId: string, plan: string) {
+  exigir(u, "administrar");
+  if (!esPlan(plan)) throw new Error("Plan no válido");
+  unaFila(await db.query(`update estudiante set plan = $2 where id = $1`, [estudianteId, plan]));
+}
+
+export async function asignarDocente(db: Db, u: Usuario | null, estudianteId: string, docenteId: string) {
+  exigir(u, "administrar");
+  // Solo se puede asignar a quien de verdad es docente
+  unaFila(await db.query(
+    `update estudiante set docente_id = nullif($2, '')
+      where id = $1 and ($2 = '' or exists (select 1 from "user" where id = $2 and rol = 'docente'))`,
+    [estudianteId, docenteId],
+  ));
+}
+
+export async function marcarPago(db: Db, u: Usuario | null, estudianteId: string, pagado: boolean) {
+  exigir(u, "administrar");
+  unaFila(await db.query(
+    `update estudiante set pagado_en = case when $2 then now() end, pagado_por = case when $2 then $3 end where id = $1`,
+    [estudianteId, pagado, u.id],
+  ));
+}
+
+export async function autorizar(db: Db, u: Usuario | null, estudianteId: string) {
+  exigir(u, "autorizar");
+  unaFila(await db.query(
+    `update estudiante set autorizado_en = now(), autorizado_por = $2, autorizacion_version = $3
+      where id = $1 and acudiente_id = $2 and autorizado_en is null`,
+    [estudianteId, u.id, AUTORIZACION.version],
+  ));
+}
+
+// ---------- Cuentas ----------
+const LETRAS = "abcdefghjkmnpqrstuvwxyz23456789"; // sin caracteres que se confundan
+const azar = (n: number) => Array.from({ length: n }, () => LETRAS[randomInt(LETRAS.length)]).join("");
+const nuevaClave = () => `${azar(4)}-${azar(4)}-${azar(2)}`;
+const base = (nombre: string) => nombre.normalize("NFD").replace(/[^a-zA-Z0-9]/g, "").toLowerCase().slice(0, 16) || "cuenta";
+
+export async function crearCuenta(rol: Rol, nombre: string, usuario = `${base(nombre)}.${azar(3)}`) {
+  const clave = nuevaClave();
+  const { user } = await auth.api.createUser({
+    // El correo es interno y no recibe mensajes
+    body: { name: nombre, email: `${randomUUID()}@cuentas.invalid`, password: clave, data: { rol, username: usuario } },
+  });
+  return { id: user.id, credencial: { nombre, usuario, clave } as Credencial };
+}
+
+const borrarCuenta = (db: Db, id: string) => db.query(`delete from "user" where id = $1`, [id]);
+
+function limpio(texto: string, campo: string) {
+  const t = texto.trim();
+  if (!t || t.length > 30) throw new Error(`${campo}: escribe entre 1 y 30 caracteres`);
+  return t;
+}
+
+export async function crearDocente(u: Usuario | null, nombre: string) {
+  exigir(u, "inscribir");
+  return (await crearCuenta("docente", limpio(nombre, "Nombre"))).credencial;
+}
+
+export async function inscribir(
+  db: Db,
+  u: Usuario | null,
+  d: { alias: string; grado: number; plan: string; acudienteId?: string; acudiente?: string },
+): Promise<Credencial[]> {
+  exigir(u, "inscribir");
+  const alias = limpio(d.alias, "Apodo");
+  if (!Number.isInteger(d.grado) || d.grado < 1 || d.grado > 11) throw new Error("Grado no válido");
+  if (!esPlan(d.plan)) throw new Error("Plan no válido");
+  const credenciales: Credencial[] = [];
+  const creadas: string[] = [];
+  try {
+    let acudienteId = d.acudienteId;
+    if (acudienteId) {
+      unaFila(await db.query(`select 1 from "user" where id = $1 and rol = 'acudiente'`, [acudienteId]));
+    } else {
+      const a = await crearCuenta("acudiente", limpio(d.acudiente ?? "", "Acudiente"));
+      acudienteId = a.id;
+      creadas.push(a.id);
+      credenciales.push(a.credencial);
+    }
+    const e = await crearCuenta("estudiante", alias);
+    creadas.push(e.id);
+    credenciales.push(e.credencial);
+    await db.query(
+      `insert into estudiante (alias, grado, plan, cuenta_id, acudiente_id) values ($1, $2, $3, $4, $5)`,
+      [alias, d.grado, d.plan, e.id, acudienteId],
+    );
+    return credenciales;
+  } catch (error) {
+    for (const id of creadas) await borrarCuenta(db, id);
+    throw error;
+  }
+}
+
+// Dirección entrega una clave nueva si alguien la pierde; las sesiones abiertas se cierran
+export async function nuevaClavePara(db: Db, u: Usuario | null, cuentaId: string): Promise<Credencial> {
+  exigir(u, "administrar");
+  const { rows } = await db.query(`select name, username from "user" where id = $1 and rol <> 'direccion'`, [cuentaId]);
+  if (!rows[0]) throw new SinPermiso();
+  const clave = nuevaClave();
+  const ctx = await auth.$context;
+  await ctx.internalAdapter.updatePassword(cuentaId, await ctx.password.hash(clave));
+  await db.query(`delete from session where "userId" = $1`, [cuentaId]);
+  return { nombre: rows[0].name, usuario: rows[0].username, clave };
+}
