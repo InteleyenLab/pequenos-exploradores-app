@@ -1,5 +1,6 @@
 // Prácticas por estudiante: asignación por el docente, preguntas y calificación en servidor.
 import { randomInt } from "node:crypto";
+import { construirApoyo, type ApoyoVisual } from "./apoyos.ts";
 import { SinPermiso, type Db, type Usuario } from "./escuela.ts";
 import { explicacionParaEstudiante } from "./explicaciones.ts";
 import { crearItem, igual, leer, resumen, SKILLS, texto as textoFrac, type EstadoDiagnostico, type SkillId } from "./motor.ts";
@@ -39,6 +40,7 @@ export type ResultadoRespuesta = {
   correcta: boolean;
   causa: string | null;
   explicacion: string;
+  apoyo: ApoyoVisual | null;
   terminada: boolean;
   aciertos: number;
   siguiente: PreguntaTarea;
@@ -388,6 +390,7 @@ export async function responderTarea(
        from respuesta where tarea_id = $1`,
     [fila.id],
   );
+  const item = crearItem(fila.habilidad, (Number(fila.semilla) + (orden - 1) * 7919) >>> 0);
   return {
     orden: r.orden,
     total: fila.total,
@@ -397,6 +400,7 @@ export async function responderTarea(
     correcta: r.correcta,
     causa: r.causa,
     explicacion: explicacionParaEstudiante(fila.habilidad),
+    apoyo: r.correcta ? null : construirApoyo(fila.habilidad, item.datos, { cortar: true, revelar: true }),
     terminada: (acRes.rows[0].total_resp as number) >= fila.total,
     aciertos: acRes.rows[0].aciertos as number,
     siguiente,

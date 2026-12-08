@@ -190,9 +190,17 @@ test("cada habilidad tiene explicación de estudiante distinta a la guía docent
     assert.notStrictEqual(estExp, motor.SKILLS[s].ensenar);
   }
   const tareaId = await practica.asignarTarea(db, u.docA, estListo, "F4", 2);
+  const p1 = await practica.preguntaDeTarea(db, u.est1, tareaId);
+  assert.strictEqual("apoyo" in p1, false);
   const r = await practica.responderTarea(db, u.est1, tareaId, 1, "999");
   assert.strictEqual(r.explicacion, EXPLICACION_ESTUDIANTE.F4);
   assert.notStrictEqual(r.explicacion, motor.SKILLS.F4.ensenar);
+  assert.strictEqual(r.apoyo?.tipo, "barras_distinto");
+
+  const semF4 = Number((await db.query(`select semilla from tarea where id = $1`, [tareaId])).rows[0].semilla);
+  const itemF4_2 = motor.crearItem("F4", (semF4 + 7919) >>> 0);
+  const r2 = await practica.responderTarea(db, u.est1, tareaId, 2, motor.texto(itemF4_2.respuesta));
+  assert.strictEqual(r2.apoyo, null);
 });
 
 test("estrellasDe cuenta solo aciertos en respuesta y equivocarse no resta", async () => {

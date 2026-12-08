@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { PreguntaTarea, ResultadoRespuesta } from "../../../lib/practica.ts";
+import { ApoyoSvg } from "../../componentes/apoyos-svg.tsx";
 import { Expresion } from "../../componentes/mate.tsx";
 import { enviarRespuestaPractica } from "../../acciones.ts";
 
@@ -32,6 +33,7 @@ export function ClientePractica({ tareaId, inicial }: { tareaId: string; inicial
           <>
             <p>Respondiste <Expresion texto={correccion.dada} />. La respuesta es <Expresion texto={correccion.esperada} />.</p>
             {correccion.causa && <p>Puede que haya pasado esto: {correccion.causa.toLowerCase()}.</p>}
+            <ApoyoSvg apoyo={correccion.apoyo} />
             <p className="nota">{correccion.explicacion}</p>
           </>
         )}
