@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { pool } from "../lib/db.ts";
+import { responderDiagnostico, type PreguntaActual } from "../lib/diagnostico.ts";
 import * as escuela from "../lib/escuela.ts";
 import { usuarioActual } from "../lib/sesion.ts";
 
@@ -96,4 +97,26 @@ export async function cambiarClavePropia(_: ResultadoClave, f: FormData): Promis
     return { error: "No se pudo cambiar la clave." };
   }
   redirect("/inicio");
+}
+
+export type ResultadoDiagnostico = { pregunta?: PreguntaActual; error?: string };
+
+export async function enviarRespuestaDiagnostico(
+  estudianteId: string,
+  numero: number,
+  entrada: string | null,
+): Promise<ResultadoDiagnostico> {
+  try {
+    const pregunta = await responderDiagnostico(pool, await usuarioActual(), estudianteId, numero, entrada);
+    revalidatePath("/inicio");
+    revalidatePath(`/diagnostico/${estudianteId}`);
+    return { pregunta };
+  } catch (e) {
+    if (e instanceof escuela.SinPermiso) return { error: "No tienes permiso para responder este diagnóstico." };
+    if (e instanceof Error && /Escribe un número|6° a 11°|Número de pregunta|No hay un diagnóstico/.test(e.message)) {
+      return { error: e.message };
+    }
+    console.error(e);
+    return { error: "No se pudo guardar la respuesta." };
+  }
 }

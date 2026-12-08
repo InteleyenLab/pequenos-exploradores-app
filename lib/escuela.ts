@@ -11,6 +11,7 @@ export type Estudiante = {
   acudiente_id: string; docente_id: string | null;
   acudiente: string; docente: string | null;
   autorizado_en: Date | null; pagado_en: Date | null;
+  diagnostico_estado: "ninguno" | "en_curso" | "terminado";
 };
 export type Credencial = { nombre: string; usuario: string; clave: string };
 
@@ -40,10 +41,22 @@ export async function listarEstudiantes(db: Db, u: Usuario | null, vista?: Rol):
   const filtro = FILTRO[rolActivo];
   const { rows } = await db.query(
     `select e.id, e.alias, e.grado, e.plan, e.acudiente_id, e.docente_id, e.autorizado_en, e.pagado_en,
-            a.name as acudiente, d.name as docente
+            a.name as acudiente, d.name as docente,
+            case
+              when dg.id is null then 'ninguno'
+              when dg.terminado_en is null then 'en_curso'
+              else 'terminado'
+            end as diagnostico_estado
        from estudiante e
        join "user" a on a.id = e.acudiente_id
        left join "user" d on d.id = e.docente_id
+       left join lateral (
+         select id, terminado_en
+           from diagnostico
+          where estudiante_id = e.id
+          order by (terminado_en is null) desc, iniciado_en desc
+          limit 1
+       ) dg on true
       where ${filtro}
       order by e.creado_en, e.alias`,
     filtro.includes("$1") ? [u.id] : [],

@@ -24,6 +24,7 @@ h3 { font-size: 1.05rem; margin-bottom: 6px; }
 .banda p { font-weight: 600; }
 .tarjeta { background: #fff; border-radius: 20px; padding: 24px; box-shadow: 0 10px 26px rgba(12, 34, 55, .08); }
 .rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 20px; }
+.rejilla .tarjeta { display: grid; gap: 8px; justify-items: start; align-content: start; }
 .tres { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; align-items: start; }
 
 .btn { display: inline-flex; align-items: center; justify-content: center; justify-self: start; min-height: 46px; padding: 8px 24px; font: inherit; font-weight: 700; text-decoration: none; border: 2px solid var(--ink); border-radius: 12px; background: var(--ink); color: #fff; cursor: pointer; transition: transform .15s ease; }
@@ -45,6 +46,13 @@ input[type="checkbox"] { width: 22px; height: 22px; flex: none; accent-color: va
 .simple { list-style: none; display: grid; gap: 6px; }
 .claves { background: #fff6d6; border-radius: 12px; padding: 14px; display: grid; gap: 8px; font-size: .92rem; overflow-wrap: anywhere; }
 code { font-size: 1.05rem; font-weight: 700; }
+.enlace { display: inline-flex; align-items: center; justify-content: center; justify-self: center; font: inherit; background: none; border: 0; color: var(--ink); text-decoration: underline; cursor: pointer; min-height: 44px; padding: 0 8px; }
+.acciones { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; align-items: center; }
+.centro { width: min(540px, 100%); margin-inline: auto; display: grid; gap: 14px; text-align: center; }
+.centro .btn { justify-self: center; }
+.centro form { display: grid; gap: 10px; align-content: start; }
+.centro input:not([type="checkbox"]) { font-size: 1.6rem; text-align: center; margin: 6px 0; }
+.ejercicio { font-size: 2.2rem; font-weight: 800; padding: 8px 0; overflow-wrap: anywhere; }
 
 .cifras { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
 .cifra { background: #fff; border-radius: 14px; padding: 14px; border-top: 6px solid #b9c8d1; }

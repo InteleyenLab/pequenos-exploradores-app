@@ -2,7 +2,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { pool } from "../../lib/db.ts";
 import { listarCuentas, listarEstudiantes, listarPorRol, type Estudiante, type Usuario } from "../../lib/escuela.ts";
-import { AUTORIZACION, PASOS, PLANES, ROLES, esRol, paso, type Paso } from "../../lib/reglas.ts";
+import { tieneDiagnostico } from "../../lib/motor.ts";
+import { AUTORIZACION, PASOS, PLANES, ROLES, esRol, paso, puedeEmpezar, type Paso, type Rol } from "../../lib/reglas.ts";
 import { usuarioActual } from "../../lib/sesion.ts";
 import { asignarDocente, autorizar, cambiarPlan, marcarPago } from "../acciones.ts";
 import { ClavePerdida, Inscripcion, NuevoDocente, RolDoble, Salir, Selector } from "./formularios.tsx";
@@ -56,7 +57,8 @@ async function Direccion({ u, estudiantes }: { u: Usuario; estudiantes: Estudian
   );
 }
 
-function Lista({ titulo, texto, estudiantes }: { titulo: string; texto: string; estudiantes: Estudiante[] }) {
+function Lista({ titulo, texto, estudiantes, vista }: { titulo: string; texto: string; estudiantes: Estudiante[]; vista: Rol }) {
+  const puedeDiagnosticar = vista === "docente" || vista === "estudiante";
   return (
     <>
       <Banda titulo={titulo} texto={texto} />
@@ -67,6 +69,18 @@ function Lista({ titulo, texto, estudiantes }: { titulo: string; texto: string; 
             <h3>{e.alias} · {e.grado}°</h3>
             <p className="nota">Plan {e.plan} · {e.docente ?? "Sin docente"}</p>
             <Insignia e={e} />
+            {puedeDiagnosticar && puedeEmpezar(e) && tieneDiagnostico(e.grado) && e.diagnostico_estado !== "terminado" && (
+              <Link className="btn naranja" href={`/diagnostico/${e.id}`}>
+                {e.diagnostico_estado === "en_curso"
+                  ? "Continuar diagnóstico"
+                  : vista === "docente"
+                    ? "Aplicar diagnóstico"
+                    : "Empezar diagnóstico"}
+              </Link>
+            )}
+            {puedeDiagnosticar && e.diagnostico_estado === "terminado" && (
+              <p className="nota">Diagnóstico terminado.</p>
+            )}
           </article>
         ))}
       </div>
@@ -140,9 +154,9 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
       </header>
       <main className="contenido">
         {vistaActiva === "direccion" && <Direccion u={u} estudiantes={estudiantes} />}
-        {vistaActiva === "coordinacion" && <Lista titulo="Coordinación" texto="Vista de consulta: en qué paso va cada estudiante." estudiantes={estudiantes} />}
-        {vistaActiva === "docente" && <Lista titulo="Mis estudiantes" texto="El diagnóstico y las clases llegan en la segunda entrega." estudiantes={estudiantes} />}
-        {vistaActiva === "estudiante" && <Lista titulo={`¡Hola, ${u.name}!`} texto="Tu diagnóstico y tu práctica llegan muy pronto." estudiantes={estudiantes} />}
+        {vistaActiva === "coordinacion" && <Lista titulo="Coordinación" texto="Vista de consulta: en qué paso va cada estudiante." estudiantes={estudiantes} vista={vistaActiva} />}
+        {vistaActiva === "docente" && <Lista titulo="Mis estudiantes" texto="Puedes aplicar el diagnóstico a tus estudiantes de 6° a 11° cuando estén listos." estudiantes={estudiantes} vista={vistaActiva} />}
+        {vistaActiva === "estudiante" && <Lista titulo={`¡Hola, ${u.name}!`} texto="Cuando estés listo, aquí puedes hacer tu diagnóstico." estudiantes={estudiantes} vista={vistaActiva} />}
         {vistaActiva === "acudiente" && <Acudiente estudiantes={estudiantes} />}
       </main>
     </>
