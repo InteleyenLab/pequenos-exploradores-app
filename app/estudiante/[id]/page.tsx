@@ -7,6 +7,7 @@ import { crearItem, SKILLS, texto as textoFrac, type SkillId } from "../../../li
 import { tareasDe } from "../../../lib/practica.ts";
 import { PASOS, paso, ROLES } from "../../../lib/reglas.ts";
 import { usuarioActual } from "../../../lib/sesion.ts";
+import { ClasesDeLaFicha } from "../../clases/vistas.tsx";
 import { asignarPractica, cambiarPractica, quitarPractica } from "../../acciones.ts";
 import { Expresion } from "../../componentes/mate.tsx";
 import { Salir } from "../../inicio/formularios.tsx";
@@ -259,6 +260,8 @@ export default async function FichaEstudiante({
             </form>
           )}
         </section>
+
+        <ClasesDeLaFicha u={u} estudianteId={est.id} puedeEditar={ficha.puedeEditar && ficha.puedeEmpezar} />
       </main>
     </>
   );

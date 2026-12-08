@@ -176,7 +176,8 @@ export async function resumenSemanal(db: Db, u: Usuario | null, estudianteId: st
       : "• Esta semana no hubo práctica en la plataforma.",
   );
   if (temas.length) lineas.push(`• Estamos reforzando: ${temas.map((t) => SKILLS[t]?.nombre ?? t).join(", ")}.`);
-  if (siguiente) lineas.push(`• Próxima clase: ${fechaLarga(siguiente.inicia_en)}.`);
+  // la hora ya termina en punto ("p. m.")
+  if (siguiente) lineas.push(`• Próxima clase: ${fechaLarga(siguiente.inicia_en)}`);
   for (const c of dadas) if (c.mensaje_familia) lineas.push("", c.mensaje_familia);
   lineas.push("", "Escuela Pequeños Exploradores");
   return lineas.join("\n");

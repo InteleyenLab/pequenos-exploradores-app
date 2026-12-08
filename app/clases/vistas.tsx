@@ -1,0 +1,274 @@
+import Link from "next/link";
+import {
+  clasesDe,
+  fechaLarga,
+  proximas,
+  resumenSemanal,
+  SIN_CLASE_DIAS,
+  sinClaseReciente,
+  tablero,
+  type Clase,
+} from "../../lib/clases.ts";
+import { pool } from "../../lib/db.ts";
+import type { Estudiante, Usuario } from "../../lib/escuela.ts";
+import { estrellasDe, tareasDe } from "../../lib/practica.ts";
+import { puedeEmpezar } from "../../lib/reglas.ts";
+import { cancelar, programar, registrar } from "./acciones.ts";
+import { FormClase, ResumenParaEnviar } from "./formularios.tsx";
+import { enlaceWhatsApp } from "./whatsapp.ts";
+import "./clases.css";
+
+const Enlace = ({ c }: { c: Clase }) =>
+  c.enlace ? (
+    <a className="btn naranja" href={c.enlace} target="_blank" rel="noopener noreferrer">Entrar a la clase</a>
+  ) : (
+    <p className="nota">El enlace lo comparte tu docente.</p>
+  );
+
+const CamposRegistro = ({ tema = "" }: { tema?: string }) => (
+  <>
+    <label className="campo"><span>Tema</span><input name="tema" defaultValue={tema} maxLength={120} required /></label>
+    <label className="campo">
+      <span>Nota interna (solo la escuela la ve)</span>
+      <textarea name="notaInterna" rows={3} maxLength={2000} />
+    </label>
+    <label className="campo">
+      <span>Mensaje para la familia</span>
+      <textarea name="mensajeFamilia" rows={3} maxLength={1000} />
+    </label>
+  </>
+);
+
+// En la ficha: la docente asignada agenda y registra; Dirección y Coordinación solo consultan.
+export async function ClasesDeLaFicha({
+  u,
+  estudianteId,
+  puedeEditar,
+}: {
+  u: Usuario;
+  estudianteId: string;
+  puedeEditar: boolean;
+}) {
+  const clases = await clasesDe(pool, u, estudianteId);
+  const pendientes = clases.filter((c) => c.estado === "programada").reverse();
+  const historial = clases.filter((c) => c.estado !== "programada");
+  const resumen = puedeEditar ? await resumenSemanal(pool, u, estudianteId) : null;
+  const oculto = <input type="hidden" name="estudianteId" value={estudianteId} />;
+
+  return (
+    <div className="bloque no-imprimir">
+      <section className="tarjeta">
+        <h2>Agenda</h2>
+        {pendientes.length === 0 && <p className="nota">No hay clases agendadas.</p>}
+        <ul className="simple">
+          {pendientes.map((c) => (
+            <li key={c.id} className="clase">
+              <strong>{fechaLarga(c.inicia_en)}</strong>
+              <span>{c.tema}</span>
+              {c.enlace && <a className="enlace-clase" href={c.enlace} target="_blank" rel="noopener noreferrer">Abrir videollamada</a>}
+              {puedeEditar && (
+                <>
+                  <details>
+                    <summary>Ya se dio: registrarla</summary>
+                    <FormClase accion={registrar} boton="Guardar clase">
+                      {oculto}
+                      <input type="hidden" name="claseId" value={c.id} />
+                      <CamposRegistro tema={c.tema} />
+                    </FormClase>
+                  </details>
+                  <FormClase accion={cancelar} boton="Cancelar clase" claseBoton="btn claro">
+                    {oculto}
+                    <input type="hidden" name="claseId" value={c.id} />
+                  </FormClase>
+                </>
+              )}
+            </li>
+          ))}
+        </ul>
+        {puedeEditar && (
+          <details>
+            <summary>Agendar una clase</summary>
+            <FormClase accion={programar} boton="Agendar">
+              {oculto}
+              <div className="dos">
+                <label className="campo"><span>Fecha</span><input type="date" name="fecha" required /></label>
+                <label className="campo"><span>Hora de Colombia</span><input type="time" name="hora" required /></label>
+              </div>
+              <label className="campo"><span>Tema</span><input name="tema" maxLength={120} required /></label>
+              <label className="campo">
+                <span>Enlace de Meet o Zoom (opcional)</span>
+                <input type="url" name="enlace" placeholder="https://…" maxLength={300} />
+              </label>
+            </FormClase>
+          </details>
+        )}
+      </section>
+
+      <section className="tarjeta">
+        <h2>Clases dadas</h2>
+        {puedeEditar && (
+          <details>
+            <summary>Registrar una clase que no estaba en la agenda</summary>
+            <FormClase accion={registrar} boton="Guardar clase">
+              {oculto}
+              <div className="dos">
+                <label className="campo"><span>Fecha</span><input type="date" name="fecha" required /></label>
+                <label className="campo"><span>Hora de Colombia</span><input type="time" name="hora" required /></label>
+              </div>
+              <CamposRegistro />
+            </FormClase>
+          </details>
+        )}
+        {historial.length === 0 && <p className="nota">Todavía no hay clases registradas.</p>}
+        <ul className="simple">
+          {historial.map((c) => (
+            <li key={c.id} className="clase">
+              <strong>{fechaLarga(c.inicia_en)}</strong>
+              <span>{c.tema}{c.estado === "cancelada" && <span className="insignia pago">Cancelada</span>}</span>
+              {c.nota_interna && <p className="interna">Nota interna: {c.nota_interna}</p>}
+              {c.mensaje_familia && (
+                <>
+                  <p>Para la familia: {c.mensaje_familia}</p>
+                  {puedeEditar && (
+                    <a className="btn claro" href={enlaceWhatsApp(c.mensaje_familia)} target="_blank" rel="noopener noreferrer">
+                      Enviar por WhatsApp
+                    </a>
+                  )}
+                </>
+              )}
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {resumen !== null && (
+        <section className="tarjeta">
+          <h2>Resumen de la semana</h2>
+          <details>
+            <summary>Preparar mensaje para la familia</summary>
+            <ResumenParaEnviar inicial={resumen} />
+          </details>
+        </section>
+      )}
+    </div>
+  );
+}
+
+export async function AgendaEstudiante({ u, estudianteId }: { u: Usuario; estudianteId: string }) {
+  const siguientes = proximas(await clasesDe(pool, u, estudianteId)).slice(0, 3);
+  if (siguientes.length === 0) return null;
+  return (
+    <section className="tarjeta destacado">
+      <h2>Tu próxima clase</h2>
+      <ul className="simple">
+        {siguientes.map((c, i) => (
+          <li key={c.id} className="clase">
+            <strong>{fechaLarga(c.inicia_en)}</strong>
+            <span>{c.tema}</span>
+            {i === 0 && <Enlace c={c} />}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+// Lo que ve el acudiente: estrellas, prácticas, temas, agenda y mensajes. Sin errores ni notas internas.
+export async function AvanceFamilia({ u, estudiante }: { u: Usuario; estudiante: Estudiante }) {
+  const lista = await clasesDe(pool, u, estudiante.id);
+  const [estrellas, tareas] = puedeEmpezar(estudiante)
+    ? await Promise.all([estrellasDe(pool, u, estudiante.id), tareasDe(pool, u, estudiante.id)])
+    : [0, []];
+  const siguientes = proximas(lista).slice(0, 3);
+  const mensajes = lista.filter((c) => c.estado === "dada" && c.mensaje_familia).slice(0, 5);
+  const temas = [...new Set(tareas.map((t) => t.nombre))].slice(0, 6);
+  const terminadas = tareas.filter((t) => !t.pendiente).length;
+
+  return (
+    <>
+      <div className="tarjeta">
+        <h2>Avance de {estudiante.alias}</h2>
+        <div className="cifras-familia">
+          <div><strong>{estrellas}</strong><span>{estrellas === 1 ? "estrella" : "estrellas"}</span></div>
+          <div><strong>{terminadas}</strong><span>prácticas terminadas</span></div>
+          <div><strong>{tareas.length - terminadas}</strong><span>prácticas pendientes</span></div>
+        </div>
+        {temas.length > 0 && (
+          <>
+            <h3>Temas que estamos reforzando</h3>
+            <ul>{temas.map((t) => <li key={t}>{t}</li>)}</ul>
+          </>
+        )}
+      </div>
+      <div className="tarjeta">
+        <h2>Próximas clases</h2>
+        {siguientes.length === 0 && <p className="nota">Todavía no hay clases agendadas.</p>}
+        <ul className="simple">
+          {siguientes.map((c) => (
+            <li key={c.id} className="clase">
+              <strong>{fechaLarga(c.inicia_en)}</strong>
+              <span>{c.tema}</span>
+              {c.enlace && <a className="enlace-clase" href={c.enlace} target="_blank" rel="noopener noreferrer">Enlace de la clase</a>}
+            </li>
+          ))}
+        </ul>
+      </div>
+      {mensajes.length > 0 && (
+        <div className="tarjeta">
+          <h2>Mensajes de la docente</h2>
+          <ul className="simple">
+            {mensajes.map((c) => (
+              <li key={c.id} className="clase">
+                <strong>{c.tema}</strong>
+                <span className="nota">{fechaLarga(c.inicia_en)}</span>
+                <p>{c.mensaje_familia}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </>
+  );
+}
+
+export async function TableroEscuela({ u }: { u: Usuario }) {
+  const filas = await tablero(pool, u);
+  const porDocente = new Map<string, typeof filas>();
+  for (const f of filas) {
+    const nombre = f.docente ?? "Sin docente";
+    porDocente.set(nombre, [...(porDocente.get(nombre) ?? []), f]);
+  }
+  return (
+    <section className="bloque">
+      <h2>Seguimiento por docente</h2>
+      {filas.length === 0 && <p className="nota">Todavía no hay estudiantes listos para clases.</p>}
+      {[...porDocente].map(([docente, lista]) => (
+        <div key={docente} className="tarjeta">
+          <h3>{docente}</h3>
+          <p className="nota">
+            {lista.length} {lista.length === 1 ? "estudiante" : "estudiantes"} ·{" "}
+            {lista.filter((f) => sinClaseReciente(f)).length} sin clase en {SIN_CLASE_DIAS} días ·{" "}
+            {lista.reduce((n, f) => n + f.practicas_pendientes, 0)} prácticas pendientes
+          </p>
+          <div className="tabla">
+            <table>
+              <thead><tr><th>Estudiante</th><th>Última clase</th><th>Próxima</th><th>Prácticas pendientes</th></tr></thead>
+              <tbody>
+                {lista.map((f) => (
+                  <tr key={f.id}>
+                    <td><Link href={`/estudiante/${f.id}`}>{f.alias} · {f.grado}°</Link></td>
+                    <td data-t="Última clase" className={sinClaseReciente(f) ? "alerta" : undefined}>
+                      {f.ultima_clase ? fechaLarga(f.ultima_clase) : "Ninguna"}
+                    </td>
+                    <td data-t="Próxima">{f.proxima_clase ? fechaLarga(f.proxima_clase) : "Sin agendar"}</td>
+                    <td data-t="Prácticas pendientes">{f.practicas_pendientes}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ))}
+    </section>
+  );
+}

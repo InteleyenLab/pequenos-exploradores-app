@@ -7,6 +7,7 @@ import { tieneDiagnostico } from "../../lib/motor.ts";
 import { estrellasDe, tareasDe } from "../../lib/practica.ts";
 import { AUTORIZACION, PASOS, PLANES, ROLES, esRol, paso, puedeEmpezar, type Paso, type Rol } from "../../lib/reglas.ts";
 import { usuarioActual } from "../../lib/sesion.ts";
+import { AgendaEstudiante, AvanceFamilia, TableroEscuela } from "../clases/vistas.tsx";
 import { asignarDocente, autorizar, cambiarPlan, marcarPago } from "../acciones.ts";
 import { ClavePerdida, Inscripcion, NuevoDocente, RolDoble, Salir, Selector } from "./formularios.tsx";
 
@@ -99,10 +100,10 @@ function Lista({ titulo, texto, estudiantes, vista }: { titulo: string; texto: s
   );
 }
 
-function Acudiente({ estudiantes }: { estudiantes: Estudiante[] }) {
+function Acudiente({ u, estudiantes }: { u: Usuario; estudiantes: Estudiante[] }) {
   return (
     <>
-      <Banda titulo="Mi familia" texto="Autorización y plan." />
+      <Banda titulo="Mi familia" texto="El avance, las clases y el plan." />
       {estudiantes.map((e) => {
         const plan = PLANES[e.plan];
         return (
@@ -119,6 +120,7 @@ function Acudiente({ estudiantes }: { estudiantes: Estudiante[] }) {
                 <button className="btn naranja">Autorizar</button>
               </form>
             )}
+            <AvanceFamilia u={u} estudiante={e} />
             <div className="tarjeta">
               <h2>Plan {e.plan}</h2>
               <p>{plan.precio} COP al mes · {plan.incluye}</p>
@@ -165,6 +167,7 @@ async function InicioEstudiante({ u, estudiantes }: { u: Usuario; estudiantes: E
           <p className="nota">Cuando tu familia y la escuela completen el registro, aquí verás tu diagnóstico y tus prácticas.</p>
         </section>
       )}
+      {listo && <AgendaEstudiante u={u} estudianteId={e.id} />}
       {listo && tieneDiagnostico(e.grado) && e.diagnostico_estado !== "terminado" && (
         <section className="tarjeta destacado">
           <h2>Diagnóstico de entrada</h2>
@@ -248,9 +251,10 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
       <main className="contenido">
         {vistaActiva === "direccion" && <Direccion u={u} estudiantes={estudiantes} />}
         {vistaActiva === "coordinacion" && <Lista titulo="Coordinación" texto="Vista de consulta: en qué paso va cada estudiante." estudiantes={estudiantes} vista={vistaActiva} />}
+        {(vistaActiva === "coordinacion" || vistaActiva === "direccion") && <TableroEscuela u={u} />}
         {vistaActiva === "docente" && <Lista titulo="Mis estudiantes" texto="Puedes aplicar el diagnóstico a tus estudiantes de 6° a 11° cuando estén listos." estudiantes={estudiantes} vista={vistaActiva} />}
         {vistaActiva === "estudiante" && <InicioEstudiante u={u} estudiantes={estudiantes} />}
-        {vistaActiva === "acudiente" && <Acudiente estudiantes={estudiantes} />}
+        {vistaActiva === "acudiente" && <Acudiente u={u} estudiantes={estudiantes} />}
       </main>
     </>
   );
