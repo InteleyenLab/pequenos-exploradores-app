@@ -100,9 +100,9 @@
 .web-publica .mapa-abrir { display: inline-flex; gap: 8px; align-items: center; margin-top: 16px; font-weight: 800; color: var(--nar-osc); }
 
 /* Mapa de temas: ventana */
-.mapa-ventana { margin: auto; border: 0; padding: 0; border-radius: 18px; width: min(1240px, 96vw); max-height: 92vh; background: #fff; color: #1f2a37; box-shadow: 0 30px 80px rgba(0, 0, 0, .4); }
+.mapa-ventana { margin: auto; border: 0; padding: 0; border-radius: 18px; width: min(1320px, 98vw); max-height: 92vh; background: #fff; color: #1f2a37; box-shadow: 0 30px 80px rgba(0, 0, 0, .4); }
 .mapa-ventana::backdrop { background: rgba(20, 24, 30, .6); }
-.mapa-cuerpo { display: grid; gap: 14px; padding: 22px; max-height: 92vh; grid-template-rows: auto auto auto minmax(0, 1fr) auto; font-family: inherit; }
+.mapa-cuerpo { display: grid; gap: 14px; padding: 22px; max-height: 92vh; grid-template-rows: auto auto auto minmax(0, 1fr) auto auto; font-family: inherit; }
 .mapa-cab { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; }
 .mapa-cab h3 { margin: 0; font-size: 1.35rem; }
 .mapa-cab p { margin: 4px 0 0; color: #5b6472; }
@@ -116,13 +116,13 @@
 .mapa-leyenda .k { width: 16px; height: 16px; border-radius: 4px; display: inline-block; }
 .k-el { background: #e8722c; } .k-pre { background: #fff1e6; border: 2px solid #e8722c; } .k-abre { background: #3b4452; }
 .mapa-scroll { overflow: auto; border: 1px solid #e4e2de; border-radius: 12px; background: #f6f6f4; min-height: 0; }
-.mapa-grande { display: grid; gap: 6px; padding: 12px; min-width: 1500px; grid-template-columns: 120px repeat(11, minmax(120px, 1fr)); align-content: start; }
+.mapa-grande { display: grid; gap: 6px; padding: 12px; min-width: 1340px; grid-template-columns: 104px repeat(11, minmax(104px, 1fr)); align-content: start; }
 .mapa-grande .mapa-esq { display: block; }
 .mapa-grande .mapa-fila { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; gap: 6px; align-items: start; }
 .mapa-grande .mapa-col { position: sticky; top: 0; background: #f6f6f4; padding: 4px 0; text-align: center; font-weight: 800; color: #5b6472; z-index: 1; }
 .mapa-grande .mapa-rama { font-weight: 800; font-size: .9rem; padding: 8px 4px; align-items: flex-start; }
 .mapa-hueco { display: grid; gap: 6px; align-content: start; min-height: 44px; background: #fff; border: 1px dashed #dcd9d3; border-radius: 10px; padding: 6px; }
-.chip { font: inherit; font-size: .8rem; font-weight: 600; line-height: 1.25; text-align: left; border: 1px solid #cfcbc4; background: #fff; color: #1f2a37; border-radius: 8px; padding: 7px 9px; cursor: pointer; transition: opacity .15s ease, background .15s ease; }
+.chip { font: inherit; font-size: .76rem; overflow-wrap: break-word; hyphens: auto; font-weight: 600; line-height: 1.25; text-align: left; border: 1px solid #cfcbc4; background: #fff; color: #1f2a37; border-radius: 8px; padding: 7px 9px; cursor: pointer; transition: opacity .15s ease, background .15s ease; }
 .chip:hover { border-color: #e8722c; }
 .chip.es-elegido { background: #e8722c; border-color: #e8722c; color: #fff; }
 .chip.es-previo { background: #fff1e6; border: 2px solid #e8722c; color: #7a3a0c; }
@@ -137,3 +137,8 @@
   .web-publica .met-principios, .web-publica .met-etapas, .web-publica .met-reglas, .web-publica .met-materias, .web-publica .met-ciclo { grid-template-columns: 1fr; }
   .web-publica .met-sec { padding-block: 44px; }
 }
+.mapa-hueco:empty { background: transparent; border-style: dotted; }
+.mapa-hueco:empty::after { content: "—"; color: #b8b4ac; text-align: center; font-weight: 700; }
+.mapa-nota { margin: 0; font-size: .85rem; color: #5b6472; }
+.mapa-ir { align-self: center; border: 1px solid #e8722c; background: #fff1e6; color: #7a3a0c; border-radius: 999px; padding: 8px 16px; font: inherit; font-weight: 700; cursor: pointer; min-height: 40px; margin-left: auto; }
+.mapa-ir:hover { background: #e8722c; color: #fff; }

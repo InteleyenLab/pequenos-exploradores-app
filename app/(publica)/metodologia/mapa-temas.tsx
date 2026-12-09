@@ -15,6 +15,7 @@ const ABRE = (s: SkillId) => TEMAS.filter((t) => PREREQUISITOS[t].includes(s));
 
 export function MapaTemas() {
   const ventana = useRef<HTMLDialogElement>(null);
+  const desliza = useRef<HTMLDivElement>(null);
   const [elegido, setElegido] = useState<SkillId | null>(null);
   const [rama, setRama] = useState<Hilo | "todas">("todas");
 
@@ -62,6 +63,7 @@ export function MapaTemas() {
           <div className="mapa-filtros" role="group" aria-label="Filtrar por pensamiento">
             <button type="button" className={rama === "todas" ? "on" : ""} onClick={() => setRama("todas")}>Todos</button>
             {RAMAS.map((r) => <button key={r} type="button" className={rama === r ? "on" : ""} onClick={() => setRama(r)}>{HILOS[r]}</button>)}
+            <button type="button" className="mapa-ir" onClick={() => desliza.current?.scrollTo({ left: 99999, behavior: "smooth" })}>Ver 10° y 11° →</button>
           </div>
 
           <ul className="mapa-leyenda" aria-label="Cómo leer los colores">
@@ -70,7 +72,7 @@ export function MapaTemas() {
             <li><i className="k k-abre" />Lo que abre después</li>
           </ul>
 
-          <div className="mapa-scroll">
+          <div className="mapa-scroll" ref={desliza}>
             <div className="mapa-grande">
               <span className="mapa-esq" />
               {GRADOS.map((g) => <span key={g} className="mapa-col">{g}°</span>)}
@@ -89,6 +91,7 @@ export function MapaTemas() {
             </div>
           </div>
 
+          <p className="mapa-nota">En 10° y 11° el trabajo se concentra en álgebra y funciones, trigonometría, geometría analítica, estadística y cálculo; por eso no hay temas nuevos de numérico ni de medición.</p>
           <footer className="mapa-pie" aria-live="polite">
             {elegido ? (
               <>
