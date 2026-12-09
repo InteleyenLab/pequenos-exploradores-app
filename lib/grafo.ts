@@ -131,12 +131,14 @@ export const temasDelCurso = (grado: number, gradoDe: Record<SkillId, number>): 
 export const rutaDeCero = (gradoDe: Record<SkillId, number>): SkillId[] =>
   [...TODOS].sort((a, b) => gradoDe[a] - gradoDe[b] || profundidadDe(a) - profundidadDe(b));
 
-// Un nivel (grado) se supera cuando el estudiante domina al menos el 75 % de sus temas.
+// Un nivel (grado) se supera cuando el estudiante domina al menos el 75 % de sus temas, o ya domina 2 temas de niveles posteriores.
 export const UMBRAL_NIVEL = 0.75;
 export function avanceDeNivel(mapa: Mapa, grado: number, gradoDe: Record<SkillId, number>): { dominados: number; total: number; superado: boolean } {
   const temas = temasDelCurso(grado, gradoDe);
   const dominados = temas.filter((s) => dominioDe(mapa, s) === "si").length;
-  return { dominados, total: temas.length, superado: temas.length > 0 && dominados / temas.length >= UMBRAL_NIVEL };
+  // El diagnóstico solo toca unos pocos temas: quien domina al menos 2 temas de niveles posteriores ya superó este
+  const adelante = TODOS.filter((s) => gradoDe[s] > grado && dominioDe(mapa, s) === "si").length;
+  return { dominados, total: temas.length, superado: temas.length > 0 && (dominados / temas.length >= UMBRAL_NIVEL || adelante >= 2) };
 }
 
 // Niveles liberados por competencia: se abre el primer nivel no superado y todos los anteriores.

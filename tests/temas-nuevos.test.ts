@@ -151,3 +151,13 @@ test("el diagnóstico de cada grado cabe en su largo y cubre su curso", () => {
     assert.ok(metas.length * 2 <= E.maximoDe(g) + 4);
   }
 });
+
+test("quien domina temas de niveles posteriores ya superó los anteriores", () => {
+  const tema = (g: number) => Object.keys(E.GRADO_DE).filter((s) => E.GRADO_DE[s as E.SkillId] === g).slice(0, 2) as E.SkillId[];
+  const mapa: Record<string, "si"> = {};
+  for (const s of tema(5)) mapa[s] = "si";
+  assert.ok(avanceDeNivel(mapa, 4, E.GRADO_DE).superado, "con 2 temas de 5° se supera 4°");
+  assert.ok(!avanceDeNivel(mapa, 5, E.GRADO_DE).superado, "5° no se supera por tener solo 2 temas propios");
+  const uno: Record<string, "si"> = { [tema(5)[0]]: "si" };
+  assert.ok(!avanceDeNivel(uno, 4, E.GRADO_DE).superado, "con 1 solo tema no basta");
+});
