@@ -483,7 +483,8 @@ html { scroll-behavior: smooth; }
   .top { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
   .top .quien { display: contents; font-weight: 600; }
   .top > img { grid-area: 1 / 1; }
-  .quien > button { grid-area: 1 / 2; justify-self: end; align-self: start; }
+  .quien > button, .quien > .menu-usuario { grid-area: 1 / 2; justify-self: end; align-self: center; }
+  .top > img { width: min(150px, 42vw); }
   .quien > span, .quien > nav { grid-column: 1 / -1; }
   .quien > a { grid-column: 1 / -1; justify-self: start; padding-block: 6px; }
 }
@@ -709,8 +710,7 @@ html { scroll-behavior: smooth; }
 .lista-conexiones { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 6px; }
 .punto-linea { border: 0; width: 10px; height: 10px; margin-right: 6px; }
 @media (max-width: 640px) {
-  .quien > .menu-usuario { grid-column: 1 / -1; justify-self: end; }
-  .menu-nombre { max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .menu-nombre { max-width: 84px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
 
 .menu-ajustes { border-top: 1px solid #e6eef5; margin-top: 4px; padding: 8px 4px 4px; display: grid; gap: 8px; }
