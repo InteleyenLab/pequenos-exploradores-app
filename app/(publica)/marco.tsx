@@ -4,6 +4,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { CORREO, FACEBOOK } from "../../lib/publico.ts";
 import { NUMERO_WHATSAPP, urlWhatsApp } from "../../lib/whatsapp.ts";
+import { MATERIAS, RUTAS } from "./metodologia/secciones.ts";
 import "./publica.css";
 
 const MENU = [
@@ -18,10 +19,26 @@ const MENU = [
 export type Ruta = "/" | (typeof MENU)[number][0];
 
 // tema: el color que cierra la página en el pie (azul por defecto, verde en Planes, ciruela en Nosotros)
-export function Marco({ activa, tema = "azul", children }: { activa: Ruta; tema?: "azul" | "verde" | "ciruela"; children: ReactNode }) {
-  const enlaces = MENU.map(([href, nombre]) => (
-    <Link key={href} href={href} aria-current={href === activa ? "page" : undefined}>{nombre}</Link>
-  ));
+export function Marco({ activa, tema = "azul", children }: { activa: Ruta; tema?: "azul" | "verde" | "ciruela" | "gris"; children: ReactNode }) {
+  // Metodología se despliega con sus rutas por etapa y sus materias
+  const submenu = (
+    <>
+      <Link href="/metodologia">Cómo enseñamos</Link>
+      <span className="sub-tit">Rutas por etapa</span>
+      {RUTAS.map((r) => <Link key={r.slug} href={`/metodologia/ruta/${r.slug}`}>{r.nombre}</Link>)}
+      <span className="sub-tit">Materias</span>
+      {MATERIAS.map((m) => <Link key={m.slug} href={`/metodologia/materias/${m.slug}`}>{m.nombre}</Link>)}
+    </>
+  );
+  const enlaces = (corto: boolean) => MENU.map(([href, nombre]) =>
+    href === "/metodologia" ? (
+      <div key={href} className={corto ? "con-sub corto" : "con-sub"}>
+        <Link href={href} aria-current={href === activa ? "page" : undefined} aria-haspopup="true">{nombre}{corto ? "" : " ▾"}</Link>
+        <div className="sub-panel">{submenu}</div>
+      </div>
+    ) : (
+      <Link key={href} href={href} aria-current={href === activa ? "page" : undefined}>{nombre}</Link>
+    ));
   return (
     <div className="web-publica">
       <a className="skip" href="#contenido">Saltar al contenido</a>
@@ -31,7 +48,7 @@ export function Marco({ activa, tema = "azul", children }: { activa: Ruta; tema?
           <Link className="brand" href="/">
             <Image src="/img/logo.png" width={651} height={160} unoptimized loading="eager" alt="Pequeños Exploradores, inicio" />
           </Link>
-          <nav className="menu-ancho" aria-label="Secciones">{enlaces}</nav>
+          <nav className="menu-ancho" aria-label="Secciones">{enlaces(false)}</nav>
           <div className="top-acciones">
             {/* /inicio manda a la entrada a quien no ha iniciado sesión */}
             <Link className="btn btn-entrar" href="/inicio" prefetch={false}>Entrar</Link>
@@ -39,7 +56,7 @@ export function Marco({ activa, tema = "azul", children }: { activa: Ruta; tema?
             {/* En pantallas angostas las secciones van dentro de este botón; no necesita JavaScript */}
             <details className="menu-corto">
               <summary aria-label="Menú de secciones"><span aria-hidden="true" /></summary>
-              <nav aria-label="Secciones">{enlaces}</nav>
+              <nav aria-label="Secciones">{enlaces(true)}</nav>
             </details>
           </div>
         </div>
