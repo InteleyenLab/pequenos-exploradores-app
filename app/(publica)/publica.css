@@ -232,7 +232,7 @@
 .web-publica .entrada-mapa { max-width: 46em; margin: -12px auto 24px; text-align: center; }
 
 /* Pie compacto */
-.web-publica .pie { background: #17205a; color: #fff; padding-block: 20px 14px; font-size: .85rem; }
+.web-publica .pie { background: linear-gradient(100deg, #17205a 0%, #26318c 55%, #1f6fc4 100%); color: #fff; padding-block: 20px 14px; font-size: .85rem; }
 .web-publica .pie a { color: #fff; text-decoration: none; }
 .web-publica .pie a:hover { text-decoration: underline; }
 .web-publica .pie-grid { display: grid; grid-template-columns: minmax(220px, 1.5fr) auto auto; align-items: start; gap: 16px 56px; }
