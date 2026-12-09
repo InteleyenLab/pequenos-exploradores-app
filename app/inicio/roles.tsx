@@ -7,7 +7,9 @@ import { listarCuentas, listarPorRol, type Estudiante, type Usuario } from "../.
 import { tieneDiagnostico } from "../../lib/motor.ts";
 import { historialDePagos, mesActual, mesVecino, nombreMes, usoDelMes } from "../../lib/pagos.ts";
 import { avanceDeNiveles, juegoDe } from "../../lib/practica.ts";
+import { conexiones } from "../../lib/presencia.ts";
 import { diaEnColombia } from "../../lib/racha.ts";
+import { ROLES } from "../../lib/reglas.ts";
 import { AUTORIZACION, CLASES_MAX, CLASES_MIN, PASOS, PLANES, PLAN_FAMILIA, incluyeDe, nombreExplorador, paso, pesos, precioDe, precioExplorador, puedeEmpezar, type Paso } from "../../lib/reglas.ts";
 import { urlWhatsApp } from "../../lib/whatsapp.ts";
 import { asignarDocente, autorizar, borrarDatos, cambiarPlan, cambiarClases, marcarPago, permitirIA, retirarAutorizacion } from "../acciones.ts";
@@ -59,11 +61,12 @@ const Pago = ({ e, mes }: { e: Estudiante; mes: string }) => (
 );
 
 export async function Direccion({ u, estudiantes }: { u: Usuario; estudiantes: Estudiante[] }) {
-  const [docentes, acudientes, cuentas, pagos] = await Promise.all([
+  const [docentes, acudientes, cuentas, pagos, enLinea] = await Promise.all([
     listarPorRol(pool, u, "docente"),
     listarPorRol(pool, u, "acudiente"),
     listarCuentas(pool, u),
     historialDePagos(pool, u),
+    conexiones(pool, u),
   ]);
   const usos = await Promise.all(estudiantes.map(async (e) => usoDelMes(await clasesDe(pool, u, e.id), e.plan, undefined, e.clases_mes)));
   const mes = mesActual();
@@ -79,6 +82,7 @@ export async function Direccion({ u, estudiantes }: { u: Usuario; estudiantes: E
         <a href="#nuevo">➕ Inscribir</a>
         <a href="#estudiantes">🧒 Estudiantes</a>
         <a href="#nuevo">👩‍🏫 Docentes y claves</a>
+        <a href="#conexiones">🟢 Conectados</a>
         <a href="#seguimiento">📊 Seguimiento</a>
       </nav>
 
@@ -184,6 +188,27 @@ export async function Direccion({ u, estudiantes }: { u: Usuario; estudiantes: E
           <ClavePerdida cuentas={cuentas.map((c) => [c.id, `${c.name} (${c.username})`])} />
         </div>
         <RolDoble activo={u.roles.includes("docente")} />
+      </section>
+      <section className="bloque" id="conexiones">
+        <div className="tarjeta">
+          <h2><span className="punto-linea en-linea" aria-hidden="true" /> Conectados ahora ({enLinea.conectados.length})</h2>
+          {enLinea.conectados.length ? (
+            <ul className="lista-conexiones">
+              {enLinea.conectados.map((c) => <li key={c.id}><strong>{c.name}</strong> <span className="nota">{ROLES[c.rol]}</span></li>)}
+            </ul>
+          ) : <p className="nota">Nadie conectado en este momento.</p>}
+          <details>
+            <summary>Últimas entradas y salidas</summary>
+            <ul className="lista-conexiones">
+              {enLinea.movimientos.map((m, i) => (
+                <li key={i}>
+                  <span className={`punto-linea ${m.accion === "conexion" ? "en-linea" : "sin-linea"}`} aria-hidden="true" />
+                  <strong>{m.name}</strong> <span className="nota">{ROLES[m.rol]} · {m.accion === "conexion" ? "entró" : "salió"} · {fechaLarga(m.creado_en)}</span>
+                </li>
+              ))}
+            </ul>
+          </details>
+        </div>
       </section>
       <div id="seguimiento" />
     </>

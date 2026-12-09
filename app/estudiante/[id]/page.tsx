@@ -12,7 +12,7 @@ import { ClasesDeLaFicha } from "../../clases/vistas.tsx";
 import { asignarPractica, cambiarPractica, quitarPractica } from "../../acciones.ts";
 import { Grafo } from "../../componentes/grafo.tsx";
 import { Expresion } from "../../componentes/mate.tsx";
-import { Salir } from "../../inicio/formularios.tsx";
+import { MenuUsuario } from "../../componentes/menu-usuario.tsx";
 import { BotonImprimir } from "./imprimir.tsx";
 
 const nombreSkill = (s: SkillId) => SKILLS[s].nombre;
@@ -78,8 +78,7 @@ export default async function FichaEstudiante({
       <header className="top no-imprimir">
         <img src="/img/logo.png" width={651} height={160} alt="Escuela Pequeños Exploradores" />
         <div className="quien">
-          <span>{ROLES[rolVisible] === u.name ? u.name : `${ROLES[rolVisible]}: ${u.name}`}</span>
-          <Salir />
+          <MenuUsuario nombre={u.name} rol={ROLES[rolVisible]} enlaces={[{ href: "/inicio", texto: "Inicio" }, { href: "/clave", texto: "Cambiar mi clave" }]} />
         </div>
       </header>
       <main className="contenido">

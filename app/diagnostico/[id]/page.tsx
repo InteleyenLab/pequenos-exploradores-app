@@ -7,7 +7,7 @@ import { etapaDe as etapaMetodo } from "../../../lib/metodologia.ts";
 import { maximoDe } from "../../../lib/motor.ts";
 import { etapaDe, ROLES } from "../../../lib/reglas.ts";
 import { usuarioActual } from "../../../lib/sesion.ts";
-import { Salir } from "../../inicio/formularios.tsx";
+import { MenuUsuario } from "../../componentes/menu-usuario.tsx";
 import { ClienteDiagnostico } from "./cliente.tsx";
 
 export default async function PaginaDiagnostico({ params }: { params: Promise<{ id: string }> }) {
@@ -40,8 +40,7 @@ export default async function PaginaDiagnostico({ params }: { params: Promise<{ 
       <header className="top">
         <img src="/img/logo.png" width={651} height={160} alt="Escuela Pequeños Exploradores" />
         <div className="quien">
-          <span>{ROLES[rolVisible] === u.name ? u.name : `${ROLES[rolVisible]}: ${u.name}`}</span>
-          <Salir />
+          <MenuUsuario nombre={u.name} rol={ROLES[rolVisible]} enlaces={u.rol === "estudiante" ? [{ href: "/inicio", texto: "Inicio" }, { href: "/curso", texto: "Mi curso" }, { href: "/camino", texto: "Mi camino" }, { href: "/clave", texto: "Cambiar mi clave" }] : [{ href: "/inicio", texto: "Inicio" }, { href: "/clave", texto: "Cambiar mi clave" }]} />
         </div>
       </header>
       <main className="contenido">

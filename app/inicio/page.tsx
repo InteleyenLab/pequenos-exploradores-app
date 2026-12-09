@@ -4,11 +4,11 @@ import { pool } from "../../lib/db.ts";
 import { colorDe, listarEstudiantes, type Estudiante, type Usuario } from "../../lib/escuela.ts";
 import { tieneDiagnostico } from "../../lib/motor.ts";
 import { juegoDe, tareasDe } from "../../lib/practica.ts";
+import { MenuUsuario } from "../componentes/menu-usuario.tsx";
 import { ROLES, esExplorador, esRol, etapaDe, puedeEmpezar } from "../../lib/reglas.ts";
 import { usuarioActual } from "../../lib/sesion.ts";
 import { AgendaEstudiante, TableroEscuela } from "../clases/vistas.tsx";
 import { Sonoro } from "../componentes/sonidos.tsx";
-import { Salir } from "./formularios.tsx";
 import { Logros, Mapa, Marcador } from "./juego.tsx";
 import { Acudiente, Banda, Coordinacion, Direccion, Docente, Insignia } from "./roles.tsx";
 
@@ -143,9 +143,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
               ))}
             </nav>
           )}
-          <span>{ROLES[vistaActiva] === u.name ? u.name : `${ROLES[vistaActiva]}: ${u.name}`}</span>
-          {vistaActiva !== "estudiante" && <Link className="btn claro" href="/clave">Mi clave</Link>}
-          <Salir />
+          <MenuUsuario nombre={u.name} rol={ROLES[vistaActiva]} enlaces={vistaActiva === "estudiante" ? [{ href: "/inicio", texto: "Inicio" }, { href: "/curso", texto: "Mi curso" }, { href: "/camino", texto: "Mi camino" }, { href: "/clave", texto: "Cambiar mi clave" }] : [{ href: "/inicio", texto: "Inicio" }, { href: "/clave", texto: "Cambiar mi clave" }]} />
         </div>
       </header>
       <main className="contenido">

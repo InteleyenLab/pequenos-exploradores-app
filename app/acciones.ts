@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { pool } from "../lib/db.ts";
+import * as presencia from "../lib/presencia.ts";
 import { responderDiagnostico, resultadoDe, type PreguntaActual, type ResultadoEstudiante } from "../lib/diagnostico.ts";
 import { borrarEstudiante } from "../lib/datos.ts";
 import * as escuela from "../lib/escuela.ts";
@@ -164,6 +165,22 @@ export async function verResultadoDiagnostico(estudianteId: string): Promise<Res
   } catch (e) {
     if (!(e instanceof escuela.SinPermiso)) console.error(e);
     return null;
+  }
+}
+
+export async function latidoPresencia(): Promise<void> {
+  try {
+    await presencia.latido(pool, await usuarioActual());
+  } catch (e) {
+    console.error(e);
+  }
+}
+
+export async function cerrarSesion(): Promise<void> {
+  try {
+    await presencia.salida(pool, await usuarioActual());
+  } catch (e) {
+    console.error(e);
   }
 }
 

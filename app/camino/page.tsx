@@ -3,7 +3,9 @@ import { redirect } from "next/navigation";
 import { pool } from "../../lib/db.ts";
 import { colorDe, listarEstudiantes } from "../../lib/escuela.ts";
 import { caminoDe } from "../../lib/practica.ts";
-import { etapaDe, puedeEmpezar } from "../../lib/reglas.ts";
+import { etapaDe, puedeEmpezar, ROLES } from "../../lib/reglas.ts";
+import { MenuUsuario } from "../componentes/menu-usuario.tsx";
+
 import { usuarioActual } from "../../lib/sesion.ts";
 import { Sonoro } from "../componentes/sonidos.tsx";
 import { CaminoVista } from "./camino.tsx";
@@ -23,8 +25,7 @@ export default async function MiCamino() {
       <header className="top">
         <img src="/img/logo.png" width={651} height={160} alt="Escuela Pequeños Exploradores" />
         <div className="quien">
-          <Link className="btn claro" href="/curso">Mi curso</Link>
-          <Link className="btn claro" href="/inicio">Inicio</Link>
+          <MenuUsuario nombre={u.name} rol={ROLES[u.rol]} enlaces={[{ href: "/inicio", texto: "Inicio" }, { href: "/curso", texto: "Mi curso" }, { href: "/camino", texto: "Mi camino" }, { href: "/clave", texto: "Cambiar mi clave" }]} />
         </div>
       </header>
       <CaminoVista camino={camino} etapa={etapa} estudianteId={e.id} />

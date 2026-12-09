@@ -24,7 +24,7 @@ export type Credencial = { nombre: string; usuario: string; clave: string };
 export class SinPermiso extends Error {
   constructor() { super("Sin permiso"); }
 }
-function exigir(u: Usuario | null, accion: Accion): asserts u is Usuario {
+export function exigir(u: Usuario | null, accion: Accion): asserts u is Usuario {
   if (!u || u.debeCambiarClave || !puede(u.roles, accion)) throw new SinPermiso();
 }
 function unaFila(r: { rowCount: number | null }) {

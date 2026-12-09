@@ -2,10 +2,11 @@
 
 import { useActionState, type ReactNode } from "react";
 import { CLASES_MAX, CLASES_MIN } from "../../lib/reglas.ts";
-import { cambiarTambienDocente, crearCoordinacion, crearDocente, inscribir, nuevaClave, type Resultado, type ResultadoAviso } from "../acciones.ts";
+import { cambiarTambienDocente, cerrarSesion, crearCoordinacion, crearDocente, inscribir, nuevaClave, type Resultado, type ResultadoAviso } from "../acciones.ts";
 
 export function Salir() {
   async function salir() {
+    await cerrarSesion().catch(() => {});
     await fetch("/api/auth/sign-out", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
     window.location.assign("/entrar");
   }
