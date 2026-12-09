@@ -72,7 +72,7 @@ export function MarcoLeccion({
     <div className="leccion-libre">
       <header className="aprende-top">
         <div className="aprende-top-fila">
-          <Link className="aprende-salir" href="/aprende">← Volver</Link>
+          <Link className="aprende-salir" href="/explorar">← Volver</Link>
           <span className="aprende-titulo">{leccion.titulo}</span>
           <span className="aprende-estrellas" aria-label={`Estrellas ganadas: ${estrellas} de ${totalEstrellas}`}>
             {"★".repeat(estrellas) + "☆".repeat(Math.max(0, totalEstrellas - estrellas))}
@@ -116,11 +116,11 @@ export function MarcoLeccion({
               </p>
               <div className="ap-logro-acciones">
                 {siguienteLeccion && (
-                  <Link className="ap-btn naranja" href={`/aprende/${siguienteLeccion.slug}`}>
+                  <Link className="ap-btn naranja" href={`/explorar/lecciones/${siguienteLeccion.slug}`}>
                     Siguiente: {siguienteLeccion.titulo}
                   </Link>
                 )}
-                <Link className="ap-btn claro" href="/aprende">
+                <Link className="ap-btn claro" href="/explorar">
                   Ver todas las lecciones
                 </Link>
               </div>

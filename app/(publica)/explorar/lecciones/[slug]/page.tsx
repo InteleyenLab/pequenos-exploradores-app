@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
-import { LECCIONES_GRATIS, leccionPorSlug } from "../../../../lib/aprende.ts";
-import { SITIO } from "../../../../lib/sitio.ts";
-import { LeccionGratis } from "../lecciones.tsx";
+import { LECCIONES_GRATIS, leccionPorSlug } from "../../../../../lib/aprende.ts";
+import { SITIO } from "../../../../../lib/sitio.ts";
+import { LeccionGratis } from "../../lecciones.tsx";
 
 export function generateStaticParams() {
   return LECCIONES_GRATIS.map((l) => ({ slug: l.slug }));
@@ -12,9 +12,9 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const leccion = leccionPorSlug(slug);
   if (!leccion) return {};
   return {
-    title: `${leccion.titulo} | Zona Exploradora`,
+    title: `${leccion.titulo} | Explorar`,
     description: `${leccion.subtitulo}. Lección interactiva gratuita sin registro.`,
-    alternates: { canonical: `/aprende/${leccion.slug}` },
+    alternates: { canonical: `/explorar/lecciones/${leccion.slug}` },
     robots: { index: !!SITIO, follow: !!SITIO },
   };
 }

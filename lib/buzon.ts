@@ -47,6 +47,28 @@ export async function recibirMensaje(db: Db, d: DatosContacto, ip: string): Prom
   return "ok";
 }
 
+// «Avísame» de Explorar: solo adultos dejan cómo contactarlos cuando algo esté listo
+export type DatosAviso = { contacto: string; tema: string; trampa?: string; adulto?: boolean };
+
+export async function recibirAviso(db: Db, d: DatosAviso, ip: string): Promise<"ok"> {
+  if (d.trampa) return "ok";
+  const contacto = d.contacto.trim();
+  const tema = d.tema.trim().slice(0, 120);
+  if (!contactoValido(contacto) || contacto.length > 80) throw new ContactoInvalido("Escribe un celular o un correo.");
+  if (!d.adulto) throw new ContactoInvalido("Confirma que eres adulto y autorizas el uso de este dato.");
+  if (!tema) throw new ContactoInvalido("No sabemos de qué avisarte. Recarga la página.");
+
+  const h = huella(ip);
+  const { rows } = await db.query(`select count(*)::int as n from mensaje_contacto where ip_hash = $1 and creado_en > now() - interval '1 hour'`, [h]);
+  if (rows[0].n >= MAX_POR_HORA) throw new ContactoInvalido("Enviaste varios mensajes seguidos. Intenta de nuevo en un rato.");
+
+  await db.query(
+    `insert into mensaje_contacto (nombre, contacto, grado, materia, interes, mensaje, ip_hash) values ($1, $2, $3, $4, $5, $6, $7)`,
+    ["Aviso desde Explorar", contacto, "—", "—", "Avísame cuando esté listo", tema, h],
+  );
+  return "ok";
+}
+
 export type Mensaje = { id: string; nombre: string; contacto: string; grado: string; materia: string; interes: string; mensaje: string; estado: "nuevo" | "atendido"; creado_en: Date; atendido_en: Date | null };
 
 export async function buzon(db: Db, u: Usuario | null): Promise<{ mensajes: Mensaje[]; nuevos: number }> {

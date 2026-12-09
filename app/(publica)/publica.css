@@ -450,3 +450,30 @@
 /* Pie gris (Metodología) */
 .web-publica .pie-gris { background: linear-gradient(100deg, #1f2329 0%, #2c323a 100%); }
 .web-publica .pie-gris .pie-tit { color: #ff9a57; }
+
+/* Menú Explorar: panel ancho en el computador */
+.web-publica .top { position: relative; }
+.web-publica .con-sub.ancho { position: static; }
+.web-publica .panel-explorar { width: min(860px, 96vw); grid-template-columns: 1.7fr 1fr 1fr; gap: 20px; padding: 18px 20px; align-items: start; border-top: 4px solid #0b7a7c; }
+.web-publica .con-sub.ancho:hover .panel-explorar, .web-publica .con-sub.ancho:focus-within .panel-explorar { display: grid; gap: 20px; }
+.web-publica .sub-columna { display: grid; gap: 2px; align-content: start; }
+.web-publica .sub-columna > strong { font-size: .95rem; color: #0b6668; padding: 0 12px 6px; border-bottom: 2px solid #e6f6f5; margin-bottom: 4px; }
+.web-publica .sub-columna .sub-tit { border-top: 0; margin-top: 0; }
+.web-publica .sub-panel a i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 8px; }
+.web-publica .sub-grados { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 4px 8px; }
+.web-publica .sub-grados a { text-align: center; background: #e6f6f5; color: #0b4f50; padding: 8px 4px; }
+.web-publica .sub-grados a:first-child { grid-column: 1 / -1; }
+.web-publica .sub-grados a:hover { background: #0b7a7c; color: #fff; }
+
+/* Celular: grupos de Explorar plegados dentro de Explorar */
+.web-publica details.sub-grupo > summary { list-style: none; width: auto; height: auto; border: 0; display: flex; align-items: center; justify-content: space-between; min-height: 46px; padding-inline: 14px; border-radius: 10px; font-weight: 700; cursor: pointer; }
+.web-publica details.sub-grupo > summary::-webkit-details-marker { display: none; }
+.web-publica details.sub-grupo > summary::after { content: "+"; font-size: 1.3rem; line-height: 1; color: #0b7a7c; }
+.web-publica details.sub-grupo[open] > summary::after { content: "−"; }
+.web-publica details.sub-grupo > div { display: grid; padding: 0 0 8px 8px; }
+
+.web-publica .pie-turquesa { background: linear-gradient(100deg, #06393a 0%, #0b6668 100%); }
+.web-publica .pie-turquesa .pie-tit { color: #8fe3df; }
+
+/* El menú termina antes de la barra de WhatsApp */
+@media (max-width: 700px) { .web-publica .menu-corto nav { max-height: calc(100vh - 170px); } }

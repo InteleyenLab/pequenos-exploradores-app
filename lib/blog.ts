@@ -66,7 +66,7 @@ export const ARTICULOS_BLOG: ArticuloBlog[] = [
     ],
     ideaClave: "Dos bloques de 20 minutos bien descansados rinden más que una hora larga sin pausa.",
     enlaceUtil: {
-      href: "/aprende/herramientas/cronometro",
+      href: "/explorar/herramientas/cronometro",
       etiqueta: "Usar el cronómetro de estudio",
     },
   },

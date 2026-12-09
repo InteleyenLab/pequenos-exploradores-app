@@ -57,5 +57,5 @@ test("blog: textos propios, sin consejos médicos ni nombres de ciudad ni copias
   }
 
   const pausas = articuloPorSlug("pausas-activas");
-  assert.equal(pausas?.enlaceUtil?.href, "/aprende/herramientas/cronometro");
+  assert.equal(pausas?.enlaceUtil?.href, "/explorar/herramientas/cronometro");
 });

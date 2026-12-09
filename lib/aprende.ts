@@ -1,4 +1,4 @@
-// Catálogo y motor de las lecciones gratuitas en /aprende.
+// Catálogo y motor de las lecciones gratuitas en /explorar.
 // Contenido propio: sin IA, sin base de datos y sin guardar datos del visitante.
 
 export type SlugLeccion = "sumar-fracciones" | "enteros-recta" | "ecuaciones-balanza";

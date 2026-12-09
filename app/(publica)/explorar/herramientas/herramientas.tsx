@@ -35,7 +35,7 @@ function MarcoHerramienta({
     <div className="herramienta-shell">
       <header className="aprende-top">
         <div className="aprende-top-fila">
-          <Link className="aprende-salir" href="/aprende">← Volver</Link>
+          <Link className="aprende-salir" href="/explorar">← Volver</Link>
           <span className="aprende-titulo">{actual.titulo}</span>
           <span className="her-etiqueta-libre">Sin registro</span>
         </div>
@@ -43,7 +43,7 @@ function MarcoHerramienta({
           {HERRAMIENTAS_GRATIS.map((h) => (
             <Link
               key={h.slug}
-              href={`/aprende/herramientas/${h.slug}`}
+              href={`/explorar/herramientas/${h.slug}`}
               className={`her-pill ${h.slug === slug ? "activa" : ""}`}
               aria-current={h.slug === slug ? "page" : undefined}
             >

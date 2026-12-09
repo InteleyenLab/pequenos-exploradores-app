@@ -204,6 +204,21 @@ export async function enviarContacto(_: ResultadoContacto, f: FormData): Promise
   }
 }
 
+export async function enviarAviso(_: ResultadoContacto, f: FormData): Promise<ResultadoContacto> {
+  try {
+    const h = await headers();
+    const ip = (h.get("x-forwarded-for") ?? "").split(",")[0].trim() || h.get("x-real-ip") || "desconocida";
+    await buzon.recibirAviso(pool, {
+      contacto: texto(f, "contacto"), tema: texto(f, "tema"), trampa: texto(f, "sitio_web"), adulto: texto(f, "adulto") === "si",
+    }, ip);
+    return { enviado: true };
+  } catch (e) {
+    if (e instanceof buzon.ContactoInvalido) return { error: e.message };
+    console.error(e);
+    return { error: "No pudimos guardar el aviso. Intenta de nuevo en un rato." };
+  }
+}
+
 export async function marcarMensaje(f: FormData) {
   await buzon.marcarMensaje(pool, await usuarioActual(), texto(f, "id"), texto(f, "atendido") === "si");
   revalidatePath("/inicio");

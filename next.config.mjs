@@ -21,6 +21,15 @@ export default {
   async rewrites() {
     return { beforeFiles: [{ source: "/", has: [{ type: "header", key: "accept", value: ".*text/markdown.*" }], destination: "/index.md" }] };
   },
+  // La antigua «Zona Exploradora» pasó a «Explorar»
+  async redirects() {
+    return [
+      { source: "/aprende", destination: "/explorar", permanent: true },
+      { source: "/aprende/herramientas/:slug", destination: "/explorar/herramientas/:slug", permanent: true },
+      { source: "/aprende/blog/:slug", destination: "/explorar/blog/:slug", permanent: true },
+      { source: "/aprende/:slug", destination: "/explorar/lecciones/:slug", permanent: true },
+    ];
+  },
   async headers() {
     return [
       {

@@ -4,11 +4,12 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { CORREO, FACEBOOK } from "../../lib/publico.ts";
 import { NUMERO_WHATSAPP, urlWhatsApp } from "../../lib/whatsapp.ts";
+import { AREAS_VISIBLES, GRADOS } from "../../lib/explorar/areas.ts";
 import { MATERIAS, RUTAS } from "./metodologia/secciones.ts";
 import "./publica.css";
 
 const MENU = [
-  ["/aprende", "Zona Exploradora"],
+  ["/explorar", "Explorar"],
   ["/metodologia", "Metodología"],
   ["/planes", "Planes"],
   ["/nosotros", "Nosotros"],
@@ -19,7 +20,7 @@ const MENU = [
 export type Ruta = "/" | (typeof MENU)[number][0];
 
 // tema: el color que cierra la página en el pie (azul por defecto, verde en Planes, ciruela en Nosotros)
-export function Marco({ activa, tema = "azul", children }: { activa: Ruta; tema?: "azul" | "verde" | "ciruela" | "gris"; children: ReactNode }) {
+export function Marco({ activa, tema = "azul", pieColor, children }: { activa: Ruta; tema?: "azul" | "verde" | "ciruela" | "gris" | "turquesa"; pieColor?: string; children: ReactNode }) {
   // Metodología se despliega con sus rutas por etapa y sus materias
   const submenu = (
     <>
@@ -30,8 +31,58 @@ export function Marco({ activa, tema = "azul", children }: { activa: Ruta; tema?
       {MATERIAS.map((m) => <Link key={m.slug} href={`/metodologia/materias/${m.slug}`}>{m.nombre}</Link>)}
     </>
   );
+  // Explorar: el refuerzo primero y destacado; luego las áreas y los recursos
+  const gruposExplorar = [
+    ["Refuerzo", (
+      <>
+        <span className="sub-tit">Por grado</span>
+        <div className="sub-grados">{GRADOS.map((g) => <Link key={g.slug} href={`/explorar/refuerzo/${g.slug}`}>{g.corto}</Link>)}</div>
+        <span className="sub-tit">Materias</span>
+        {MATERIAS.map((m) => <Link key={m.slug} href={`/metodologia/materias/${m.slug}`}>{m.slug === "biologia" ? "Ciencias naturales" : m.nombre}</Link>)}
+        <span className="sub-tit">Empieza aquí</span>
+        <Link href="/contacto">Diagnóstico gratis</Link>
+        <Link href="/explorar#lecciones">Lecciones y práctica</Link>
+        <Link href="/planes">Clases con docente</Link>
+      </>
+    )],
+    ["Áreas", <>{AREAS_VISIBLES.map((a) => <Link key={a.slug} href={`/explorar/${a.slug}`}><i style={{ background: a.color }} />{a.nombre}</Link>)}</>],
+    ["Recursos", (
+      <>
+        <Link href="/explorar">Todo en Explorar</Link>
+        <Link href="/explorar#herramientas">Herramientas</Link>
+        <Link href="/explorar#proximamente">Próximamente</Link>
+      </>
+    )],
+  ] as const;
   const enlaces = (corto: boolean) => MENU.map(([href, nombre]) =>
-    href === "/metodologia" ? (
+    href === "/explorar" ? (
+      corto ? (
+        <details key={href} className="con-sub corto">
+          <summary aria-current={href === activa ? "page" : undefined}>{nombre}</summary>
+          <div className="sub-panel">
+            <Link href="/explorar">Ir a la portada de Explorar</Link>
+            {gruposExplorar.map(([titulo, contenido]) => (
+              <details key={titulo} className="sub-grupo">
+                <summary>{titulo}</summary>
+                <div>{contenido}</div>
+              </details>
+            ))}
+          </div>
+        </details>
+      ) : (
+        <div key={href} className="con-sub ancho">
+          <Link href={href} aria-current={href === activa ? "page" : undefined} aria-haspopup="true">{nombre} ▾</Link>
+          <div className="sub-panel panel-explorar">
+            {gruposExplorar.map(([titulo, contenido]) => (
+              <div key={titulo} className="sub-columna">
+                <strong>{titulo}</strong>
+                {contenido}
+              </div>
+            ))}
+          </div>
+        </div>
+      )
+    ) : href === "/metodologia" ? (
       corto ? (
         // En el celular el submenú va plegado y se abre con su propio botón
         <details key={href} className="con-sub corto" open={undefined}>
@@ -72,7 +123,7 @@ export function Marco({ activa, tema = "azul", children }: { activa: Ruta; tema?
 
       <main id="contenido">{children}</main>
 
-      <footer className={tema === "azul" ? "pie" : `pie pie-${tema}`}>
+      <footer className={tema === "azul" ? "pie" : `pie pie-${tema}`} style={pieColor ? { background: pieColor } : undefined}>
         <div className="wrap">
           <div className="pie-grid">
             <div className="pie-marca">

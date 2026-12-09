@@ -1,4 +1,4 @@
-// Motor puro de las herramientas gratuitas en /aprende (tablas, fracciones y cronómetro).
+// Motor puro de las herramientas gratuitas en /explorar (tablas, fracciones y cronómetro).
 // Sin IA, sin base de datos y sin guardar datos del visitante.
 
 export type SlugHerramienta = "tablas" | "fracciones" | "cronometro";

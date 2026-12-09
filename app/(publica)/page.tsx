@@ -106,7 +106,7 @@ export default function Inicio() {
 
       <section className="zona" aria-labelledby="zona-titulo">
         <div className="wrap zona-cabeza">
-          <h2 id="zona-titulo">Zona Exploradora</h2>
+          <h2 id="zona-titulo">Explorar</h2>
           <p>Ideas y herramientas para estudiar mejor. Sin registro y sin pagar.</p>
         </div>
 
@@ -116,7 +116,7 @@ export default function Inicio() {
             <h3>Entiende lo que no te quedó en clase</h3>
             <ul className="zona-enlaces">
               {LECCIONES_GRATIS.map((l) => (
-                <li key={l.slug}><Link href={`/aprende/${l.slug}`}>{l.titulo}</Link></li>
+                <li key={l.slug}><Link href={`/explorar/lecciones/${l.slug}`}>{l.titulo}</Link></li>
               ))}
             </ul>
           </article>
@@ -144,7 +144,7 @@ export default function Inicio() {
             <h3>Herramientas para estudiar</h3>
             <ul className="zona-enlaces">
               {HERRAMIENTAS_GRATIS.map((h) => (
-                <li key={h.slug}><Link href={`/aprende/herramientas/${h.slug}`}>{h.titulo}</Link></li>
+                <li key={h.slug}><Link href={`/explorar/herramientas/${h.slug}`}>{h.titulo}</Link></li>
               ))}
             </ul>
           </article>
@@ -156,7 +156,7 @@ export default function Inicio() {
             <p>Cuéntanos qué le está costando y te orientamos sin costo.</p>
             <p className="acciones">
               <a className="btn btn-orange" href={urlWhatsApp("Hola, quiero orientación sin costo sobre las clases de refuerzo.")} target="_blank" rel="noopener noreferrer">Pedir orientación gratis</a>
-              <Link className="btn btn-white" href="/aprende">Ver toda la Zona Exploradora</Link>
+              <Link className="btn btn-white" href="/explorar">Ver todo en Explorar</Link>
             </p>
           </div>
         </div>

@@ -12,9 +12,9 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const h = herramientaPorSlug(slug);
   if (!h) return {};
   return {
-    title: `${h.titulo} | Zona Exploradora`,
+    title: `${h.titulo} | Explorar`,
     description: `${h.subtitulo}. Herramienta gratuita de estudio sin registro.`,
-    alternates: { canonical: `/aprende/herramientas/${h.slug}` },
+    alternates: { canonical: `/explorar/herramientas/${h.slug}` },
     robots: { index: !!SITIO, follow: !!SITIO },
   };
 }

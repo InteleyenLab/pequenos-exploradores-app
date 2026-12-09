@@ -20,9 +20,9 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const a = articuloPorSlug(slug);
   if (!a) return {};
   return {
-    title: `${a.titulo} | Zona Exploradora`,
+    title: `${a.titulo} | Explorar`,
     description: `${a.subtitulo} Guía general de hábitos de estudio.`,
-    alternates: { canonical: `/aprende/blog/${a.slug}` },
+    alternates: { canonical: `/explorar/blog/${a.slug}` },
     robots: BORRADOR_BLOG ? { index: false, follow: true } : { index: !!SITIO, follow: !!SITIO },
   };
 }
@@ -36,11 +36,11 @@ export default async function PaginaArticulo({ params }: { params: Promise<{ slu
   const otros = ARTICULOS_BLOG.filter((item) => item.slug !== a.slug);
 
   return (
-    <Marco activa="/aprende">
+    <Marco activa="/explorar">
       <section className="blog-hero">
         <div className="wrap blog-wrap">
           <div className="blog-migas">
-            <Link className="aprende-salir" href="/aprende#habitos">
+            <Link className="aprende-salir" href="/explorar">
               ← Volver
             </Link>
             <span className="blog-meta-txt">
@@ -101,7 +101,7 @@ export default async function PaginaArticulo({ params }: { params: Promise<{ slu
             <h2>Sigue leyendo sobre hábitos de estudio</h2>
             <div className="blog-otros-lista">
               {otros.map((o) => (
-                <Link key={o.slug} href={`/aprende/blog/${o.slug}`} className={`blog-otro-card c-${o.color}`}>
+                <Link key={o.slug} href={`/explorar/blog/${o.slug}`} className={`blog-otro-card c-${o.color}`}>
                   <span className="blog-otro-meta">
                     {o.tema} · {o.lectura}
                     {BORRADOR_BLOG ? " · Borrador" : ""}
@@ -112,8 +112,8 @@ export default async function PaginaArticulo({ params }: { params: Promise<{ slu
               ))}
             </div>
             <p className="blog-volver-pie">
-              <Link className="btn btn-entrar" href="/aprende#habitos">
-                Ver toda la Zona Exploradora
+              <Link className="btn btn-entrar" href="/explorar">
+                Volver a Explorar
               </Link>
             </p>
           </aside>
