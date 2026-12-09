@@ -720,3 +720,10 @@ html { scroll-behavior: smooth; }
 .menu-color-original, .menu-sonido { background: none; border: 0; font: inherit; font-weight: 600; color: var(--ink); text-align: left; padding: 8px; border-radius: 10px; cursor: pointer; width: 100%; }
 .menu-color-original { font-size: .9rem; margin-top: 6px; }
 .menu-color-original:hover, .menu-sonido:hover { background: #eef5fb; }
+
+.menu-vistas { border-bottom: 1px solid #e6eef5; padding-bottom: 6px; margin-bottom: 4px; display: grid; gap: 2px; }
+.menu-vistas p { margin: 0 0 2px 12px; font-size: .85rem; font-weight: 800; color: #5b6b7b; }
+.menu-vistas a { display: flex; align-items: center; gap: 10px; }
+.menu-radio { width: 16px; height: 16px; border-radius: 50%; border: 2px solid #9aa7b4; display: inline-block; flex: none; }
+.menu-vistas a[aria-checked="true"] { background: #eef5fb; font-weight: 800; }
+.menu-vistas a[aria-checked="true"] .menu-radio { border-color: var(--blue, #26318c); background: radial-gradient(circle, var(--blue, #26318c) 45%, transparent 50%); }

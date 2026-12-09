@@ -134,16 +134,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
       <header className="top">
         <img src="/img/logo.png" width={651} height={160} alt="Escuela Pequeños Exploradores" />
         <div className="quien">
-          {u.roles.length > 1 && (
-            <nav className="vistas" aria-label="Cambiar vista">
-              {u.roles.map((r) => (
-                <Link key={r} href={`/inicio?vista=${r}`} className={vistaActiva === r ? "btn" : "btn claro"} aria-current={vistaActiva === r ? "page" : undefined}>
-                  {ROLES[r]}
-                </Link>
-              ))}
-            </nav>
-          )}
-          <MenuUsuario nombre={u.name} rol={ROLES[vistaActiva]} ajustes={u.rol === "estudiante" ? { color: await colorDe(pool, { cuenta: u.id }) } : undefined} enlaces={vistaActiva === "estudiante" ? [{ href: "/inicio", texto: "Inicio" }, { href: "/curso", texto: "Mi curso" }, { href: "/camino", texto: "Mi camino" }, { href: "/clave", texto: "Cambiar mi clave" }] : [{ href: "/inicio", texto: "Inicio" }, { href: "/clave", texto: "Cambiar mi clave" }]} />
+          <MenuUsuario nombre={u.name} rol={ROLES[vistaActiva]} vistas={u.roles.length > 1 ? u.roles.map((r) => ({ href: `/inicio?vista=${r}`, texto: ROLES[r], activa: vistaActiva === r })) : undefined} ajustes={u.rol === "estudiante" ? { color: await colorDe(pool, { cuenta: u.id }) } : undefined} enlaces={vistaActiva === "estudiante" ? [{ href: "/inicio", texto: "Inicio" }, { href: "/curso", texto: "Mi curso" }, { href: "/camino", texto: "Mi camino" }, { href: "/clave", texto: "Cambiar mi clave" }] : [{ href: "/inicio", texto: "Inicio" }, { href: "/clave", texto: "Cambiar mi clave" }]} />
         </div>
       </header>
       <main className="contenido">

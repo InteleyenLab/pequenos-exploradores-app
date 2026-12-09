@@ -7,11 +7,12 @@ import { cerrarSesion, elegirColor, latidoPresencia } from "../acciones.ts";
 import { ponerSonido, sonar, sonidoActivo } from "./sonidos.tsx";
 
 export type EnlaceMenu = { href: string; texto: string };
+export type VistaMenu = EnlaceMenu & { activa: boolean };
 // Solo para estudiantes: su color y el sonido del juego
 export type Ajustes = { color: string | null };
 
 // Menú de la persona que usa la plataforma: nombre, estado de conexión y configuración. Sirve para todos los roles.
-export function MenuUsuario({ nombre, rol, enlaces, ajustes }: { nombre: string; rol: string; enlaces: EnlaceMenu[]; ajustes?: Ajustes }) {
+export function MenuUsuario({ nombre, rol, enlaces, ajustes, vistas }: { nombre: string; rol: string; enlaces: EnlaceMenu[]; ajustes?: Ajustes; vistas?: VistaMenu[] }) {
   const [sonido, setSonido] = useState(true);
   useEffect(() => setSonido(sonidoActivo()), []);
   const [abierto, setAbierto] = useState(false);
@@ -66,6 +67,16 @@ export function MenuUsuario({ nombre, rol, enlaces, ajustes }: { nombre: string;
             <span>{rol}</span>
             <span className={enLinea ? "estado en-linea" : "estado sin-linea"}>{enLinea ? "Conectado" : "Sin conexión"}</span>
           </div>
+          {vistas && (
+            <div className="menu-vistas" role="group" aria-label="Cambiar vista">
+              <p>Ver como</p>
+              {vistas.map((v) => (
+                <Link key={v.href} role="menuitemradio" aria-checked={v.activa} aria-current={v.activa ? "page" : undefined} href={v.href} onClick={() => setAbierto(false)}>
+                  <span className="menu-radio" aria-hidden="true" />{v.texto}
+                </Link>
+              ))}
+            </div>
+          )}
           {enlaces.map((e) => <Link key={e.href} role="menuitem" href={e.href} onClick={() => setAbierto(false)}>{e.texto}</Link>)}
           {ajustes && (
             <div className="menu-ajustes">
