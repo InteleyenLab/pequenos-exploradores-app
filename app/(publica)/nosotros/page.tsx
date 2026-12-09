@@ -24,7 +24,7 @@ export default function Nosotros() {
         <div className="teacher">
           <p className="signature">Ana Castillo</p>
           <p className="role">
-            Docente
+            Licenciada en Educación
             <br />
             Creadora digital
             <br />
