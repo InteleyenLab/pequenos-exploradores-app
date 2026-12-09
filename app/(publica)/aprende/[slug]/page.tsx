@@ -12,7 +12,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const leccion = leccionPorSlug(slug);
   if (!leccion) return {};
   return {
-    title: `${leccion.titulo} | Aprende gratis`,
+    title: `${leccion.titulo} | Zona Exploradora`,
     description: `${leccion.subtitulo}. Lección interactiva gratuita sin registro.`,
     alternates: { canonical: `/aprende/${leccion.slug}` },
     robots: { index: !!SITIO, follow: !!SITIO },

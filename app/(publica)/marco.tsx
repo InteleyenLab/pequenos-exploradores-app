@@ -7,15 +7,15 @@ import { NUMERO_WHATSAPP, urlWhatsApp } from "../../lib/whatsapp.ts";
 import "./publica.css";
 
 const MENU = [
-  ["/", "Inicio"],
-  ["/aprende", "Aprende gratis"],
+  ["/aprende", "Zona Exploradora"],
   ["/metodologia", "Metodología"],
   ["/planes", "Planes"],
   ["/nosotros", "Nosotros"],
   ["/contacto", "Contacto"],
 ] as const;
 
-export type Ruta = (typeof MENU)[number][0];
+// El inicio no va en el menú: se vuelve con el logo
+export type Ruta = "/" | (typeof MENU)[number][0];
 
 export function Marco({ activa, children }: { activa: Ruta; children: ReactNode }) {
   const enlaces = MENU.map(([href, nombre]) => (
@@ -66,7 +66,7 @@ export function Marco({ activa, children }: { activa: Ruta; children: ReactNode 
             </ul>
           </div>
           <nav className="pie-enlaces" aria-label="Conócenos">
-            {MENU.slice(1).map(([href, nombre]) => <Link key={href} href={href}>{nombre}</Link>)}
+            {MENU.map(([href, nombre]) => <Link key={href} href={href}>{nombre}</Link>)}
             <Link href="/inicio" prefetch={false}>Entrar</Link>
           </nav>
           <nav className="pie-enlaces pie-legal" aria-label="Información legal">

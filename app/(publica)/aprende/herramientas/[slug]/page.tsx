@@ -12,7 +12,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const h = herramientaPorSlug(slug);
   if (!h) return {};
   return {
-    title: `${h.titulo} | Aprende gratis`,
+    title: `${h.titulo} | Zona Exploradora`,
     description: `${h.subtitulo}. Herramienta gratuita de estudio sin registro.`,
     alternates: { canonical: `/aprende/herramientas/${h.slug}` },
     robots: { index: !!SITIO, follow: !!SITIO },

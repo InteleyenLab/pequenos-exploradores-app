@@ -72,7 +72,7 @@ export function MarcoLeccion({
     <div className="leccion-libre">
       <header className="aprende-top">
         <div className="aprende-top-fila">
-          <Link className="aprende-salir" href="/aprende">← Aprende</Link>
+          <Link className="aprende-salir" href="/aprende">← Volver</Link>
           <span className="aprende-titulo">{leccion.titulo}</span>
           <span className="aprende-estrellas" aria-label={`Estrellas ganadas: ${estrellas} de ${totalEstrellas}`}>
             {"★".repeat(estrellas) + "☆".repeat(Math.max(0, totalEstrellas - estrellas))}

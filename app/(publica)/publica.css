@@ -265,3 +265,25 @@
 .web-publica .cierre { text-align: center; }
 .web-publica .cierre p { margin-bottom: 18px; }
 @media (max-width: 900px) { .web-publica .trio { grid-template-columns: 1fr; } .web-publica .franja { padding-block: 40px; } }
+
+/* Inicio: Zona Exploradora y bloques de color */
+.web-publica .zona-cabeza { text-align: center; padding-block: 32px 28px; }
+.web-publica .zona-cabeza p { font-weight: 600; margin-top: 6px; }
+.web-publica .zona-mosaico { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.web-publica .zona-mosaico article { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 40px 24px; text-align: center; color: var(--ink); }
+.web-publica .zona-mosaico article.c3 { color: #fff; background: #8a2be2; }
+.web-publica .zona-para { font-size: .8rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+.web-publica .zona-mosaico h3 { font-size: clamp(1.3rem, 2.6vw, 1.7rem); line-height: 1.25; max-width: 18em; }
+.web-publica .zona-lista, .web-publica .zona-enlaces { list-style: none; display: grid; gap: 8px; width: min(100%, 360px); font-weight: 600; }
+.web-publica .zona-enlaces a { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 8px 16px; border-radius: 14px; background: #fff; color: var(--ink); font-weight: 700; text-decoration: none; }
+.web-publica .zona-enlaces a:hover { text-decoration: underline; }
+.web-publica .zona-mosaico .btn { margin-top: auto; }
+.web-publica .zona-llamado { background: var(--ink); color: #fff; text-align: center; padding-block: 40px; }
+.web-publica .zona-llamado h3 { font-size: clamp(1.4rem, 3.4vw, 2rem); }
+.web-publica .zona-llamado p { font-weight: 600; margin-top: 6px; }
+.web-publica .zona-llamado .acciones { margin-top: 20px; }
+.web-publica .franja-hablamos { background: #ffd93b; }
+@media (max-width: 760px) {
+  .web-publica .zona-mosaico { grid-template-columns: 1fr; }
+  .web-publica .zona-mosaico article { padding-block: 32px; }
+}

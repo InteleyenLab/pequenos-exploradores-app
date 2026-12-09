@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { LECCIONES_GRATIS } from "../../../lib/aprende.ts";
+import { ARTICULOS_BLOG, AVISO_BORRADOR, BORRADOR_BLOG } from "../../../lib/blog.ts";
 import { HERRAMIENTAS_GRATIS } from "../../../lib/herramientas.ts";
 import { SITIO } from "../../../lib/sitio.ts";
 import { ExploradorSvg } from "../../componentes/explorador.tsx";
@@ -7,7 +8,7 @@ import { Marco } from "../marco.tsx";
 import "./aprende.css";
 
 export const metadata = {
-  title: "Aprende gratis | Pequeños Exploradores",
+  title: "Zona Exploradora | Pequeños Exploradores",
   description: "Lecciones interactivas gratuitas de matemáticas para practicar desde el celular, sin registro ni datos personales.",
   alternates: { canonical: "/aprende" },
   robots: { index: !!SITIO, follow: !!SITIO },
@@ -26,7 +27,7 @@ export default function Aprende() {
         <div className="wrap aprende-hero-in">
           <div className="aprende-hero-txt">
             <span className="aprende-sello">Abierto · Sin registro · Sin pedir datos</span>
-            <h1>Aprende gratis</h1>
+            <h1>Zona Exploradora</h1>
             <p className="bajada">
               Tres lecciones interactivas de matemáticas y herramientas gratuitas para estudiar desde el celular.
             </p>
@@ -80,7 +81,42 @@ export default function Aprende() {
         </div>
       </section>
 
-      <section className="aprende-bloque">
+      {!BORRADOR_BLOG && (
+        <section id="habitos" className="aprende-bloque">
+          <div className="wrap">
+            <h2>Hábitos de estudio y salud</h2>
+            <p className="aprende-bajada">
+              Lecturas cortas para acompañar el estudio en casa. Son hábitos cotidianos y no reemplazan orientación médica.
+            </p>
+            {BORRADOR_BLOG && (
+              <p className="blog-borrador centrado" role="note">
+                <strong>{AVISO_BORRADOR}</strong>
+              </p>
+            )}
+            <div className="aprende-lista">
+              {ARTICULOS_BLOG.map((a) => (
+                <article key={a.slug} className={`aprende-card c-${a.color}`}>
+                  <span className="aprende-icono" aria-hidden="true">{a.icono}</span>
+                  <div className="aprende-meta">
+                    <span>{a.tema}</span>
+                    <span>·</span>
+                    <span>{a.lectura}</span>
+                    {BORRADOR_BLOG && <span className="blog-badge-borrador">Borrador</span>}
+                  </div>
+                  <h3>{a.titulo}</h3>
+                  <p className="aprende-sub">{a.subtitulo}</p>
+                  <p>{a.resumen}</p>
+                  <Link className="btn btn-blog" href={`/aprende/blog/${a.slug}`}>
+                    Leer artículo
+                  </Link>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      <section className={BORRADOR_BLOG ? "aprende-bloque" : "aprende-bloque suave"}>
         <div className="wrap">
           <h2>Cómo funciona cada lección</h2>
           <ul className="aprende-como">
