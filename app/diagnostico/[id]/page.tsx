@@ -40,7 +40,7 @@ export default async function PaginaDiagnostico({ params }: { params: Promise<{ 
       <header className="top">
         <img src="/img/logo.png" width={651} height={160} alt="Escuela Pequeños Exploradores" />
         <div className="quien">
-          <MenuUsuario nombre={u.name} rol={ROLES[rolVisible]} enlaces={u.rol === "estudiante" ? [{ href: "/inicio", texto: "Inicio" }, { href: "/curso", texto: "Mi curso" }, { href: "/camino", texto: "Mi camino" }, { href: "/clave", texto: "Cambiar mi clave" }] : [{ href: "/inicio", texto: "Inicio" }, { href: "/clave", texto: "Cambiar mi clave" }]} />
+          <MenuUsuario nombre={u.name} rol={ROLES[rolVisible]} ajustes={u.rol === "estudiante" ? { color: await colorDe(pool, { cuenta: u.id }) } : undefined} enlaces={u.rol === "estudiante" ? [{ href: "/inicio", texto: "Inicio" }, { href: "/curso", texto: "Mi curso" }, { href: "/camino", texto: "Mi camino" }, { href: "/clave", texto: "Cambiar mi clave" }] : [{ href: "/inicio", texto: "Inicio" }, { href: "/clave", texto: "Cambiar mi clave" }]} />
         </div>
       </header>
       <main className="contenido">

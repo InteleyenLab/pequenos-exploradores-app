@@ -18,6 +18,17 @@ const callado = () => {
   }
 };
 
+export const sonidoActivo = () => !callado();
+export function ponerSonido(activo: boolean) {
+  try {
+    localStorage.setItem(CLAVE, activo ? "si" : "no");
+  } catch {}
+  if (activo) {
+    despertarSonido();
+    setTimeout(() => sonar("acierto"), 60);
+  }
+}
+
 // Los celulares solo dejan sonar después de un toque: se llama en el primero.
 export function despertarSonido() {
   if (typeof AudioContext === "undefined") return;

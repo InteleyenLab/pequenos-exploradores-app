@@ -143,7 +143,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
               ))}
             </nav>
           )}
-          <MenuUsuario nombre={u.name} rol={ROLES[vistaActiva]} enlaces={vistaActiva === "estudiante" ? [{ href: "/inicio", texto: "Inicio" }, { href: "/curso", texto: "Mi curso" }, { href: "/camino", texto: "Mi camino" }, { href: "/clave", texto: "Cambiar mi clave" }] : [{ href: "/inicio", texto: "Inicio" }, { href: "/clave", texto: "Cambiar mi clave" }]} />
+          <MenuUsuario nombre={u.name} rol={ROLES[vistaActiva]} ajustes={u.rol === "estudiante" ? { color: await colorDe(pool, { cuenta: u.id }) } : undefined} enlaces={vistaActiva === "estudiante" ? [{ href: "/inicio", texto: "Inicio" }, { href: "/curso", texto: "Mi curso" }, { href: "/camino", texto: "Mi camino" }, { href: "/clave", texto: "Cambiar mi clave" }] : [{ href: "/inicio", texto: "Inicio" }, { href: "/clave", texto: "Cambiar mi clave" }]} />
         </div>
       </header>
       <main className="contenido">

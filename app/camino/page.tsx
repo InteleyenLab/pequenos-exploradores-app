@@ -25,7 +25,7 @@ export default async function MiCamino() {
       <header className="top">
         <img src="/img/logo.png" width={651} height={160} alt="Escuela Pequeños Exploradores" />
         <div className="quien">
-          <MenuUsuario nombre={u.name} rol={ROLES[u.rol]} enlaces={[{ href: "/inicio", texto: "Inicio" }, { href: "/curso", texto: "Mi curso" }, { href: "/camino", texto: "Mi camino" }, { href: "/clave", texto: "Cambiar mi clave" }]} />
+          <MenuUsuario nombre={u.name} rol={ROLES[u.rol]} ajustes={{ color }} enlaces={[{ href: "/inicio", texto: "Inicio" }, { href: "/curso", texto: "Mi curso" }, { href: "/camino", texto: "Mi camino" }, { href: "/clave", texto: "Cambiar mi clave" }]} />
         </div>
       </header>
       <CaminoVista camino={camino} etapa={etapa} estudianteId={e.id} />

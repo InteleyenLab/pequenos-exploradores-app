@@ -2,12 +2,18 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { latidoPresencia, cerrarSesion } from "../acciones.ts";
+import { COLORES } from "../../lib/reglas.ts";
+import { cerrarSesion, elegirColor, latidoPresencia } from "../acciones.ts";
+import { ponerSonido, sonar, sonidoActivo } from "./sonidos.tsx";
 
 export type EnlaceMenu = { href: string; texto: string };
+// Solo para estudiantes: su color y el sonido del juego
+export type Ajustes = { color: string | null };
 
 // Menú de la persona que usa la plataforma: nombre, estado de conexión y configuración. Sirve para todos los roles.
-export function MenuUsuario({ nombre, rol, enlaces }: { nombre: string; rol: string; enlaces: EnlaceMenu[] }) {
+export function MenuUsuario({ nombre, rol, enlaces, ajustes }: { nombre: string; rol: string; enlaces: EnlaceMenu[]; ajustes?: Ajustes }) {
+  const [sonido, setSonido] = useState(true);
+  useEffect(() => setSonido(sonidoActivo()), []);
   const [abierto, setAbierto] = useState(false);
   const [enLinea, setEnLinea] = useState(true);
   const caja = useRef<HTMLDivElement>(null);
@@ -61,6 +67,22 @@ export function MenuUsuario({ nombre, rol, enlaces }: { nombre: string; rol: str
             <span className={enLinea ? "estado en-linea" : "estado sin-linea"}>{enLinea ? "Conectado" : "Sin conexión"}</span>
           </div>
           {enlaces.map((e) => <Link key={e.href} role="menuitem" href={e.href} onClick={() => setAbierto(false)}>{e.texto}</Link>)}
+          {ajustes && (
+            <div className="menu-ajustes">
+              <form action={elegirColor}>
+                <p>Mi color</p>
+                <div className="menu-colores">
+                  {Object.entries(COLORES).map(([id, texto]) => (
+                    <button key={id} name="color" value={id} className={`muestra ${id}`} aria-pressed={ajustes.color === id} aria-label={texto} title={texto} onClick={() => sonar("pieza")} />
+                  ))}
+                </div>
+                <button name="color" value="" className="menu-color-original">Volver al color de siempre</button>
+              </form>
+              <button type="button" className="menu-sonido" aria-pressed={sonido} onClick={() => { ponerSonido(!sonido); setSonido(!sonido); }}>
+                <span aria-hidden="true">{sonido ? "🔊" : "🔇"}</span> Sonido: {sonido ? "activado" : "apagado"}
+              </button>
+            </div>
+          )}
           <button type="button" role="menuitem" className="menu-salir" onClick={salir}>Salir</button>
         </div>
       )}
