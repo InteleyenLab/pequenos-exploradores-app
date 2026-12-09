@@ -414,3 +414,14 @@
 .web-publica .reglas-bloque { background: linear-gradient(135deg, #f6fadb 0%, #e3f1a0 55%, #cfe46a 100%); border-top: 0; }
 .web-publica .reglas-intro, .web-publica .reglas-nota { color: var(--ink); font-weight: 700; }
 .web-publica .reglas-grid article { background: #fff; box-shadow: 0 12px 30px rgba(12, 34, 55, .18); }
+
+/* Nosotros: rosa-lila de la foto de la directora (nube, flores y vasos del salón) */
+.web-publica .portada-rosa { background: linear-gradient(100deg, #f6b9d3 0%, #d9b4ee 55%, #b9a6f0 100%); color: #26348b; padding-block: 48px; }
+.web-publica .portada-rosa h1 { color: #26348b; }
+.web-publica .portada-rosa .bajada { color: #2c2a6b; font-weight: 700; }
+.web-publica .teacher { background: linear-gradient(145deg, #fff3f8 0%, #f6e8fb 55%, #ebe3fb 100%); }
+.web-publica .presentacion { background: #fffaf7; }
+.web-publica .future-uva { background: linear-gradient(120deg, #4a2f9c 0%, #6c3fb0 50%, #a8479f 100%); border-top: 0; }
+.web-publica .future-uva p { color: #fff; }
+.web-publica .pie-ciruela { background: linear-gradient(100deg, #22123f 0%, #43205e 55%, #6a2559 100%); }
+.web-publica .pie-ciruela .pie-tit { color: #ffd93b; }

@@ -11,8 +11,8 @@ export const metadata = {
 
 export default function Nosotros() {
   return (
-    <Marco activa="/nosotros">
-      <section className="grad portadilla">
+    <Marco activa="/nosotros" tema="ciruela">
+      <section className="grad portadilla portada-rosa">
         <div className="wrap">
           <h1>Nosotros</h1>
           <p className="bajada">Una escuela de refuerzo para primaria y bachillerato, hecha en Colombia.</p>
@@ -41,7 +41,7 @@ export default function Nosotros() {
         </figure>
       </section>
 
-      <section className="future grad">
+      <section className="future grad future-uva">
         <div className="wrap">
           <h2>¿Por qué creamos esta plataforma?</h2>
           <div className="future-in">

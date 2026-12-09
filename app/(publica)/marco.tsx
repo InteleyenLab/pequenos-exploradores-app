@@ -17,8 +17,8 @@ const MENU = [
 // El inicio no va en el menú: se vuelve con el logo
 export type Ruta = "/" | (typeof MENU)[number][0];
 
-// tema: el color que cierra la página en el pie (azul por defecto, verde en Planes)
-export function Marco({ activa, tema = "azul", children }: { activa: Ruta; tema?: "azul" | "verde"; children: ReactNode }) {
+// tema: el color que cierra la página en el pie (azul por defecto, verde en Planes, ciruela en Nosotros)
+export function Marco({ activa, tema = "azul", children }: { activa: Ruta; tema?: "azul" | "verde" | "ciruela"; children: ReactNode }) {
   const enlaces = MENU.map(([href, nombre]) => (
     <Link key={href} href={href} aria-current={href === activa ? "page" : undefined}>{nombre}</Link>
   ));
@@ -47,7 +47,7 @@ export function Marco({ activa, tema = "azul", children }: { activa: Ruta; tema?
 
       <main id="contenido">{children}</main>
 
-      <footer className={tema === "verde" ? "pie pie-verde" : "pie"}>
+      <footer className={tema === "azul" ? "pie" : `pie pie-${tema}`}>
         <div className="wrap">
           <div className="pie-grid">
             <div className="pie-marca">
