@@ -8,8 +8,8 @@ import {
   articuloPorSlug,
 } from "../lib/blog.ts";
 
-test("blog: tiene 3 artículos en borrador sobre pausas, sueño y pantallas", () => {
-  assert.equal(BORRADOR_BLOG, true);
+test("blog: tiene 3 artículos publicados sobre pausas, sueño y pantallas", () => {
+  assert.equal(BORRADOR_BLOG, false);
   assert.match(AVISO_BORRADOR, /borrador/i);
   assert.match(AVISO_BORRADOR, /directora/i);
   assert.match(AVISO_NO_MEDICO, /no reemplaza.*m[eé]dico/i);

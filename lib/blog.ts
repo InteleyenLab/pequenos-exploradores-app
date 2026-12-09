@@ -21,7 +21,7 @@ export type ArticuloBlog = {
   enlaceUtil?: { href: string; etiqueta: string };
 };
 
-export const BORRADOR_BLOG = true;
+export const BORRADOR_BLOG = false;
 
 export const AVISO_BORRADOR = "Borrador pendiente de revisión de la directora.";
 

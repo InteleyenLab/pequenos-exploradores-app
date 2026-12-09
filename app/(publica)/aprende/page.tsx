@@ -29,7 +29,7 @@ export default function Aprende() {
             <span className="aprende-sello">Abierto · Sin registro · Sin pedir datos</span>
             <h1>Zona Exploradora</h1>
             <p className="bajada">
-              Tres lecciones interactivas de matemáticas y herramientas gratuitas para estudiar desde el celular.
+              Tres lecciones interactivas de matemáticas, herramientas prácticas y guías cortas de hábitos de estudio desde el celular.
             </p>
           </div>
           <ExploradorSvg expresion="saludo" tamano={118} />
