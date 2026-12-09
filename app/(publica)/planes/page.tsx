@@ -32,7 +32,7 @@ const FILAS: [string, React.ReactNode, React.ReactNode, React.ReactNode][] = [
 
 export default function Planes() {
   return (
-    <Marco activa="/planes">
+    <Marco activa="/planes" tema="verde">
         <section className="plans grad pagina">
           <div className="wrap">
             <h1>Planes y precios</h1>

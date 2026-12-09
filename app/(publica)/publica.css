@@ -300,7 +300,7 @@
 }
 
 /* Opción adicional para instituciones, debajo de la tabla de planes */
-.web-publica .instituciones { position: relative; color: #fff; text-align: center; padding-block: 72px; background: linear-gradient(rgba(38, 14, 84, .86), rgba(38, 14, 84, .9)), url("/img/aula.jpg") center / cover no-repeat; }
+.web-publica .instituciones { position: relative; color: #fff; text-align: center; padding-block: 72px; background: linear-gradient(105deg, rgba(16, 128, 130, .9), rgba(46, 130, 60, .86)), url("/img/aula.jpg") center / cover no-repeat; }
 .web-publica .instituciones .wrap { display: grid; justify-items: center; gap: 14px; max-width: 920px; }
 .web-publica .instituciones-sello { font-size: .8rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; border: 1px solid rgba(255, 255, 255, .6); border-radius: 999px; padding: 4px 14px; }
 .web-publica .instituciones h2 { font-size: clamp(1.6rem, 4vw, 2.4rem); }
@@ -403,3 +403,9 @@
 .web-publica .portada-oscura { background: linear-gradient(100deg, #17205a 0%, #26318c 55%, #1f6fc4 100%); color: #fff; padding-block: 48px; }
 .web-publica .portada-oscura h1 { color: #fff; }
 .web-publica .portada-oscura .bajada { color: #e6edff; font-size: 1.1rem; }
+
+/* Planes: el pie y el bloque de instituciones siguen el verde de la página */
+.web-publica .pie-verde { background: linear-gradient(100deg, #04282f 0%, #0a4d52 55%, #2a5c12 100%); }
+.web-publica .pie-verde .pie-tit { color: #d6ee6a; }
+.web-publica .instituciones .btn-white { color: #083e46; }
+.web-publica .reglas-bloque { background: linear-gradient(135deg, #d4f1ef 0%, #e6f6f1 50%, #eaf5c9 100%); border-top: 1px solid #b6dcd9; }
