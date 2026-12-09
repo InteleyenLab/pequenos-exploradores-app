@@ -18,7 +18,7 @@ const PUNTOS = [
 export default function Contacto() {
   return (
     <Marco activa="/contacto">
-      <section className="grad portadilla">
+      <section className="grad portadilla portada-oscura">
         <div className="wrap">
           <h1>Contacto</h1>
           <p className="bajada">Cuéntanos qué necesita y te respondemos.</p>

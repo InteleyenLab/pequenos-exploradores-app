@@ -398,3 +398,8 @@
 .web-publica .ask-ok h2 { text-align: center; }
 .web-publica .ask-ok-icono { width: 72px; height: 72px; border-radius: 50%; background: #22c55e; color: #fff; font-size: 2.2rem; display: grid; place-items: center; animation: sello .5s ease-out; }
 .web-publica .enlace-suave { background: none; border: 0; color: #26318c; text-decoration: underline; font: inherit; font-weight: 600; cursor: pointer; }
+
+/* Portadilla oscura (contacto): letras blancas sobre azul, a juego con el panel y el pie */
+.web-publica .portada-oscura { background: linear-gradient(100deg, #17205a 0%, #26318c 55%, #1f6fc4 100%); color: #fff; padding-block: 48px; }
+.web-publica .portada-oscura h1 { color: #fff; }
+.web-publica .portada-oscura .bajada { color: #e6edff; font-size: 1.1rem; }
