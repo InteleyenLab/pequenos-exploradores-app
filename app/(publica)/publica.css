@@ -320,7 +320,10 @@
 /* Planes: si no puedes asistir a una clase */
 .web-publica .reglas-intro { text-align: center; max-width: 640px; margin: 0 auto 24px; font-weight: 600; }
 .web-publica .reglas-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; max-width: 920px; margin-inline: auto; }
-.web-publica .reglas-grid article { border: 2px solid #cdd5da; border-top: 6px solid #a6c307; border-radius: 14px; padding: 18px; }
+.web-publica .reglas-grid article { border-radius: 14px; padding: 18px; color: var(--ink); background: #5fd6db; }
+.web-publica .reglas-grid article:nth-child(2) { background: #ffd75e; }
+.web-publica .reglas-grid article:nth-child(3) { background: #c6dc4a; }
+.web-publica .reglas-grid p { font-weight: 600; }
 .web-publica .reglas-grid h3 { font-size: 1.05rem; margin-bottom: 8px; }
 .web-publica .reglas-nota { text-align: center; max-width: 640px; margin: 20px auto 0; font-size: .9rem; color: #4a5a6a; }
 @media (max-width: 760px) { .web-publica .reglas-grid { grid-template-columns: 1fr; } }
