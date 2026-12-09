@@ -24,13 +24,13 @@ export default function Nosotros() {
         <div className="teacher">
           <p className="signature">Ana Castillo</p>
           <p className="role">
+            Coordinadora principal del programa
+            <br />
             Licenciada en Educación
             <br />
-            Creadora digital
-            <br />
-            Emprendedora
+            Emprendedora digital
           </p>
-          <Image className="foto-ana" src="/img/ana-castillo.jpg" width={600} height={676} sizes="(max-width: 900px) 70vw, 320px" alt="Ana Castillo, directora de la escuela, sonriendo en un aula decorada" />
+          <Image className="foto-ana" src="/img/ana-castillo.jpg" width={600} height={676} sizes="(max-width: 900px) 70vw, 320px" alt="Ana Castillo, coordinadora principal del programa, sonriendo en un aula decorada" />
         </div>
         <blockquote>
           “En el libro de la vida, cada niño es una página en blanco esperando ser escrita con historias de grandeza.”
