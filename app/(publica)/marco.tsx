@@ -32,10 +32,18 @@ export function Marco({ activa, tema = "azul", children }: { activa: Ruta; tema?
   );
   const enlaces = (corto: boolean) => MENU.map(([href, nombre]) =>
     href === "/metodologia" ? (
-      <div key={href} className={corto ? "con-sub corto" : "con-sub"}>
-        <Link href={href} aria-current={href === activa ? "page" : undefined} aria-haspopup="true">{nombre}{corto ? "" : " ▾"}</Link>
-        <div className="sub-panel">{submenu}</div>
-      </div>
+      corto ? (
+        // En el celular el submenú va plegado y se abre con su propio botón
+        <details key={href} className="con-sub corto" open={undefined}>
+          <summary aria-current={href === activa ? "page" : undefined}>{nombre}</summary>
+          <div className="sub-panel">{submenu}</div>
+        </details>
+      ) : (
+        <div key={href} className="con-sub">
+          <Link href={href} aria-current={href === activa ? "page" : undefined} aria-haspopup="true">{nombre} ▾</Link>
+          <div className="sub-panel">{submenu}</div>
+        </div>
+      )
     ) : (
       <Link key={href} href={href} aria-current={href === activa ? "page" : undefined}>{nombre}</Link>
     ));
