@@ -4,7 +4,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { xpDePractica } from "../../lib/juego.ts";
-import { siguientePractica } from "../acciones.ts";
+import { elegirTema, siguienteDelCurso, siguientePractica } from "../acciones.ts";
 import { ExploradorSvg } from "./explorador.tsx";
 import { sonar } from "./sonidos.tsx";
 
@@ -88,7 +88,7 @@ export function Logro({ aciertos, total, racha, mayor, children }: { aciertos: n
       <div className="logro-heroe"><ExploradorSvg expresion="feliz" tamano={130} /></div>
       <h1>{mayor ? "Práctica completada" : "¡Práctica terminada!"}</h1>
       <div className="logro-cifras">
-        <div><strong>★ <Contador hasta={aciertos} /></strong><span>{mayor ? "puntos" : aciertos === 1 ? "estrella" : "estrellas"}</span></div>
+        <div><strong>★ <Contador hasta={aciertos} /></strong><span>{mayor ? (aciertos === 1 ? "punto" : "puntos") : aciertos === 1 ? "estrella" : "estrellas"}</span></div>
         <div><strong>+<Contador hasta={xpDePractica(aciertos, total)} /></strong><span>puntos de experiencia</span></div>
         <div><strong>☀ <Contador hasta={racha} /></strong><span>{racha === 1 ? "día seguido" : "días seguidos"}</span></div>
       </div>
@@ -101,10 +101,18 @@ export function Logro({ aciertos, total, racha, mayor, children }: { aciertos: n
 // ruta: cuando conviene volver a la base antes de seguir
 export function BotonesFinal({ tareaId, ruta }: { tareaId: string; ruta?: { href: string; texto: string } }) {
   const [siguiente, setSiguiente] = useState<{ id: string; nombre: string } | null>(null);
+  const [delCurso, setDelCurso] = useState<{ skill: string; nombre: string } | null>(null);
   useEffect(() => {
     siguientePractica(tareaId).then(setSiguiente).catch(() => {});
+    siguienteDelCurso(tareaId).then(setDelCurso).catch(() => {});
   }, [tareaId]);
 
+  // Si no toca volver a la base ni hay otra práctica pendiente, se ofrece el siguiente tema del curso
+  const tema = delCurso && (
+    <form action={elegirTema.bind(null, delCurso.skill)}>
+      <button type="submit" className="btn naranja juego-cta" title={delCurso.nombre}>Siguiente tema del curso</button>
+    </form>
+  );
   if (ruta) {
     return (
       <>
@@ -113,7 +121,14 @@ export function BotonesFinal({ tareaId, ruta }: { tareaId: string; ruta?: { href
       </>
     );
   }
-  if (!siguiente) return <Link className="btn naranja juego-cta" href="/inicio">Volver al inicio</Link>;
+  if (!siguiente) {
+    return tema ? (
+      <>
+        <Link className="btn claro" href="/inicio">Inicio</Link>
+        {tema}
+      </>
+    ) : <Link className="btn naranja juego-cta" href="/inicio">Volver al inicio</Link>;
+  }
   return (
     <>
       <Link className="btn claro" href="/inicio">Inicio</Link>

@@ -1,6 +1,12 @@
 // Temas de 1° a 11° que se suman a los 17 originales. Cada uno trae ejercicio, pista, pasos y explicación.
 // BORRADOR pendiente de revisión de la docente (T3.8). Redacción y ejercicios propios.
 import { entre, F, frac, uno, type Fraccion } from "./fracciones.ts";
+import { EJERCICIOS_INICIAL } from "./ejercicios-inicial.ts";
+import { EJERCICIOS_PRIMARIA } from "./ejercicios-primaria.ts";
+import { EJERCICIOS_MEDIA } from "./ejercicios-media.ts";
+import { EJERCICIOS_MEDIA2 } from "./ejercicios-media2.ts";
+import { EJERCICIOS_AVANZADA } from "./ejercicios-avanzada.ts";
+import type { SkillNuevo } from "./temas.ts";
 
 export type ItemBruto = {
   texto: string;
@@ -24,7 +30,7 @@ export type Extra = {
 const n = (v: number | string) => Number(v);
 const coma = (x: number) => String(x).replace(".", ",");
 
-export type SkillExtra =
+type SkillOriginal =
   | "SUM1" | "RES1" | "SEC1"
   | "SUM2" | "RES2" | "VAL2"
   | "MUL3" | "VAL3" | "PER3"
@@ -36,7 +42,7 @@ export type SkillExtra =
   | "SIS10" | "TRG10"
   | "CUA11" | "PRB11" | "SUC11";
 
-export const EXTRAS: Record<SkillExtra, Extra> = {
+const ORIGINALES: Record<SkillOriginal, Extra> = {
   SUM1: {
     nombre: "Sumar hasta 20", instruccion: "¿Cuánto es?",
     ensenar: "Juntar objetos reales y contar todo. Luego contar desde el número mayor.",
@@ -317,5 +323,9 @@ export const EXTRAS: Record<SkillExtra, Extra> = {
     },
   },
 };
+
+// Los 42 temas anteriores más los nuevos que ya tienen ejercicios (los demás se suman por etapas)
+export type SkillExtra = SkillOriginal | SkillNuevo;
+export const EXTRAS = { ...ORIGINALES, ...EJERCICIOS_INICIAL, ...EJERCICIOS_PRIMARIA, ...EJERCICIOS_MEDIA, ...EJERCICIOS_MEDIA2, ...EJERCICIOS_AVANZADA } as Record<SkillExtra, Extra>;
 
 export const esExtra = (s: string): s is SkillExtra => Object.hasOwn(EXTRAS, s);

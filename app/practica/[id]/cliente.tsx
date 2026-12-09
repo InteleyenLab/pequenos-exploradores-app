@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { PREREQUISITOS, volverA } from "../../../lib/grafo.ts";
 import { instruccionDe, type SkillId } from "../../../lib/motor.ts";
 import type { Calentamiento, PreguntaTarea, ResultadoRespuesta } from "../../../lib/practica.ts";
+import type { LeccionPrimaria } from "../../../lib/lecciones-primaria.ts";
 import type { Etapa } from "../../../lib/reglas.ts";
 import { enviarRespuestaPractica } from "../../acciones.ts";
 import { BotonSonido, sonar, Sonoro } from "../../componentes/sonidos.tsx";
@@ -15,6 +16,7 @@ import { Explicar } from "../../ruta/[skill]/explicar.tsx";
 import { Ayudante } from "./ayudante.tsx";
 import { Descubre, Parejas } from "./calentamiento.tsx";
 import { PanelPista, TarjetaCorreccion } from "./escalera.tsx";
+import { LeccionAnimada } from "./leccion-animada.tsx";
 
 type Estacion = "descubre" | "parejas" | "retos";
 
@@ -22,6 +24,8 @@ export function ClientePractica({
   tareaId,
   inicial,
   calentamiento = null,
+  leccionInicial = null,
+  nombreEstudiante,
   etapa = "primaria",
   estrellasIniciales = 0,
   rachaInicial = 0,
@@ -32,6 +36,8 @@ export function ClientePractica({
   tareaId: string;
   inicial: PreguntaTarea;
   calentamiento?: Calentamiento | null;
+  leccionInicial?: LeccionPrimaria | null;
+  nombreEstudiante?: string;
   etapa?: Etapa;
   estrellasIniciales?: number;
   rachaInicial?: number;
@@ -42,6 +48,7 @@ export function ClientePractica({
   const mayor = etapa === "bachillerato" || etapa === "media";
   // Se guarda al entrar: al responder, el servidor deja de enviarlo y no debe cambiar la pantalla
   const [previo] = useState(calentamiento);
+  const [enLeccion, setEnLeccion] = useState(Boolean(leccionInicial && !inicial.terminada && inicial.orden === 1));
   const [estacion, setEstacion] = useState<Estacion>(previo && !inicial.terminada ? "descubre" : "retos");
   const [vistos, setVistos] = useState(0);
   const [unidas, setUnidas] = useState(false);
@@ -149,6 +156,24 @@ export function ClientePractica({
       : pregunta.terminada
         ? "logro"
         : `${pregunta.orden}-${pregunta.esRefuerzo ? "r" : "n"}`;
+
+  if (enLeccion && leccionInicial) {
+    return (
+      <LeccionAnimada
+        leccion={leccionInicial}
+        nombreEstudiante={nombreEstudiante}
+        estrellas={estrellas}
+        racha={racha}
+        etapa={etapa}
+        color={color}
+        onTerminar={() => {
+          setEnLeccion(false);
+          setEstacion("retos");
+          setSalto({ titulo: mayor ? "Ahora los retos" : "¡Ahora te toca!", detalle: `${pregunta.total} retos`, antes: 30, despues: 36 });
+        }}
+      />
+    );
+  }
 
   return (
     <Sonoro etapa={etapa} color={color} className="juego-shell">

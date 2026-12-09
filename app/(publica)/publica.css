@@ -327,12 +327,46 @@
 .web-publica .porque { display: grid; gap: 14px; justify-items: start; }
 .web-publica .porque p { font-weight: 600; margin-bottom: 0; line-height: 1.6; }
 /* Planes: si no puedes asistir a una clase */
-.web-publica .reglas-intro { text-align: center; max-width: 640px; margin: 0 auto 24px; font-weight: 600; }
-.web-publica .reglas-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; max-width: 920px; margin-inline: auto; }
-.web-publica .reglas-grid article { border-radius: 18px; padding: 20px; color: var(--ink); background: linear-gradient(135deg, #e2f7f7 0%, #b4eae7 100%); border-top: 5px solid var(--teal); box-shadow: 0 8px 22px rgba(12, 34, 55, .07); }
-.web-publica .reglas-grid article:nth-child(2) { background: linear-gradient(135deg, #fff1da 0%, #ffd39b 100%); border-top-color: var(--orange); }
-.web-publica .reglas-grid article:nth-child(3) { background: linear-gradient(135deg, #dcf5ea 0%, #d4eb98 100%); border-top-color: var(--lime); }
-.web-publica .reglas-grid p { font-weight: 600; }
-.web-publica .reglas-grid h3 { font-size: 1.05rem; margin-bottom: 8px; }
-.web-publica .reglas-nota { text-align: center; max-width: 640px; margin: 20px auto 0; font-size: .9rem; color: #4a5a6a; }
-@media (max-width: 760px) { .web-publica .reglas-grid { grid-template-columns: 1fr; } }
+.web-publica .reglas-bloque {
+  padding-block: 60px;
+  background: linear-gradient(135deg, #c8eff0 0%, #e2f0fd 52%, #dff2bf 100%);
+  border-top: 1px solid #cde3e6;
+  color: var(--ink);
+}
+.web-publica .reglas-bloque h2 { text-align: center; margin-bottom: 10px; color: var(--ink); }
+.web-publica .reglas-intro { text-align: center; max-width: 640px; margin: 0 auto 28px; font-weight: 600; color: #1d354d; }
+.web-publica .reglas-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; max-width: 960px; margin-inline: auto; }
+.web-publica .reglas-grid article {
+  border-radius: 20px;
+  padding: 22px;
+  color: var(--ink);
+  background: linear-gradient(180deg, #ffffff 0%, #f3fcfc 100%);
+  border-top: 6px solid var(--teal);
+  box-shadow: 0 10px 26px rgba(12, 34, 55, .1);
+}
+.web-publica .reglas-grid article:nth-child(2) {
+  background: linear-gradient(180deg, #ffffff 0%, #fff8f1 100%);
+  border-top-color: var(--orange);
+}
+.web-publica .reglas-grid article:nth-child(3) {
+  background: linear-gradient(180deg, #ffffff 0%, #f7fcee 100%);
+  border-top-color: var(--lime);
+}
+.web-publica .reglas-grid p { font-weight: 600; color: #263d54; }
+.web-publica .reglas-grid h3 { font-size: 1.08rem; margin-bottom: 8px; color: var(--ink); }
+.web-publica .reglas-nota { text-align: center; max-width: 640px; margin: 22px auto 0; font-size: .9rem; font-weight: 600; color: #243b52; }
+@media (max-width: 760px) {
+  .web-publica .reglas-bloque { padding-block: 44px; }
+  .web-publica .reglas-grid { grid-template-columns: 1fr; }
+}
+
+/* Etapas de la metodología */
+.etapas-metodo { display: grid; gap: 16px; margin-top: 18px; grid-template-columns: 1fr; }
+@media (min-width: 760px) { .etapas-metodo { grid-template-columns: 1fr 1fr; } }
+.etapa-tarjeta { border-radius: 22px; padding: 20px; color: var(--ink); display: grid; gap: 8px; align-content: start; box-shadow: 0 8px 22px rgba(0,0,0,.12); transition: transform .2s; }
+.etapa-tarjeta:hover { transform: translateY(-3px); }
+.etapa-tarjeta h3 { margin: 0; font-size: 1.35rem; }
+.etapa-tarjeta p { margin: 0; }
+.etapa-grados { font-weight: 800; letter-spacing: .04em; opacity: .9; }
+.etapa-ruta { margin: 4px 0; padding-left: 22px; background: rgba(255,255,255,.16); border-radius: 14px; padding-top: 10px; padding-bottom: 10px; padding-right: 12px; }
+.etapa-dato { font-size: .9rem; opacity: .95; }

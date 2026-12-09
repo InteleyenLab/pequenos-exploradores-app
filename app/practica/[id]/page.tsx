@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { pool } from "../../../lib/db.ts";
 import { colorDe, SinPermiso } from "../../../lib/escuela.ts";
 import { PREREQUISITOS } from "../../../lib/grafo.ts";
+import { leccionPrimariaDe } from "../../../lib/lecciones-primaria.ts";
 import { calentamientoDeTarea, iaPara, preguntaDeTarea, progresoPropio, type PreguntaTarea } from "../../../lib/practica.ts";
 import { etapaDe } from "../../../lib/reglas.ts";
 import { usuarioActual } from "../../../lib/sesion.ts";
@@ -31,6 +32,7 @@ export default async function PaginaPractica({ params, searchParams }: { params:
   const props = { tareaId: id, inicial, estrellasIniciales: prog.estrellas, rachaInicial: prog.racha, color: await colorDe(pool, { cuenta: u.id }), meta: meta && Object.hasOwn(PREREQUISITOS, meta) ? meta : undefined, conIA: await iaPara(pool, u.id) };
   // F4 tiene su propia lección con barras; las demás empiezan con el calentamiento
   if (inicial.skill === "F4") return <LeccionF4 key={id} {...props} mayor={mayor} etapa={etapa} nombreEstudiante={u.name} />;
-  const calentamiento = await calentamientoDeTarea(pool, u, id);
-  return <ClientePractica key={id} {...props} etapa={etapa} calentamiento={calentamiento} />;
+  const leccionInicial = leccionPrimariaDe(inicial.skill);
+  const calentamiento = leccionInicial ? null : await calentamientoDeTarea(pool, u, id);
+  return <ClientePractica key={id} {...props} etapa={etapa} calentamiento={calentamiento} leccionInicial={leccionInicial} nombreEstudiante={u.name} />;
 }

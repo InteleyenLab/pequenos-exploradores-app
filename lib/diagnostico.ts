@@ -1,7 +1,8 @@
 // Diagnóstico por estudiante. Califica en el servidor y nunca entrega respuestas ni semillas al navegador.
 import { randomInt } from "node:crypto";
 import { SinPermiso, type Db, type Usuario } from "./escuela.ts";
-import { actual, iniciar, instruccionDe, leer, resumen, responder, SKILLS, tieneDiagnostico, type EstadoDiagnostico, type ResumenDiagnostico, type SkillId } from "./motor.ts";
+import { actual, GRADO_DE, iniciar, instruccionDe, leer, resumen, responder, SKILLS, tieneDiagnostico, type EstadoDiagnostico, type ResumenDiagnostico, type SkillId } from "./motor.ts";
+import { armarMapa, nivelesLiberados, nivelPorHilo } from "./grafo.ts";
 import { asignarSiguienteAutomatica } from "./practica.ts";
 import { puede, puedeEmpezar, sqlAutorizado, type Plan } from "./reglas.ts";
 
@@ -129,6 +130,33 @@ export async function responderDiagnostico(
     estado,
     terminado_en: estado.terminado ? new Date() : null,
   });
+}
+
+// Lo que ve el estudiante al terminar: sus puntos fuertes, por dónde reforzar y desde qué nivel arranca.
+export type ResultadoEstudiante = {
+  alias: string;
+  grado: number;
+  nivel: number;
+  fuertes: string[];
+  reforzar: string[];
+  hilos: { nombre: string; hasta: number | null; porReforzar: number }[];
+};
+
+export async function resultadoDe(db: Db, u: Usuario | null, estudianteId: string): Promise<ResultadoEstudiante | null> {
+  const est = await cargarEstudianteAutorizado(db, u, estudianteId);
+  const diag = await leerUltimoDiagnostico(db, est.id);
+  if (!diag || !(diag.terminado_en || diag.estado.terminado)) return null;
+  const r = resumen(diag.estado);
+  const mapa = armarMapa(diag.estado.estados, []);
+  const nombres = (l: SkillId[], n: number) => [...new Set(l.map((s) => SKILLS[s].nombre))].slice(0, n);
+  return {
+    alias: est.alias,
+    grado: est.grado,
+    nivel: nivelesLiberados(mapa, GRADO_DE, est.grado).actual,
+    fuertes: nombres([...r.dominados].sort((a, b) => GRADO_DE[b] - GRADO_DE[a]), 4),
+    reforzar: nombres(r.empezar, 4),
+    hilos: nivelPorHilo(mapa, GRADO_DE).map((h) => ({ nombre: h.nombre, hasta: h.hasta, porReforzar: h.porReforzar.length })),
+  };
 }
 
 export type Ficha = {

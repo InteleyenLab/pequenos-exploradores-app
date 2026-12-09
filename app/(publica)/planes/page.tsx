@@ -60,8 +60,12 @@ export default function Planes() {
                 ))}
               </tbody>
             </table>
+          </div>
+        </section>
 
-            <h2 style={{ marginTop: 48 }}>¿Qué pasa si no puedes asistir a una clase?</h2>
+        <section className="reglas-bloque">
+          <div className="wrap">
+            <h2>¿Qué pasa si no puedes asistir a una clase?</h2>
             <p className="reglas-intro">Aplica a Guía Virtual y Guía en Casa. Tú nos avisas y nosotros te decimos cómo queda la clase.</p>
             <div className="reglas-grid">
               <article>

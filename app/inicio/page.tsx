@@ -4,7 +4,7 @@ import { pool } from "../../lib/db.ts";
 import { colorDe, listarEstudiantes, type Estudiante, type Usuario } from "../../lib/escuela.ts";
 import { tieneDiagnostico } from "../../lib/motor.ts";
 import { juegoDe, tareasDe } from "../../lib/practica.ts";
-import { ROLES, esRol, etapaDe, puedeEmpezar } from "../../lib/reglas.ts";
+import { ROLES, esExplorador, esRol, etapaDe, puedeEmpezar } from "../../lib/reglas.ts";
 import { usuarioActual } from "../../lib/sesion.ts";
 import { AgendaEstudiante, TableroEscuela } from "../clases/vistas.tsx";
 import { Sonoro } from "../componentes/sonidos.tsx";
@@ -32,10 +32,12 @@ async function InicioEstudiante({ u, estudiantes }: { u: Usuario; estudiantes: E
   const mayor = etapa === "bachillerato" || etapa === "media";
   // Primero lo que quedó a medias
   const pendientes = tareas.filter((t) => t.pendiente).sort((a, b) => b.resueltos - a.resueltos);
-  const faltaDiagnostico = listo && tieneDiagnostico(e.grado) && e.diagnostico_estado !== "terminado";
+  // En el plan Explorador, quien no ha empezado elige: diagnóstico de refuerzo o nivel por nivel
+  const eligeInicio = listo && esExplorador(e.plan) && tieneDiagnostico(e.grado) && e.diagnostico_estado === "ninguno" && !!juego && juego.estrellas === 0;
+  const faltaDiagnostico = listo && tieneDiagnostico(e.grado) && e.diagnostico_estado !== "terminado" && !(esExplorador(e.plan) && juego !== null && juego.estrellas > 0);
 
   // Una sola cosa clara para hacer ahora
-  const ahora = !listo
+  const ahora = !listo || eligeInicio
     ? null
     : faltaDiagnostico
       ? {
@@ -66,7 +68,18 @@ async function InicioEstudiante({ u, estudiantes }: { u: Usuario; estudiantes: E
           <Link className="btn naranja ahora-boton" href={ahora.href}>{ahora.boton}</Link>
         </section>
       )}
-      {listo && !ahora && (
+      {eligeInicio && (
+        <section className="tarjeta ahora">
+          <p className="ahora-etiqueta">{mayor ? "Para empezar" : "¡Vamos a empezar!"}</p>
+          <h2>¿Cómo quieres empezar?</h2>
+          <p>{mayor ? "Con el diagnóstico verás qué reforzar primero. O empieza desde el primer nivel y ve abriendo los siguientes." : "Puedes hacer unas preguntas para saber por dónde empezar, o jugar desde el primer nivel."}</p>
+          <div className="camino-opciones">
+            <Link className="btn naranja" href={`/diagnostico/${e.id}`}>Hacer el diagnóstico</Link>
+            <Link className="btn claro" href="/camino">Empezar desde cero</Link>
+          </div>
+        </section>
+      )}
+      {listo && !ahora && !eligeInicio && (
         <section className="tarjeta ahora">
           <h2>{mayor ? "Estás al día" : "¡Terminaste todo!"}</h2>
           <p className="nota">Cuando haya una práctica nueva aparecerá aquí.</p>
@@ -93,6 +106,13 @@ async function InicioEstudiante({ u, estudiantes }: { u: Usuario; estudiantes: E
               </article>
             ))}
           </div>
+        </section>
+      )}
+      {listo && juego && (
+        <section className="tarjeta mi-curso-acceso">
+          <h2>{mayor ? "Mi curso" : "Mi curso: grado " + e.grado + "°"}</h2>
+          <p className="nota">{mayor ? "Todos los temas de tu grado, de lo básico a lo difícil. También puedes repasar otro grado." : "Aquí están todos los temas de tu grado. ¡Escoge uno y juega!"}</p>
+          <div className="camino-opciones"><Link className="btn naranja" href="/curso">Ver mi curso</Link><Link className="btn claro" href="/camino">Mi camino de cero</Link></div>
         </section>
       )}
       {listo && juego && !faltaDiagnostico && <Mapa temas={juego.temas} etapa={etapa} />}

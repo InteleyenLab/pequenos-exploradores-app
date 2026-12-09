@@ -6,13 +6,14 @@ import { formatoDe, type Formato } from "./formatos.ts";
 import { SinPermiso, type Db, type Usuario } from "./escuela.ts";
 import { explicacionParaEstudiante } from "./explicaciones.ts";
 import { crearItem, igual, instruccionDe, leer, GRADO_DE, mostrar, resumen, SKILLS, type EstadoDiagnostico, type SkillId } from "./motor.ts";
-import { armarMapa, baseDe, dominioDe, siguientePaso, type Dominio, type Mapa } from "./grafo.ts";
+import { armarMapa, avanceDeNivel, baseDe, dominioDe, nivelesLiberados, siguientePaso, temasDelCurso, type Dominio, type Mapa } from "./grafo.ts";
+import { etapaDe as etapaMetodo } from "./metodologia.ts";
 import { ayudar, explicar, iaActiva } from "./ia.ts";
 import { AYUDAS, type Ayuda } from "./reglas.ts";
 import { pistaDeError, solucionPasoAPaso } from "./pistas.ts";
 import { anotar } from "./privacidad.ts";
 import { calcularRacha, diaEnColombia } from "./racha.ts";
-import { puede, etapaDe, puedeEmpezar, sqlAutorizado, type Plan } from "./reglas.ts";
+import { puede, esExplorador, etapaDe, puedeEmpezar, sqlAutorizado, type Plan } from "./reglas.ts";
 
 export type RefuerzoFallo = {
   enunciado: string;
@@ -825,8 +826,16 @@ async function practicante(db: Db, u: Usuario | null, skill: string): Promise<{ 
     [u.id],
   )).rows[0];
   if (!est || !puedeEmpezar(est)) throw new SinPermiso();
-  const { skills } = await temasPosibles(db, est.id);
-  if (!esSkill(skill) || !(skills.includes(skill) || skills.some((s) => baseDe(s).includes(skill)))) throw new SinPermiso();
+  if (!esSkill(skill)) throw new SinPermiso();
+  // Con docente el pensum está abierto. En el plan Explorador se practica lo que la competencia ha liberado, el curso propio,
+  // la base de ese curso y lo que el diagnóstico marcó para reforzar.
+  if (esExplorador(est.plan)) {
+    const { liberados } = nivelesLiberados((await mapaSinRol(db, est.id)).mapa, GRADO_DE, est.grado);
+    const g = GRADO_DE[skill];
+    const { refuerzo } = await temasPosibles(db, est.id);
+    const base = temasDelCurso(est.grado, GRADO_DE).some((s) => baseDe(s).includes(skill));
+    if (!(liberados.includes(g) || g === est.grado || base || refuerzo.has(skill))) throw new SinPermiso();
+  }
   return { id: est.id, grado: est.grado, skill, ia: est.ia_autorizada };
 }
 
@@ -852,8 +861,8 @@ export async function practicarTema(db: Db, u: Usuario | null, tema: string): Pr
   if (abierta) return abierta.id as string;
   const nueva = await db.query(
     `insert into tarea (estudiante_id, habilidad, total, semilla, creada_por, automatica)
-     values ($1, $2, 5, $3, null, true) returning id`,
-    [est.id, skill, randomInt(1, 2 ** 31)],
+     values ($1, $2, $3, $4, null, true) returning id`,
+    [est.id, skill, etapaMetodo(est.grado).retosPorPractica, randomInt(1, 2 ** 31)],
   );
   return nueva.rows[0].id as string;
 }
@@ -862,6 +871,10 @@ export async function practicarTema(db: Db, u: Usuario | null, tema: string): Pr
 export async function mapaDe(db: Db, u: Usuario | null, estudianteId: string): Promise<{ mapa: Mapa; grado: number }> {
   await puedeVerEstudiante(db, u, estudianteId);
   if (!u!.roles.some((r) => r !== "acudiente")) throw new SinPermiso();
+  return mapaSinRol(db, estudianteId);
+}
+
+async function mapaSinRol(db: Db, estudianteId: string): Promise<{ mapa: Mapa; grado: number }> {
   const grado = (await db.query(`select grado from estudiante where id = $1`, [estudianteId])).rows[0].grado as number;
   const diag = (await db.query(
     `select estado from diagnostico where estudiante_id = $1 order by (terminado_en is not null) desc, terminado_en desc, iniciado_en desc limit 1`,
@@ -998,4 +1011,107 @@ export async function explicarConIA(db: Db, u: Usuario | null, tema: string, ped
   if (!r) return { aviso: "No se pudo traer la explicación. Intenta de nuevo en un rato." };
   const falta = r.falta ? { skill: r.falta as SkillId, nombre: SKILLS[r.falta as SkillId].nombre } : null;
   return { explicacion: r.explicacion, falta };
+}
+
+
+// ---------- Mi curso ----------
+export type CursoVista = { gradoPropio: number; grado: number; temas: Tema[]; abiertos: number[] | null };
+
+async function hechasDe(db: Db, estudianteId: string): Promise<Hecha[]> {
+  const { rows } = await db.query(
+    `select t.habilidad, t.total,
+            count(r.id)::int as resueltos,
+            count(r.id) filter (where r.correcta or r.refuerzo_correcta is true)::int as aciertos,
+            count(r.id) filter (where r.correcta)::int as primeras,
+            count(r.id) filter (where r.refuerzo_correcta is true)::int as levantadas,
+            0 as hoy,
+            to_char(max(r.respondida_en) at time zone 'America/Bogota', 'YYYY-MM-DD') as dia
+       from tarea t
+       left join respuesta r on r.tarea_id = t.id
+      where t.estudiante_id = $1
+      group by t.id`,
+    [estudianteId],
+  );
+  return rows as Hecha[];
+}
+
+// Los temas de un curso (de 1° a 11°), de lo básico a lo difícil, con el estado de cada uno
+export async function cursoDe(db: Db, u: Usuario | null, estudianteId: string, grado?: number): Promise<CursoVista> {
+  await puedeVerEstudiante(db, u, estudianteId);
+  const { grado: propio, refuerzo } = await temasPosibles(db, estudianteId);
+  // Plan Explorador: solo los niveles liberados y el curso propio (null = todo abierto)
+  const plan = (await db.query(`select plan from estudiante where id = $1`, [estudianteId])).rows[0].plan as Plan;
+  const abiertos = esExplorador(plan) ? [...new Set([...nivelesLiberados((await mapaSinRol(db, estudianteId)).mapa, GRADO_DE, propio).liberados, propio])].sort((a, b) => a - b) : null;
+  const pedido = grado && Number.isInteger(grado) && grado >= 1 && grado <= 11 ? grado : propio;
+  const g = abiertos && !abiertos.includes(pedido) ? propio : pedido;
+  const hechas = await hechasDe(db, estudianteId);
+  const temas = temasDelCurso(g, GRADO_DE).map((skill) => ({
+    skill,
+    nombre: SKILLS[skill].nombre,
+    grado: g,
+    estado: estadoDeTema(hechas.filter((h) => h.habilidad === skill)),
+    porReforzar: refuerzo.has(skill),
+  }));
+  return { gradoPropio: propio, grado: g, temas, abiertos };
+}
+
+// Tras terminar un tema: el siguiente del mismo curso que aún no domina. Primero los que van después y, si no hay, los anteriores.
+export function siguienteDelCurso(temas: readonly Tema[], actual: SkillId): Tema | null {
+  const i = temas.findIndex((t) => t.skill === actual);
+  const orden = i < 0 ? temas : [...temas.slice(i + 1), ...temas.slice(0, i)];
+  return orden.find((t) => t.skill !== actual && t.estado !== "dominado" && t.estado !== "logrado") ?? null;
+}
+
+export async function siguienteTemaCurso(db: Db, u: Usuario | null, tareaId: string): Promise<{ skill: SkillId; nombre: string } | null> {
+  if (!u) throw new SinPermiso();
+  const fila = (await db.query(
+    `select t.habilidad, t.estudiante_id from tarea t join estudiante e on e.id = t.estudiante_id where t.id = $1 and e.cuenta_id = $2`,
+    [tareaId, u.id],
+  )).rows[0];
+  if (!fila || !esSkill(fila.habilidad)) throw new SinPermiso();
+  const curso = await cursoDe(db, u, fila.estudiante_id, GRADO_DE[fila.habilidad as SkillId]);
+  const sig = siguienteDelCurso(curso.temas, fila.habilidad as SkillId);
+  return sig ? { skill: sig.skill, nombre: sig.nombre } : null;
+}
+
+
+// ---------- Mi camino: de cero, nivel por nivel ----------
+export type ParadaCamino = { skill: SkillId; nombre: string; estado: EstadoTema; dominado: boolean; porReforzar: boolean; abierta: boolean; siguiente: boolean };
+export type NivelCamino = { grado: number; abierto: boolean; actual: boolean; propio: boolean; dominados: number; total: number; superado: boolean; paradas: ParadaCamino[] };
+export type Camino = { explorador: boolean; gradoPropio: number; actual: number; hizoDiagnostico: boolean; dominados: number; total: number; niveles: NivelCamino[] };
+
+// Un nivel es un grado. Se abre el primer nivel que aún no se supera (75 % de dominio) y todos los anteriores.
+export async function caminoDe(db: Db, u: Usuario | null, estudianteId: string): Promise<Camino> {
+  const { mapa, grado: propio } = await mapaDe(db, u, estudianteId);
+  const hechas = await hechasDe(db, estudianteId);
+  const refuerzo = (await temasPosibles(db, estudianteId)).refuerzo;
+  const hizo = (await db.query(`select 1 from diagnostico where estudiante_id = $1 and terminado_en is not null limit 1`, [estudianteId])).rows.length > 0;
+  const { actual } = nivelesLiberados(mapa, GRADO_DE, propio);
+  const explorador = esExplorador((await db.query(`select plan from estudiante where id = $1`, [estudianteId])).rows[0].plan as Plan);
+  let siguienteMarcado = false;
+  const niveles: NivelCamino[] = Array.from({ length: 11 }, (_, i) => i + 1).map((g) => {
+    const abierto = !explorador || g <= actual;
+    const paradas: ParadaCamino[] = temasDelCurso(g, GRADO_DE).map((skill) => {
+      const estado = estadoDeTema(hechas.filter((h) => h.habilidad === skill));
+      return { skill, nombre: SKILLS[skill].nombre, estado, dominado: dominioDe(mapa, skill) === "si" || estado === "dominado", porReforzar: refuerzo.has(skill), abierta: abierto, siguiente: false };
+    });
+    if (g === actual && !siguienteMarcado) {
+      const pendiente = paradas.find((p) => p.porReforzar && !p.dominado) ?? paradas.find((p) => !p.dominado);
+      if (pendiente) { pendiente.siguiente = true; siguienteMarcado = true; }
+    }
+    const av = avanceDeNivel(mapa, g, GRADO_DE);
+    return { grado: g, abierto, actual: g === actual, propio: g === propio, dominados: paradas.filter((p) => p.dominado).length, total: paradas.length, superado: av.superado, paradas };
+  });
+  return { explorador, gradoPropio: propio, actual, hizoDiagnostico: hizo, dominados: niveles.reduce((n, v) => n + v.dominados, 0), total: niveles.reduce((n, v) => n + v.total, 0), niveles };
+}
+
+
+// Para la familia: en qué nivel va y cuántos niveles superó. Solo cifras, nunca los errores.
+export type AvanceNiveles = { actual: number; superados: number; dominados: number; total: number };
+export async function avanceDeNiveles(db: Db, u: Usuario | null, estudianteId: string): Promise<AvanceNiveles> {
+  await puedeVerEstudiante(db, u, estudianteId);
+  const { mapa } = await mapaSinRol(db, estudianteId);
+  const { actual } = nivelesLiberados(mapa, GRADO_DE, 1);
+  const niveles = Array.from({ length: 11 }, (_, i) => avanceDeNivel(mapa, i + 1, GRADO_DE));
+  return { actual, superados: niveles.filter((n) => n.superado).length, dominados: niveles.reduce((n, v) => n + v.dominados, 0), total: niveles.reduce((n, v) => n + v.total, 0) };
 }

@@ -3,6 +3,8 @@ import { redirect } from "next/navigation";
 import { pool } from "../../../lib/db.ts";
 import { preguntaActual, type PreguntaActual } from "../../../lib/diagnostico.ts";
 import { colorDe, SinPermiso } from "../../../lib/escuela.ts";
+import { etapaDe as etapaMetodo } from "../../../lib/metodologia.ts";
+import { maximoDe } from "../../../lib/motor.ts";
 import { etapaDe, ROLES } from "../../../lib/reglas.ts";
 import { usuarioActual } from "../../../lib/sesion.ts";
 import { Salir } from "../../inicio/formularios.tsx";
@@ -44,7 +46,7 @@ export default async function PaginaDiagnostico({ params }: { params: Promise<{ 
       </header>
       <main className="contenido">
         {inicial ? (
-          <ClienteDiagnostico color={await colorDe(pool, { id })} etapa={etapaDe(grado ?? 5)} estudianteId={id} inicial={inicial} volverHref={volverHref} />
+          <ClienteDiagnostico color={await colorDe(pool, { id })} etapa={etapaDe(grado ?? 5)} tono={etapaMetodo(grado ?? 5).id} maximo={maximoDe(grado ?? 5)} esEstudiante={u.rol === "estudiante"} estudianteId={id} inicial={inicial} volverHref={volverHref} />
         ) : (
           <section className="tarjeta centro">
             <h1>Sin diagnóstico</h1>

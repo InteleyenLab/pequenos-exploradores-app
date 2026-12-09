@@ -161,7 +161,16 @@ test("responderDiagnostico avanza, acepta No sé y termina sin decir si acertó"
 
   const { rows } = await db.query(`select terminado_en from diagnostico where estudiante_id = $1`, [estListo]);
   assert.ok(rows[0].terminado_en instanceof Date);
+
+  // Resultado para el estudiante: solo lo suyo y sin respuestas ni semillas
+  const res = await diagnostico.resultadoDe(db, u.est1, estListo);
+  assert.ok(res);
+  assert.deepStrictEqual(Object.keys(res).sort(), ["alias", "fuertes", "grado", "hilos", "nivel", "reforzar"]);
+  assert.ok(res.nivel >= 1 && res.nivel <= 11 && res.hilos.length === 5);
+  assert.ok(res.fuertes.length <= 4 && res.reforzar.length <= 4);
+  await assert.rejects(diagnostico.resultadoDe(db, u.est2, estListo), /Sin permiso|permiso/i);
   await db.query(`delete from diagnostico where estudiante_id = $1`, [estListo]);
+  assert.strictEqual(await diagnostico.resultadoDe(db, u.est1, estListo), null, "sin diagnóstico terminado no hay resultado");
 });
 
 test("enviar la misma pregunta dos veces no cuenta doble", async () => {

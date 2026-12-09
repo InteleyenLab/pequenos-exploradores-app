@@ -6,7 +6,7 @@ import { pool } from "../../lib/db.ts";
 import { listarCuentas, listarPorRol, type Estudiante, type Usuario } from "../../lib/escuela.ts";
 import { tieneDiagnostico } from "../../lib/motor.ts";
 import { historialDePagos, mesActual, mesVecino, nombreMes, usoDelMes } from "../../lib/pagos.ts";
-import { juegoDe } from "../../lib/practica.ts";
+import { avanceDeNiveles, juegoDe } from "../../lib/practica.ts";
 import { diaEnColombia } from "../../lib/racha.ts";
 import { AUTORIZACION, CLASES_MAX, CLASES_MIN, PASOS, PLANES, PLAN_FAMILIA, incluyeDe, nombreExplorador, paso, pesos, precioDe, precioExplorador, puedeEmpezar, type Paso } from "../../lib/reglas.ts";
 import { urlWhatsApp } from "../../lib/whatsapp.ts";
@@ -291,9 +291,10 @@ export function Coordinacion({ u, estudiantes }: { u: Usuario; estudiantes: Estu
 async function Hijo({ u, e, hijosPlan }: { u: Usuario; e: Estudiante; hijosPlan: number }) {
   const plan = PLANES[e.plan];
   const esFamilia = e.plan === PLAN_FAMILIA;
-  const [juego, clases] = await Promise.all([
+  const [juego, clases, niveles] = await Promise.all([
     e.autorizado_en ? juegoDe(pool, u, e.id) : Promise.resolve(null),
     plan.conDocente && e.autorizado_en ? clasesDe(pool, u, e.id) : Promise.resolve([] as Clase[]),
+    e.autorizado_en ? avanceDeNiveles(pool, u, e.id) : Promise.resolve(null),
   ]);
   const siguiente = proximas(clases)[0];
   const pasos = [
@@ -335,6 +336,12 @@ async function Hijo({ u, e, hijosPlan }: { u: Usuario; e: Estudiante; hijosPlan:
               <div><strong>🔥 {juego.racha}</strong><span>{juego.racha === 1 ? "día seguido" : "días seguidos"}</span></div>
               <div><strong>{Math.min(juego.hoy, juego.meta)}/{juego.meta}</strong><span>retos hoy</span></div>
             </div>
+            {niveles && (
+              <p className="nota nivel-familia">
+                Camino de 1° a 11°: va en el nivel {niveles.actual}, con {niveles.dominados} de {niveles.total} temas dominados.
+                {niveles.superados > 0 && ` ¡Ya superó ${niveles.superados} ${niveles.superados === 1 ? "nivel" : "niveles"}!`}
+              </p>
+            )}
             {juego.logros.some((l) => l.logrado) && (
               <p className="medallas-familia">
                 {juego.logros.filter((l) => l.logrado).map((l) => <span key={l.id} title={l.nombre}>{l.icono} {l.nombre}</span>)}

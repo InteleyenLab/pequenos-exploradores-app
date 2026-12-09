@@ -479,7 +479,45 @@ test("el juego se calcula de lo guardado y el mapa no deja practicar temas de gr
   const propio = antes.temas.find((t) => t.grado === grado)!;
   const id = await practica.practicarTema(db, u.est1, propio.skill);
   assert.strictEqual(await practica.practicarTema(db, u.est1, propio.skill), id, "reutiliza la práctica abierta");
-  if (grado < 11) await assert.rejects(practica.practicarTema(db, u.est1, "SUC11"), escuela.SinPermiso);
+  const largo = (await db.query(`select total from tarea where id = $1`, [id])).rows[0].total;
+  assert.strictEqual(largo, [5, 5, 5, 6, 6, 8, 8, 8, 8, 10, 10][grado - 1], "el largo de la práctica depende de la etapa");
+  // Todo el pensum está abierto: el curso propio, los anteriores y los que siguen
+  if (grado < 11) assert.ok(await practica.practicarTema(db, u.est1, "SUC11"));
+  await assert.rejects(practica.practicarTema(db, u.est1, "NO_EXISTE"), escuela.SinPermiso);
+  const curso = await practica.cursoDe(db, u.est1, estListo);
+  assert.strictEqual(curso.grado, curso.gradoPropio);
+  assert.ok(curso.temas.length >= 5 && curso.temas.every((t) => t.grado === curso.grado));
+  const otro = await practica.cursoDe(db, u.est1, estListo, curso.gradoPropio === 1 ? 2 : 1);
+  assert.notStrictEqual(otro.grado, curso.gradoPropio);
+  assert.strictEqual((await practica.cursoDe(db, u.est1, estListo, 99)).grado, curso.gradoPropio, "un grado inválido vuelve al propio");
+  await assert.rejects(practica.cursoDe(db, u.est2, estListo), escuela.SinPermiso);
+  // Mi camino: 11 niveles, 142 paradas, solo se abren los niveles ganados y hay una sola parada que toca
+  const camino = await practica.caminoDe(db, u.est1, estListo);
+  assert.strictEqual(camino.niveles.length, 11);
+  assert.strictEqual(camino.total, 142);
+  assert.strictEqual(camino.explorador, false);
+  assert.ok(camino.niveles.every((n) => n.abierto), "con docente todos los niveles están abiertos");
+  assert.strictEqual(camino.niveles.flatMap((n) => n.paradas).filter((p) => p.siguiente).length, 1);
+  // Plan Explorador: se abren los niveles ganados y el curso propio; lo demás queda cerrado, también en el servidor
+  await db.query(`update estudiante set plan = 'Explorador' where id = $1`, [estListo]);
+  try {
+    const exp = await practica.caminoDe(db, u.est1, estListo);
+    assert.strictEqual(exp.explorador, true);
+    assert.ok(exp.niveles.every((n) => n.abierto === (n.grado <= exp.actual)));
+    assert.ok(exp.niveles.filter((n) => !n.abierto).every((n) => n.paradas.every((p) => !p.abierta)));
+    const cerrado = exp.niveles.find((n) => !n.abierto && n.grado > exp.gradoPropio)!; // lo de grados anteriores al propio puede ser la base de su curso, por eso sigue abierto
+    await assert.rejects(practica.practicarTema(db, u.est1, cerrado.paradas[0].skill), escuela.SinPermiso);
+    const abierto = exp.niveles.find((n) => n.abierto)!;
+    assert.ok(await practica.practicarTema(db, u.est1, abierto.paradas[0].skill));
+    const propio = await practica.cursoDe(db, u.est1, estListo, cerrado.grado);
+    assert.strictEqual(propio.grado, propio.gradoPropio, "un grado cerrado vuelve al propio");
+    assert.ok(propio.abiertos && !propio.abiertos.includes(cerrado.grado));
+    const av = await practica.avanceDeNiveles(db, u.papa, estListo);
+    assert.ok(av.total === 142 && av.actual >= 1 && av.superados >= 0);
+  } finally {
+    await db.query(`update estudiante set plan = 'Guía Virtual' where id = $1`, [estListo]);
+  }
+  await assert.rejects(practica.caminoDe(db, u.est2, estListo), escuela.SinPermiso);
   await assert.rejects(practica.practicarTema(db, u.docA, propio.skill), escuela.SinPermiso);
   await assert.rejects(practica.juegoDe(db, u.est2, estListo), escuela.SinPermiso);
 });

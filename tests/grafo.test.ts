@@ -12,7 +12,10 @@ test("el grafo cubre todos los temas, sin ciclos ni saltos hacia grados superior
     for (const r of PREREQUISITOS[s]) assert.ok(GRADO_DE[r] <= GRADO_DE[s], `${s} pide ${r}, de un grado mayor`);
   }
   // Solo los dos puntos de partida no necesitan nada: ningún tema queda suelto
-  assert.deepStrictEqual(todos.filter((s) => !PREREQUISITOS[s].length).sort(), ["SEC1", "SUM1"]);
+  // Los puntos de partida son pocos y de 1° a 3°; ningún otro tema queda suelto
+  const sueltos = todos.filter((s) => !PREREQUISITOS[s].length);
+  assert.ok(sueltos.includes("SEC1") && sueltos.includes("SUM1"));
+  for (const s of sueltos) assert.ok(GRADO_DE[s] <= 3, `${s} no pide nada y es de ${GRADO_DE[s]}°`);
 });
 
 test("baja un escalón a la vez hasta encontrar dónde falla", () => {

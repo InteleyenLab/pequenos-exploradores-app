@@ -50,6 +50,8 @@ export type Plan = keyof typeof PLANES;
 // Un solo pago cubre a los hermanos que estén en este plan
 export const PLAN_FAMILIA = "Explorador en Familia" satisfies Plan;
 export const HIJOS_FAMILIA = ESTUDIANTES_EXPLORADOR_MAX;
+// Los planes sin docente (Explorador y Explorador en Familia) liberan los niveles según la competencia del estudiante
+export const esExplorador = (plan: Plan): boolean => !PLANES[plan].conDocente;
 export const esPlan = (x: unknown): x is Plan => typeof x === "string" && Object.hasOwn(PLANES, x);
 export const clasesValidas = (n: number) => Number.isInteger(n) && n >= CLASES_MIN && n <= CLASES_MAX;
 export const precioDe = (plan: Plan, clases: number = CLASES_MIN): number =>

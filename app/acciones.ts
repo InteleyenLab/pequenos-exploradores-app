@@ -5,9 +5,12 @@ import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { pool } from "../lib/db.ts";
-import { responderDiagnostico, type PreguntaActual } from "../lib/diagnostico.ts";
+import { responderDiagnostico, resultadoDe, type PreguntaActual, type ResultadoEstudiante } from "../lib/diagnostico.ts";
 import { borrarEstudiante } from "../lib/datos.ts";
 import * as escuela from "../lib/escuela.ts";
+import { puedeVerLeccion } from "../lib/lecciones-primaria.ts";
+import { GRADO_DE } from "../lib/motor.ts";
+import { calificarMuestra, resolverSkill, type ResultadoMuestra } from "../lib/muestra.ts";
 import * as practica from "../lib/practica.ts";
 import { usuarioActual } from "../lib/sesion.ts";
 
@@ -155,6 +158,15 @@ export async function enviarRespuestaDiagnostico(
   }
 }
 
+export async function verResultadoDiagnostico(estudianteId: string): Promise<ResultadoEstudiante | null> {
+  try {
+    return await resultadoDe(pool, await usuarioActual(), estudianteId);
+  } catch (e) {
+    if (!(e instanceof escuela.SinPermiso)) console.error(e);
+    return null;
+  }
+}
+
 export async function asignarPractica(f: FormData) {
   const estudianteId = texto(f, "estudianteId");
   await practica.asignarTarea(pool, await usuarioActual(), estudianteId, texto(f, "habilidad"));
@@ -220,6 +232,15 @@ export async function elegirTema(skill: string, meta?: unknown): Promise<void> {
   redirect(typeof meta === "string" && meta !== skill ? `/practica/${id}?meta=${encodeURIComponent(meta)}` : `/practica/${id}`);
 }
 
+export async function siguienteDelCurso(tareaId: string): Promise<{ skill: string; nombre: string } | null> {
+  try {
+    return await practica.siguienteTemaCurso(pool, await usuarioActual(), tareaId);
+  } catch (e) {
+    if (!(e instanceof escuela.SinPermiso)) console.error(e);
+    return null;
+  }
+}
+
 export async function pedirAyuda(tareaId: string, pedido: practica.PedidoAyuda): Promise<practica.RespuestaAyuda> {
   try {
     return await practica.ayudaEnReto(pool, await usuarioActual(), tareaId, pedido);
@@ -241,4 +262,38 @@ export async function explicarTema(skill: string): Promise<practica.RespuestaIA>
 export async function elegirColor(f: FormData) {
   await escuela.cambiarColor(pool, await usuarioActual(), texto(f, "color"));
   revalidatePath("/inicio");
+}
+
+export async function comprobarMuestra(
+  skillRaw: string,
+  semilla: number,
+  entrada: string,
+  fallosPrevios: number,
+): Promise<{ resultado?: ResultadoMuestra; error?: string }> {
+  try {
+    const u = await usuarioActual();
+    if (!u || u.debeCambiarClave) return { error: "Inicia sesión para comprobar el reto." };
+    const skill = resolverSkill(skillRaw);
+    if (!skill) return { error: "Lección no encontrada." };
+
+    const esEquipo = u.roles.some((r) => r === "docente" || r === "coordinacion" || r === "direccion");
+    let gradoEstudiante: number | null = null;
+    if (!esEquipo && u.roles.includes("estudiante")) {
+      const { rows } = await pool.query(`select grado from estudiante where cuenta_id = $1`, [u.id]);
+      gradoEstudiante = (rows[0]?.grado as number | undefined) ?? null;
+    }
+    if (!puedeVerLeccion(u.roles, gradoEstudiante, GRADO_DE[skill])) {
+      return { error: "No tienes permiso para comprobar esta lección." };
+    }
+    if (!Number.isFinite(semilla)) return { error: "Reto no válido." };
+
+    const resultado = calificarMuestra(skill, semilla, entrada, fallosPrevios);
+    return { resultado };
+  } catch (e) {
+    if (e instanceof Error && /Escribe un número/.test(e.message)) {
+      return { error: e.message };
+    }
+    console.error(e);
+    return { error: "No se pudo comprobar tu respuesta." };
+  }
 }

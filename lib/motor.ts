@@ -3,6 +3,8 @@
 import { azar, entre, F, frac, texto, uno, type Fraccion } from "./fracciones.ts";
 import { PREREQUISITOS } from "./grafo.ts";
 import { esExtra, EXTRAS, type ItemBruto, type SkillExtra } from "./habilidades.ts";
+import { etapaDe, MAXIMO_POR_ETAPA } from "./metodologia.ts";
+import { MAPA_NUEVOS } from "./temas.ts";
 
 export { F, texto, type Fraccion };
 
@@ -207,7 +209,7 @@ export const SKILLS = Object.fromEntries(
 ) as Record<SkillId, SkillDef>;
 
 // Grado en que se trabaja cada tema
-export const GRADO_DE: Record<SkillId, number> = {
+export const GRADO_DE = {
   SUM1: 1, RES1: 1, SEC1: 1,
   SUM2: 2, RES2: 2, VAL2: 2,
   MUL3: 3, VAL3: 3, PER3: 3,
@@ -219,7 +221,8 @@ export const GRADO_DE: Record<SkillId, number> = {
   E4: 9, E5: 9, PIT9: 9, FUN9: 9,
   SIS10: 10, TRG10: 10,
   CUA11: 11, PRB11: 11, SUC11: 11,
-};
+  ...Object.fromEntries((Object.keys(MAPA_NUEVOS) as (keyof typeof MAPA_NUEVOS)[]).filter(esExtra).map((s) => [s, MAPA_NUEVOS[s][0]])),
+} as Record<SkillId, number>;
 
 // Cómo se escribe una respuesta de este tema (con coma si el tema es de decimales)
 export const mostrar = (skill: SkillId, f: Fraccion): string =>
@@ -233,19 +236,20 @@ export function instruccionDe(skill: SkillId, enunciado: string): string | null 
 
 // Dónde empieza el diagnóstico según el grado
 export const METAS: Record<number, SkillId[]> = {
-  1: ["SUM1", "RES1", "SEC1"],
-  2: ["SUM2", "RES2", "VAL2"],
-  3: ["MUL3", "VAL3", "PER3"],
-  4: ["N1", "F3", "ARE4", "TIE4"],
-  5: ["F2", "DEC5", "PRO5", "ANG5"],
-  6: ["N3", "E2", "F4", "F5a", "S2a", "POR6"],
-  7: ["F5b", "S3", "E2n", "F4", "PRP7"],
-  8: ["E3", "A3", "A2", "F4", "POT8"],
-  9: ["E4", "A3", "E5", "PIT9"],
-  10: ["SIS10", "TRG10", "E4", "E5"],
-  11: ["CUA11", "PRB11", "SUC11", "E4"],
+  1: ["SUM1", "RES1", "SEC1", "CON1", "CAL1"],
+  2: ["SUM2", "RES2", "VAL2", "MUL2", "DIN2"],
+  3: ["MUL3", "VAL3", "PER3", "DIV3", "FRA3"],
+  4: ["N1", "F3", "ARE4", "TIE4", "DEC4", "MOD4"],
+  5: ["F2", "DEC5", "PRO5", "ANG5", "FCA5", "POC5"],
+  6: ["N3", "E2", "F4", "F5a", "S2a", "POR6", "RAZ6", "MMM6"],
+  7: ["F5b", "S3", "E2n", "F4", "PRP7", "ALG7", "PRE7"],
+  8: ["E3", "A3", "A2", "F4", "POT8", "PNO8", "ARB8"],
+  9: ["E4", "A3", "E5", "PIT9", "INE9", "EXP9"],
+  10: ["SIS10", "TRG10", "E4", "E5", "GRD10", "DPR10"],
+  11: ["CUA11", "PRB11", "SUC11", "E4", "DOM11", "PCO11"],
 };
-export const MAXIMO = 30;
+export const MAXIMO = 30; // tope general; cada etapa tiene el suyo (maximoDe)
+export const maximoDe = (grado: number): number => MAXIMO_POR_ETAPA[etapaDe(grado).id];
 export const tieneDiagnostico = (grado: number): boolean => Object.hasOwn(METAS, grado);
 
 export type Item = {
@@ -338,7 +342,7 @@ export function responder(estado: EstadoDiagnostico, entrada: string | null): Es
     estado.cola = [...bajar, ...estado.cola.filter((s) => !bajar.includes(s))];
   }
   estado.cola = estado.cola.filter((s) => !estado.estados[s]);
-  if (!estado.cola.length || estado.respuestas.length >= MAXIMO) estado.terminado = true;
+  if (!estado.cola.length || estado.respuestas.length >= maximoDe(estado.grado)) estado.terminado = true;
   return estado;
 }
 

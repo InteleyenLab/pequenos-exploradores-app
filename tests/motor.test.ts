@@ -7,7 +7,7 @@ const val = (f: Fraccion) => f.n / f.d;
 const cerca = (a: number, b: number) => Math.abs(a - b) < 1e-9;
 
 // Comprueba cada respuesta por un camino distinto al del generador
-const COMPROBAR: Record<SkillId, (d: Record<string, number | string>, x: number) => boolean> = {
+const COMPROBAR: Partial<Record<SkillId, (d: Record<string, number | string>, x: number) => boolean>> = {
   N1: ({ op, a, b }, x) => (op === "x" ? x === Number(a) * Number(b) : x * Number(a) === Number(a) * Number(b)),
   N3: ({ a, b, c }, x) => x === Number(a) + Number(b) * Number(c),
   F2: ({ n, d, k }, x) => cerca(x / (Number(d) * Number(k)), Number(n) / Number(d)),
@@ -54,9 +54,10 @@ const COMPROBAR: Record<SkillId, (d: Record<string, number | string>, x: number)
 
 test("todas las respuestas son correctas y los errores no coinciden con ellas", () => {
   for (const skill of Object.keys(E.SKILLS) as SkillId[]) {
+    if (!COMPROBAR[skill]) continue; // los temas nuevos se comprueban en temas-nuevos.test.ts
     for (let s = 1; s <= 2000; s++) {
       const it = E.crearItem(skill, s);
-      assert.ok(COMPROBAR[skill](it.datos, val(it.respuesta)), `${skill} semilla ${s}: ${it.texto}`);
+      assert.ok(COMPROBAR[skill]!(it.datos, val(it.respuesta)), `${skill} semilla ${s}: ${it.texto}`);
       for (const [v] of it.errores) assert.ok(!E.igual(v, it.respuesta));
       assert.ok(!/NaN|undefined|\+ -|− -/.test(it.texto), it.texto);
     }

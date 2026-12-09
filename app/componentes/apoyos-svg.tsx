@@ -134,7 +134,9 @@ function RectaSvg({ inicio, salto, mostrarDestino, etiqueta }: Extract<ApoyoVisu
           />
           <circle cx={xFin} cy={82} r={6} fill={ORANGE} stroke={INK} strokeWidth={1.5} />
           <text x={xMid} y={40} textAnchor="middle" fill={ORANGE} fontSize={12} fontWeight={800}>
-            {salto >= 0 ? `+${salto}` : String(salto)} → {fin}
+            {inicio === 0
+              ? `0 ${salto >= 0 ? `+ ${salto}` : `− ${-salto}`} = ${fin}`
+              : `${salto >= 0 ? `+${salto}` : String(salto)} → ${fin}`}
           </text>
         </>
       ) : (

@@ -1,8 +1,10 @@
 // Grafo de conocimiento: qué hay que saber antes de cada tema. Con él se deducen el nivel y la ruta.
 // No usa IA ni guarda nada: todo sale del diagnóstico y de las prácticas.
+import { EXTRAS } from "./habilidades.ts";
 import type { SkillId } from "./motor.ts";
+import { MAPA_NUEVOS, NUEVOS } from "./temas.ts";
 
-export const PREREQUISITOS: Record<SkillId, SkillId[]> = {
+const ANTERIORES: Record<string, string[]> = {
   SUM1: [], SEC1: [], RES1: ["SUM1"],
   SUM2: ["SUM1"], RES2: ["RES1", "SUM2"], VAL2: ["SEC1"],
   MUL3: ["SUM2", "SEC1"], VAL3: ["VAL2"], PER3: ["SUM2"],
@@ -15,6 +17,14 @@ export const PREREQUISITOS: Record<SkillId, SkillId[]> = {
   SIS10: ["E4"], TRG10: ["PIT9", "F2", "ANG5"],
   CUA11: ["FUN9", "POT8"], PRB11: ["F2", "PRO5"], SUC11: ["FUN9", "SEC1"],
 };
+
+// Los temas nuevos entran al grafo cuando ya tienen ejercicios; el requisito que aún no existe se omite
+const hechos = NUEVOS.filter((s) => Object.hasOwn(EXTRAS, s));
+const existe = (s: string) => Object.hasOwn(ANTERIORES, s) || hechos.includes(s as (typeof hechos)[number]);
+export const PREREQUISITOS = {
+  ...ANTERIORES,
+  ...Object.fromEntries(hechos.map((s) => [s, MAPA_NUEVOS[s][2].filter(existe)])),
+} as Record<SkillId, SkillId[]>;
 
 // Los cinco pensamientos de los estándares de matemáticas de Colombia
 export const HILOS = {
@@ -33,7 +43,7 @@ const DE_OTRO_HILO: Partial<Record<SkillId, Hilo>> = {
   PER3: "metrico", ARE4: "metrico", TIE4: "metrico",
   PRO5: "aleatorio", PRB11: "aleatorio",
 };
-export const hiloDe = (s: SkillId): Hilo => DE_OTRO_HILO[s] ?? "numerico";
+export const hiloDe = (s: SkillId): Hilo => DE_OTRO_HILO[s] ?? (Object.hasOwn(MAPA_NUEVOS, s) ? MAPA_NUEVOS[s as keyof typeof MAPA_NUEVOS][1] : "numerico");
 
 const TODOS = Object.keys(PREREQUISITOS) as SkillId[];
 
@@ -110,4 +120,31 @@ export function nivelPorHilo(mapa: Mapa, gradoDe: Record<SkillId, number>) {
 export function volverA(skill: SkillId, aciertos: number, total: number, meta?: string) {
   if (meta) return { href: `/ruta/${meta}`, texto: "Seguir mi ruta" };
   if (aciertos / total < 0.6 && PREREQUISITOS[skill].length) return { href: `/ruta/${skill}`, texto: "Repasar la base" };
+}
+
+// ---------- De cero, nivel por nivel (como Duolingo) ----------
+// Todos los temas de un curso, de la base hacia arriba
+export const temasDelCurso = (grado: number, gradoDe: Record<SkillId, number>): SkillId[] =>
+  TODOS.filter((s) => gradoDe[s] === grado).sort((a, b) => profundidadDe(a) - profundidadDe(b));
+
+// El camino completo de 1° a 11°: por grado y, dentro del grado, de la base hacia arriba
+export const rutaDeCero = (gradoDe: Record<SkillId, number>): SkillId[] =>
+  [...TODOS].sort((a, b) => gradoDe[a] - gradoDe[b] || profundidadDe(a) - profundidadDe(b));
+
+// Un nivel (grado) se supera cuando el estudiante domina al menos el 75 % de sus temas.
+export const UMBRAL_NIVEL = 0.75;
+export function avanceDeNivel(mapa: Mapa, grado: number, gradoDe: Record<SkillId, number>): { dominados: number; total: number; superado: boolean } {
+  const temas = temasDelCurso(grado, gradoDe);
+  const dominados = temas.filter((s) => dominioDe(mapa, s) === "si").length;
+  return { dominados, total: temas.length, superado: temas.length > 0 && dominados / temas.length >= UMBRAL_NIVEL };
+}
+
+// Niveles liberados por competencia: se abre el primer nivel no superado y todos los anteriores.
+// "porCurso" permite practicar el curso propio aunque no se hayan superado los anteriores.
+export function nivelesLiberados(mapa: Mapa, gradoDe: Record<SkillId, number>, gradoPropio: number): { actual: number; liberados: number[]; porCurso: number } {
+  let actual = 11;
+  for (let g = 1; g <= 11; g++) {
+    if (!avanceDeNivel(mapa, g, gradoDe).superado) { actual = g; break; }
+  }
+  return { actual, liberados: Array.from({ length: actual }, (_, i) => i + 1), porCurso: gradoPropio };
 }
