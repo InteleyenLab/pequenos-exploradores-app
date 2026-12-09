@@ -120,7 +120,7 @@
 .web-publica .tiles .c1, .web-publica .tiles .c2, .web-publica .tiles .c4, .web-publica .tiles .c6 { color: var(--ink); }
 
 /* Contacto */
-.web-publica .contact { padding-block: 72px; background: #f1f8f9; }
+.web-publica .contact { padding-block: 72px; background: linear-gradient(160deg, #eef3ff 0%, #eaf7f8 45%, #f3f9e6 100%); }
 .web-publica .ask { max-width: 520px; margin-inline: auto; background: #fff; border-radius: 20px; padding: 32px; display: grid; gap: 10px; box-shadow: 0 12px 30px rgba(12, 34, 55, .1); }
 .web-publica .ask h2 { font-size: 1.5rem; text-align: center; margin-bottom: 8px; }
 .web-publica .ask label { font-weight: 600; font-size: .95rem; }
