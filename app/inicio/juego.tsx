@@ -5,10 +5,10 @@ import Link from "next/link";
 import { useEffect, useState, type CSSProperties } from "react";
 import { PREREQUISITOS } from "../../lib/grafo.ts";
 import type { Juego, Tema } from "../../lib/practica.ts";
-import { COLORES, type Etapa } from "../../lib/reglas.ts";
-import { elegirColor, elegirTema } from "../acciones.ts";
+import { type Etapa } from "../../lib/reglas.ts";
+import { elegirTema } from "../acciones.ts";
 import { Confeti } from "../componentes/fiesta.tsx";
-import { BotonSonido, sonar } from "../componentes/sonidos.tsx";
+import { sonar } from "../componentes/sonidos.tsx";
 
 export function Marcador({ juego, etapa, nombre, color }: { juego: Juego; etapa: Etapa; nombre: string; color: string | null }) {
   const [subio, setSubio] = useState(false);
@@ -34,19 +34,6 @@ export function Marcador({ juego, etapa, nombre, color }: { juego: Juego; etapa:
       {subio && <Confeti />}
       <div className="saludo-fila">
         <h1>{mayor ? `Hola, ${nombre}` : `¡Hola, ${nombre}!`}</h1>
-        <div className="saludo-botones">
-          <details className="mi-color">
-            <summary className="juego-salir" aria-label="Cambiar mi color">🎨</summary>
-            <form action={elegirColor}>
-              <p>Mi color</p>
-              {Object.entries(COLORES).map(([id, texto]) => (
-                <button key={id} name="color" value={id} className={`muestra ${id}`} aria-pressed={color === id} aria-label={texto} title={texto} onClick={() => sonar("pieza")} />
-              ))}
-              <button name="color" value="" className="muestra-original">El de siempre</button>
-            </form>
-          </details>
-          <BotonSonido />
-        </div>
       </div>
       {subio && <p className="subio" role="status">🎉 {mayor ? "Subiste" : "¡Subiste"} al nivel {juego.nivel}{mayor ? "" : "!"}</p>}
       <div className="marcadores">
