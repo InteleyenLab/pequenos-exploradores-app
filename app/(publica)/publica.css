@@ -100,9 +100,11 @@
 
 /* Quién enseña y materias */
 .web-publica .presentacion { display: grid; grid-template-columns: 1fr 1fr; align-items: center; }
-.web-publica .presentacion blockquote { padding: 40px 28px; text-align: center; margin-inline: auto; }
+.web-publica .presentacion .cita { padding: 40px 28px; text-align: center; margin-inline: auto; }
+.web-publica .cita blockquote { font-family: var(--f-playfair), Georgia, serif; font-style: italic; font-weight: 600; font-size: clamp(1.4rem, 2.6vw, 1.9rem); line-height: 1.35; }
+.web-publica .cita figcaption { margin-top: 16px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; font-size: .85rem; color: #4a5a6a; }
 .web-publica .teacher { background: linear-gradient(135deg, #ffd75e, #ffb347); color: #fff; text-align: center; padding: 40px 20px; display: grid; justify-items: center; align-content: center; gap: 12px; }
-.web-publica .signature { font-family: var(--f-allura), cursive; font-size: clamp(3.4rem, 7vw, 5.4rem); line-height: 1; color: var(--ink); }
+.web-publica .signature { font-family: var(--f-playfair), Georgia, serif; font-weight: 700; font-size: clamp(2.6rem, 5.5vw, 4rem); line-height: 1.05; color: var(--ink); }
 .web-publica .role { text-transform: uppercase; letter-spacing: .16em; font-weight: 600; font-size: .85rem; color: var(--ink); }
 .web-publica .teacher img { width: min(190px, 55%); margin-top: 18px; }
 .web-publica .tiles { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(200px, 1fr); }
@@ -289,12 +291,16 @@
 }
 
 /* Opción adicional para instituciones, debajo de la tabla de planes */
-.web-publica .instituciones { background: #8a2be2; color: #fff; text-align: center; padding-block: 48px; }
-.web-publica .instituciones .wrap { display: grid; justify-items: center; gap: 10px; max-width: 640px; }
-.web-publica .instituciones-sello { font-size: .8rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
-.web-publica .instituciones h2 { font-size: clamp(1.4rem, 3.4vw, 2rem); }
-.web-publica .instituciones p { font-weight: 600; }
-.web-publica .instituciones .btn { margin-top: 8px; }
+.web-publica .instituciones { position: relative; color: #fff; text-align: center; padding-block: 72px; background: linear-gradient(rgba(38, 14, 84, .86), rgba(38, 14, 84, .9)), url("/img/aula.jpg") center / cover no-repeat; }
+.web-publica .instituciones .wrap { display: grid; justify-items: center; gap: 14px; max-width: 920px; }
+.web-publica .instituciones-sello { font-size: .8rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; border: 1px solid rgba(255, 255, 255, .6); border-radius: 999px; padding: 4px 14px; }
+.web-publica .instituciones h2 { font-size: clamp(1.6rem, 4vw, 2.4rem); }
+.web-publica .instituciones-bajada { font-weight: 600; max-width: 640px; }
+.web-publica .instituciones-puntos { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin-top: 12px; text-align: left; }
+.web-publica .instituciones-puntos li { background: rgba(255, 255, 255, .1); border: 1px solid rgba(255, 255, 255, .25); border-radius: 12px; padding: 16px; font-size: .95rem; }
+.web-publica .instituciones-puntos strong { display: block; font-size: 1.05rem; margin-bottom: 6px; }
+.web-publica .instituciones .btn { justify-self: center; margin: 14px auto 0; }
+@media (max-width: 760px) { .web-publica .instituciones { padding-block: 48px; } .web-publica .instituciones-puntos { grid-template-columns: 1fr; } }
 
 /* Inicio: planes sin tarjetas */
 .web-publica .franja-planes .acciones { margin-top: 28px; }
@@ -304,3 +310,17 @@
 @media (max-width: 760px) { .web-publica .puntos-planes { grid-template-columns: 1fr; gap: 20px; } }
 
 .web-publica .teacher img.foto-ana { width: min(300px, 75%); aspect-ratio: 1; object-fit: cover; object-position: 50% 25%; border-radius: 50%; border: 6px solid #fff; box-shadow: 0 8px 24px rgba(0,0,0,.18); margin-top: 18px; }
+
+/* Las tres tarjetas dejan el mismo espacio para la letra pequeña del precio, así sus selectores quedan a la misma altura */
+.web-publica .plan .price small { display: block; min-height: 3em; }
+
+/* Nosotros: por qué creamos la plataforma */
+.web-publica .porque { display: grid; gap: 14px; justify-items: start; }
+.web-publica .porque p { font-weight: 600; }
+/* Planes: si no puedes asistir a una clase */
+.web-publica .reglas-intro { text-align: center; max-width: 640px; margin: 0 auto 24px; font-weight: 600; }
+.web-publica .reglas-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; max-width: 920px; margin-inline: auto; }
+.web-publica .reglas-grid article { border: 2px solid #cdd5da; border-top: 6px solid #a6c307; border-radius: 14px; padding: 18px; }
+.web-publica .reglas-grid h3 { font-size: 1.05rem; margin-bottom: 8px; }
+.web-publica .reglas-nota { text-align: center; max-width: 640px; margin: 20px auto 0; font-size: .9rem; color: #4a5a6a; }
+@media (max-width: 760px) { .web-publica .reglas-grid { grid-template-columns: 1fr; } }

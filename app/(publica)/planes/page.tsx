@@ -1,4 +1,3 @@
-import { reglaPara } from "../../../lib/clases.ts";
 import { CLASES_MIN, ESTUDIANTES_EXPLORADOR_MAX, PLANES, pesos, precioDe } from "../../../lib/reglas.ts";
 import { SITIO } from "../../../lib/sitio.ts";
 import { urlWhatsApp } from "../../../lib/whatsapp.ts";
@@ -62,8 +61,23 @@ export default function Planes() {
               </tbody>
             </table>
 
-            <h2 style={{ marginTop: 48 }}>Si necesitas cambiar una clase</h2>
-            <ul className="reglas">{reglaPara("Guía Virtual").map((r) => <li key={r}>{r}</li>)}</ul>
+            <h2 style={{ marginTop: 48 }}>¿Qué pasa si no puedes asistir a una clase?</h2>
+            <p className="reglas-intro">Aplica a Guía Virtual y Guía en Casa. Tú nos avisas y nosotros te decimos cómo queda la clase.</p>
+            <div className="reglas-grid">
+              <article>
+                <h3>Avisas con 12 horas o más</h3>
+                <p>La reprogramamos sin costo, hasta 2 veces al mes.</p>
+              </article>
+              <article>
+                <h3>Avisas tarde o no te conectas</h3>
+                <p>La clase se cuenta como dada. Si es por enfermedad o calamidad, la reponemos una vez al mes.</p>
+              </article>
+              <article>
+                <h3>Si cancela la escuela</h3>
+                <p>Siempre la reponemos, sin costo para ti.</p>
+              </article>
+            </div>
+            <p className="reglas-nota">Esperamos 15 minutos y la clase termina a la hora prevista. Las reposiciones se toman dentro de los 30 días siguientes.</p>
 
             <p className="comparar">
               <a className="btn btn-orange" href={urlWhatsApp("Hola, tengo una pregunta sobre los planes.")} target="_blank" rel="noopener noreferrer">
@@ -75,10 +89,15 @@ export default function Planes() {
 
         <section className="instituciones">
           <div className="wrap">
-            <p className="instituciones-sello">Opción adicional</p>
+            <p className="instituciones-sello">Para instituciones</p>
             <h2>Colegios, fundaciones y grupos</h2>
-            <p>El precio depende del número de usuarios. Acordamos juntos lo que necesita tu institución.</p>
-            <a className="btn btn-white" href={urlWhatsApp("Hola, represento a un colegio, fundación o grupo y quiero conocer el plan.")} target="_blank" rel="noopener noreferrer">Hablemos</a>
+            <p className="instituciones-bajada">Llevamos la práctica interactiva y el acompañamiento docente a tu institución, con una propuesta a la medida del número de estudiantes.</p>
+            <ul className="instituciones-puntos">
+              <li><strong>Cuentas para todo el grupo</strong>Estudiantes y docentes con su propio acceso, desde un grupo pequeño hasta un colegio completo.</li>
+              <li><strong>Seguimiento por grupo</strong>La coordinación ve el avance de cada estudiante y dónde necesita refuerzo.</li>
+              <li><strong>Precio según usuarios</strong>Entre más estudiantes, mejor el valor por cada uno. Acordamos juntos las condiciones.</li>
+            </ul>
+            <a className="btn btn-white" href={urlWhatsApp("Hola, represento a un colegio, fundación o grupo y quiero conocer el plan.")} target="_blank" rel="noopener noreferrer">Solicitar una propuesta</a>
           </div>
         </section>
     </Marco>

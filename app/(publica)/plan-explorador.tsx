@@ -15,12 +15,6 @@ export function PlanExplorador() {
       <p className="tag">{n === 1 ? "Para practicar" : `Para ${n} estudiantes`}</p>
       <h3 aria-live="polite">{nombreExplorador(n)}</h3>
 
-      <div className="selector-clases" role="group" aria-label="Estudiantes en el plan Explorador">
-        <button type="button" onClick={() => setN(n - 1)} disabled={n <= 1} aria-label="Un estudiante menos">−</button>
-        <p aria-live="polite"><strong>{n}</strong> {n === 1 ? "estudiante" : "estudiantes"}</p>
-        <button type="button" onClick={() => setN(n + 1)} disabled={n >= ESTUDIANTES_EXPLORADOR_MAX} aria-label="Un estudiante más">+</button>
-      </div>
-
       <h4>{n === 1 ? "Incluye" : "Aprender acompañados"}</h4>
       {n === 1 ? (
         <ul>
@@ -40,9 +34,15 @@ export function PlanExplorador() {
         </ul>
       )}
 
+      <div className="selector-clases" role="group" aria-label="Estudiantes en el plan Explorador">
+        <button type="button" onClick={() => setN(n - 1)} disabled={n <= 1} aria-label="Un estudiante menos">−</button>
+        <p aria-live="polite"><strong>{n}</strong> {n === 1 ? "estudiante" : "estudiantes"}</p>
+        <button type="button" onClick={() => setN(n + 1)} disabled={n >= ESTUDIANTES_EXPLORADOR_MAX} aria-label="Un estudiante más">+</button>
+      </div>
+
       <p className="price" aria-live="polite">
         Precio al mes<strong>{pesos(precio)} COP</strong>
-        {n > 1 && <small>{pesos(porEstudiante)} por estudiante · la familia ahorra {pesos(ahorro)} al mes</small>}
+        <small>{n > 1 ? `${pesos(porEstudiante)} por estudiante · la familia ahorra ${pesos(ahorro)} al mes` : "Se paga mes a mes, sin permanencia."}</small>
       </p>
       <a className="btn btn-pay" href={urlWhatsApp(mensajeExplorador(n, pesos(precio)))} target="_blank" rel="noopener noreferrer">Quiero este plan</a>
     </article>

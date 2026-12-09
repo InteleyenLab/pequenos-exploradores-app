@@ -24,7 +24,7 @@ export default function Nosotros() {
         <div className="teacher">
           <p className="signature">Ana Castillo</p>
           <p className="role">
-            Coordinadora principal del programa
+            Directora del programa
             <br />
             Licenciada en Educación
             <br />
@@ -32,27 +32,31 @@ export default function Nosotros() {
             <br />
             Creadora de contenido educativo
           </p>
-          <Image className="foto-ana" src="/img/ana-castillo.jpg" width={600} height={676} sizes="(max-width: 900px) 70vw, 320px" alt="Ana Castillo, coordinadora principal del programa, sonriendo en un aula decorada" />
+          <Image className="foto-ana" src="/img/ana-castillo.jpg" width={600} height={676} sizes="(max-width: 900px) 70vw, 320px" alt="Ana Castillo, directora del programa, sonriendo en un aula decorada" />
         </div>
-        <blockquote>
-          “En el libro de la vida, cada niño es una página en blanco esperando ser escrita con historias de grandeza.”
-        </blockquote>
+        <figure className="cita">
+          <blockquote>
+            “La educación es el arma más poderosa que puedes usar para cambiar el mundo.”
+          </blockquote>
+          <figcaption>Nelson Mandela, 2000</figcaption>
+        </figure>
       </section>
 
       <section className="future grad">
         <div className="wrap">
-          <h2>
-            ¡Seguimos avanzando hacia el futuro!
-            <br />
-            Descubre cómo seguimos expandiendo nuestra educación 3.0
-          </h2>
+          <h2>¿Por qué creamos esta plataforma?</h2>
           <div className="future-in">
-            <div>
+            <div className="porque">
               <p>
-                En Pequeños Exploradores estamos emocionados de compartir que estamos expandiendo nuestros horizontes
-                en el mundo de la educación. Nuestro compromiso con la innovación y el aprendizaje continuo nos
-                impulsa a explorar nuevas oportunidades y desarrollar soluciones creativas para la educación 3.0.
+                Como docentes vimos de cerca algo que se repite en muchas familias colombianas: el refuerzo escolar es
+                muy importante, pero no siempre es fácil de conseguir, de organizar ni de seguir.
               </p>
+              <p>
+                Por eso unimos la enseñanza de una docente con tecnología digital: lecciones interactivas para
+                practicar en casa, clases uno a uno y un seguimiento claro del avance, para que cada estudiante
+                aprenda a su ritmo y la familia vea cómo progresa.
+              </p>
+              <p>Queremos que reforzar sea más sencillo, más cercano y más efectivo.</p>
               <Link className="btn btn-outline" href="/contacto">Escríbenos</Link>
             </div>
             <div className="laptop">
