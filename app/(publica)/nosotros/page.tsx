@@ -29,6 +29,8 @@ export default function Nosotros() {
             Licenciada en Educación
             <br />
             Emprendedora digital
+            <br />
+            Creadora de contenido educativo
           </p>
           <Image className="foto-ana" src="/img/ana-castillo.jpg" width={600} height={676} sizes="(max-width: 900px) 70vw, 320px" alt="Ana Castillo, coordinadora principal del programa, sonriendo en un aula decorada" />
         </div>
