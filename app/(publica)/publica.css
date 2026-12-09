@@ -38,9 +38,10 @@
 .web-publica .menu-corto summary span::before { transform: translateY(-6px); }
 .web-publica .menu-corto summary span::after { transform: translateY(3px); }
 .web-publica .menu-corto[open] summary { background: #f1f8f9; }
-.web-publica .menu-corto nav { position: absolute; top: 100%; left: 0; right: 0; display: grid; padding: 4px 20px 16px; background: #fff; box-shadow: 0 16px 24px rgba(12, 34, 55, .18); }
-.web-publica .menu-corto nav a { display: flex; align-items: center; min-height: 50px; padding-inline: 14px; border-radius: 12px; text-decoration: none; font-weight: 700; }
-.web-publica .menu-corto nav a[aria-current="page"] { background: #f1f8f9; box-shadow: inset 4px 0 0 var(--orange); }
+.web-publica .menu-corto nav { position: absolute; top: calc(100% + 8px); left: 12px; right: 12px; display: grid; gap: 2px; padding: 8px; background: #fff; border: 1px solid #e3e8ee; border-radius: 20px; box-shadow: 0 18px 40px rgba(12, 34, 55, .22); max-height: calc(100vh - 100px); overflow-y: auto; }
+.web-publica .menu-corto nav > a, .web-publica .menu-corto nav > details > summary { display: flex; align-items: center; min-height: 52px; padding-inline: 16px; border-radius: 14px; text-decoration: none; font-weight: 700; }
+.web-publica .menu-corto nav > a:active, .web-publica .menu-corto nav > details > summary:active { background: #f1f4f7; }
+.web-publica .menu-corto nav a[aria-current="page"], .web-publica .menu-corto nav > details > summary[aria-current="page"] { background: #fff1e6; color: #b9540f; }
 @media (max-width: 1100px) {
   .web-publica .menu-ancho { display: none; }
   .web-publica .menu-corto { display: block; }
@@ -425,3 +426,27 @@
 .web-publica .future-uva p { color: #fff; }
 .web-publica .pie-ciruela { background: linear-gradient(100deg, #22123f 0%, #43205e 55%, #6a2559 100%); }
 .web-publica .pie-ciruela .pie-tit { color: #ffd93b; }
+
+/* Menú desplegable de Metodología (computadora) */
+.web-publica .con-sub { position: relative; display: flex; align-items: center; }
+.web-publica .sub-panel { display: none; position: absolute; top: 100%; left: 50%; transform: translateX(-50%); width: 260px; background: #fff; border: 1px solid #e4e2de; border-radius: 14px; box-shadow: 0 18px 40px rgba(31, 42, 55, .18); padding: 10px; z-index: 30; }
+.web-publica .con-sub:hover .sub-panel, .web-publica .con-sub:focus-within .sub-panel { display: grid; gap: 2px; }
+.web-publica .sub-panel a { padding: 9px 12px; border-radius: 8px; font-weight: 600; text-decoration: none; display: block; white-space: nowrap; }
+.web-publica .sub-panel a:hover { background: #f6f6f4; color: #b9540f; text-decoration: none; }
+.web-publica .sub-tit { padding: 10px 12px 2px; font-size: .72rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: #8a8f98; border-top: 1px solid #eceae6; margin-top: 4px; }
+.web-publica .sub-panel .sub-tit:first-of-type { border-top: 0; }
+
+/* Menú del celular: Metodología plegada, con su flecha */
+.web-publica details.con-sub.corto { display: block; }
+.web-publica details.con-sub.corto > summary { list-style: none; width: auto; height: auto; border: 0; cursor: pointer; justify-content: space-between; }
+.web-publica details.con-sub.corto > summary::-webkit-details-marker { display: none; }
+.web-publica details.con-sub.corto > summary::after { content: ""; width: 9px; height: 9px; border-right: 2.5px solid currentColor; border-bottom: 2.5px solid currentColor; transform: rotate(45deg); transition: transform .15s ease; margin-right: 4px; margin-top: -4px; }
+.web-publica details.con-sub.corto[open] > summary::after { transform: rotate(-135deg); margin-top: 4px; }
+.web-publica details.con-sub.corto[open] > summary { background: #f1f4f7; }
+.web-publica details.con-sub.corto > .sub-panel { display: grid; position: static; transform: none; width: auto; box-shadow: none; border: 0; background: #f7f8fa; border-radius: 14px; margin: 4px 0 6px; padding: 6px 6px 10px; }
+.web-publica details.con-sub.corto .sub-panel a { min-height: 44px; display: flex; align-items: center; padding-inline: 14px; font-weight: 600; white-space: normal; }
+.web-publica details.con-sub.corto .sub-tit { padding: 12px 14px 4px; border-top: 0; margin-top: 0; }
+
+/* Pie gris (Metodología) */
+.web-publica .pie-gris { background: linear-gradient(100deg, #1f2329 0%, #2c323a 100%); }
+.web-publica .pie-gris .pie-tit { color: #ff9a57; }

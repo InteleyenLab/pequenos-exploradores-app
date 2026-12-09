@@ -132,35 +132,8 @@
 .mapa-pie { border-top: 1px solid #e4e2de; padding-top: 12px; display: grid; gap: 2px; color: #374151; }
 .mapa-pie p { margin: 0; line-height: 1.5; }
 
-/* Menú desplegable de Metodología */
-.web-publica .con-sub { position: relative; display: flex; align-items: center; }
-.web-publica .sub-panel { display: none; position: absolute; top: 100%; left: 50%; transform: translateX(-50%); width: 260px; background: #fff; border: 1px solid #e4e2de; border-radius: 14px; box-shadow: 0 18px 40px rgba(31, 42, 55, .18); padding: 10px; z-index: 30; }
-.web-publica .con-sub:hover .sub-panel, .web-publica .con-sub:focus-within .sub-panel { display: grid; gap: 2px; }
-.web-publica .sub-panel a { padding: 9px 12px; border-radius: 8px; font-weight: 600; text-decoration: none; display: block; white-space: nowrap; }
-.web-publica .sub-panel a:hover { background: #f6f6f4; color: #b9540f; text-decoration: none; }
-.web-publica .sub-tit { padding: 10px 12px 2px; font-size: .72rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: #8a8f98; border-top: 1px solid #eceae6; margin-top: 4px; }
-.web-publica .sub-panel .sub-tit:first-of-type { border-top: 0; }
-.web-publica .con-sub.corto { display: block; }
-.web-publica .con-sub.corto .sub-panel { display: grid; position: static; transform: none; width: auto; box-shadow: none; border: 0; padding: 0 0 6px 14px; }
-.web-publica .menu-corto nav .con-sub.corto .sub-panel a { min-height: 42px; font-weight: 600; }
-
-/* Pie gris (Metodología) */
-.web-publica .pie-gris { background: linear-gradient(100deg, #1f2329 0%, #2c323a 100%); }
-.web-publica .pie-gris .pie-tit { color: #ff9a57; }
-
 @media (max-width: 900px) {
   .web-publica .met-cifras { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .web-publica .met-principios, .web-publica .met-etapas, .web-publica .met-reglas, .web-publica .met-materias, .web-publica .met-ciclo { grid-template-columns: 1fr; }
   .web-publica .met-sec { padding-block: 44px; }
 }
-
-/* Celular: Metodología se pliega y se abre con su propio botón */
-.web-publica .menu-corto nav details.con-sub.corto { display: block; }
-.web-publica .menu-corto nav details.con-sub.corto > summary { list-style: none; display: flex; align-items: center; justify-content: space-between; min-height: 50px; padding-inline: 14px; border-radius: 12px; font-weight: 700; cursor: pointer; }
-.web-publica .menu-corto nav details.con-sub.corto > summary::-webkit-details-marker { display: none; }
-.web-publica .menu-corto nav details.con-sub.corto > summary::after { content: ""; width: 9px; height: 9px; border-right: 2.5px solid currentColor; border-bottom: 2.5px solid currentColor; transform: rotate(45deg); transition: transform .15s ease; margin-right: 4px; }
-.web-publica .menu-corto nav details.con-sub.corto[open] > summary::after { transform: rotate(-135deg); }
-.web-publica .menu-corto nav details.con-sub.corto > summary[aria-current="page"] { background: #f1f8f9; box-shadow: inset 4px 0 0 var(--orange); }
-.web-publica .menu-corto nav details.con-sub.corto > summary { width: auto; height: auto; border: 0; place-items: initial; background: transparent; }
-.web-publica .menu-corto nav details.con-sub.corto > summary span { display: none; }
-.web-publica .menu-corto nav details.con-sub.corto[open] > summary { background: #f6f6f4; }
