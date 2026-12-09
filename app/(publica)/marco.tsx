@@ -48,34 +48,38 @@ export function Marco({ activa, children }: { activa: Ruta; children: ReactNode 
 
       <footer className="pie">
         <div className="wrap">
-          <div className="pie-arriba">
-            <div>
+          <div className="pie-grid">
+            <div className="pie-marca">
               <p className="pie-nombre">Escuela Pequeños Exploradores</p>
-              <p>Refuerzo uno a uno para primaria y bachillerato.</p>
+              <p className="pie-desc">Refuerzo uno a uno para primaria y bachillerato.</p>
+              <ul className="pie-redes">
+                <li><a href={`https://wa.me/${NUMERO_WHATSAPP}`} aria-label="WhatsApp" target="_blank" rel="noopener noreferrer">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.3-.4.7-1.3.1-.2 0-.3 0-.5l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3c-.9.9-1 2.2-.4 3.6 1.3 2.7 3.4 4.6 6.2 5.4 1.6.4 2.5-.2 2.9-1 .2-.5.2-1 .1-1.1l-.5-.3Z" /></svg>
+                </a></li>
+                <li><a href={FACEBOOK} aria-label="Facebook" target="_blank" rel="noopener noreferrer">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12a10 10 0 1 0-11.6 9.9v-7H7.9V12h2.5V9.8c0-2.5 1.5-3.9 3.8-3.9 1.1 0 2.2.2 2.2.2v2.5h-1.3c-1.2 0-1.6.8-1.6 1.6V12h2.8l-.4 2.9h-2.4v7A10 10 0 0 0 22 12Z" /></svg>
+                </a></li>
+                <li><a href={`mailto:${CORREO}`} aria-label={`Correo: ${CORREO}`}>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Zm9 8L4.4 7H4v1.3l8 6.2 8-6.2V7h-.4L12 13Z" /></svg>
+                </a></li>
+              </ul>
             </div>
-            <ul className="pie-redes">
-              <li><a href={`https://wa.me/${NUMERO_WHATSAPP}`} aria-label="WhatsApp" target="_blank" rel="noopener noreferrer">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.3-.4.7-1.3.1-.2 0-.3 0-.5l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3c-.9.9-1 2.2-.4 3.6 1.3 2.7 3.4 4.6 6.2 5.4 1.6.4 2.5-.2 2.9-1 .2-.5.2-1 .1-1.1l-.5-.3Z" /></svg>
-              </a></li>
-              <li><a href={FACEBOOK} aria-label="Facebook" target="_blank" rel="noopener noreferrer">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12a10 10 0 1 0-11.6 9.9v-7H7.9V12h2.5V9.8c0-2.5 1.5-3.9 3.8-3.9 1.1 0 2.2.2 2.2.2v2.5h-1.3c-1.2 0-1.6.8-1.6 1.6V12h2.8l-.4 2.9h-2.4v7A10 10 0 0 0 22 12Z" /></svg>
-              </a></li>
-              <li><a href={`mailto:${CORREO}`} aria-label={`Correo: ${CORREO}`}>
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Zm9 8L4.4 7H4v1.3l8 6.2 8-6.2V7h-.4L12 13Z" /></svg>
-              </a></li>
-            </ul>
+            <nav className="pie-enlaces" aria-label="Conócenos">
+              <p className="pie-tit">Explora</p>
+              {MENU.map(([href, nombre]) => <Link key={href} href={href}>{nombre}</Link>)}
+            </nav>
+            <nav className="pie-enlaces pie-legal" aria-label="Información legal">
+              <p className="pie-tit">Legal</p>
+              <Link href="/terminos">Términos y condiciones</Link>
+              <Link href="/privacidad">Privacidad</Link>
+              <Link href="/datos-menores">Datos de menores</Link>
+              <Link href="/cookies">Cookies</Link>
+            </nav>
           </div>
-          <nav className="pie-enlaces" aria-label="Conócenos">
-            {MENU.map(([href, nombre]) => <Link key={href} href={href}>{nombre}</Link>)}
-            <Link href="/inicio" prefetch={false}>Entrar</Link>
-          </nav>
-          <nav className="pie-enlaces pie-legal" aria-label="Información legal">
-            <Link href="/terminos">Términos y condiciones</Link>
-            <Link href="/privacidad">Privacidad</Link>
-            <Link href="/datos-menores">Datos de menores</Link>
-            <Link href="/cookies">Cookies</Link>
-          </nav>
-          <p className="pie-firma">© {new Date().getFullYear()} Pequeños Exploradores · Hecho con <span role="img" aria-label="amor">❤️</span> en Colombia</p>
+          <p className="pie-firma">
+            <span>© {new Date().getFullYear()} Pequeños Exploradores</span>
+            <span>Hecho con <span role="img" aria-label="amor">❤️</span> en Colombia</span>
+          </p>
         </div>
       </footer>
 

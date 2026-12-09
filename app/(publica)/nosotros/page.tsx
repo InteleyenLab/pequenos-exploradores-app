@@ -1,5 +1,4 @@
 import Image from "next/image";
-import Link from "next/link";
 import { SITIO } from "../../../lib/sitio.ts";
 import { Marco } from "../marco.tsx";
 
@@ -48,20 +47,25 @@ export default function Nosotros() {
           <div className="future-in">
             <div className="porque">
               <p>
-                Como docentes vimos de cerca algo que se repite en muchas familias colombianas: el refuerzo escolar es
-                muy importante, pero no siempre es fácil de conseguir, de organizar ni de seguir.
+                Esta escuela nació después de años acompañando estudiantes en el aula y en clases particulares. Una y
+                otra vez veíamos la misma escena en casa: niñas y niños con toda la capacidad para aprender, pero
+                frenados por un tema que no quedó claro meses atrás, y familias preocupadas sin saber exactamente dónde
+                estaba el vacío ni cómo ayudarles.
               </p>
               <p>
-                Por eso unimos la enseñanza de una docente con tecnología digital: lecciones interactivas para
-                practicar en casa, clases uno a uno y un seguimiento claro del avance, para que cada estudiante
-                aprenda a su ritmo y la familia vea cómo progresa.
+                También vimos que una clase suelta a la semana no siempre basta si al día siguiente el estudiante vuelve
+                a enfrentarse solo al cuaderno. Así tomó forma Pequeños Exploradores: unir la cercanía de una docente que
+                explica con paciencia y una plataforma interactiva donde se puede practicar a su ritmo, equivocarse sin
+                miedo y volver a intentarlo.
               </p>
-              <p>Queremos que reforzar sea más sencillo, más cercano y más efectivo.</p>
-              <Link className="btn btn-outline" href="/contacto">Escríbenos</Link>
+              <p>
+                Hoy cada diagnóstico, cada reto y cada clase uno a uno tienen un solo propósito: devolverle la confianza
+                al estudiante y darle a su familia claridad real sobre cómo avanza, paso a paso.
+              </p>
             </div>
             <div className="laptop">
               <div className="screen">
-                <Image src="/img/aula.jpg" width={1280} height={720} sizes="(max-width: 900px) 90vw, 560px" alt="Una docente trabaja con dos niños en un aula" />
+                <Image src="/img/plataforma.jpg" width={1280} height={720} sizes="(max-width: 900px) 90vw, 560px" alt="Vista de la plataforma interactiva Pequeños Exploradores con lecciones, avance y acompañamiento docente" />
               </div>
               <div className="base" />
             </div>
