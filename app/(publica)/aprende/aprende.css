@@ -304,3 +304,286 @@
 @media (prefers-reduced-motion: reduce) {
   .ap-pieza, .ap-viga { transition: none !important; }
 }
+
+/* ---- Herramientas gratuitas (/aprende/herramientas/*) ---- */
+
+.herramienta-shell {
+  min-height: 100dvh;
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  background: var(--soft);
+  color: var(--ink);
+}
+
+.her-etiqueta-libre {
+  font-size: .78rem;
+  font-weight: 700;
+  color: var(--blue);
+  background: #e9f2f7;
+  padding: 4px 10px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.her-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.her-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 40px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px solid #cddce2;
+  background: #fff;
+  color: var(--ink);
+  font-weight: 700;
+  font-size: .86rem;
+  text-decoration: none;
+}
+
+.her-pill.activa {
+  background: var(--blue);
+  border-color: var(--blue);
+  color: #fff;
+}
+
+.her-cuerpo {
+  padding: 14px max(12px, (100% - 860px) / 2) 32px;
+  display: grid;
+  gap: 14px;
+  align-content: start;
+  min-width: 0;
+  width: 100%;
+}
+
+.her-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.her-tabs .ap-btn { flex: 1 1 140px; }
+
+.her-subtitulo {
+  font-weight: 700;
+  font-size: .92rem;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+
+.her-numeros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.her-num-btn {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 6px 10px;
+  font: inherit;
+  font-weight: 800;
+  border: 2px solid #cddce2;
+  border-radius: 12px;
+  background: #fff;
+  color: var(--ink);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.her-num-btn.activo {
+  background: var(--blue);
+  border-color: var(--blue);
+  color: #fff;
+}
+
+.her-tabla-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 220px) minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+
+.her-lista-filas {
+  display: grid;
+  gap: 6px;
+}
+
+.her-fila-btn {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 44px;
+  padding: 6px 12px;
+  font: inherit;
+  border: 1px solid #d9e6ec;
+  border-radius: 12px;
+  background: var(--soft);
+  color: var(--ink);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.her-fila-btn.activa {
+  background: #fff6d6;
+  border: 2px solid var(--orange);
+  font-weight: 800;
+}
+
+.her-visual-card {
+  display: grid;
+  gap: 12px;
+  background: var(--soft);
+  border-radius: 16px;
+  padding: 14px;
+  min-width: 0;
+}
+
+.her-matriz {
+  display: grid;
+  gap: 4px;
+  width: min(100%, 360px);
+  justify-content: center;
+  margin-inline: auto;
+}
+
+.her-punto {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 4px;
+  background: var(--teal);
+}
+
+.her-punto.impar { background: var(--pink); }
+.her-explica { text-align: center; font-weight: 600; font-size: .95rem; }
+.her-vacio { text-align: center; color: var(--muted); font-weight: 600; padding: 12px; }
+.her-reto { font-size: clamp(1.7rem, 7vw, 2.3rem); }
+
+.her-frac-editor {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.her-frac-campo { display: grid; gap: 6px; min-width: 0; }
+.her-frac-campo label { font-weight: 700; font-size: .92rem; text-align: center; }
+
+.her-frac-resultado {
+  background: var(--soft);
+  border-radius: 16px;
+  padding: 14px;
+  display: grid;
+  gap: 10px;
+}
+
+.her-frac-vista {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: center;
+}
+
+.her-frac-grande {
+  font-size: 1.9rem;
+  font-weight: 800;
+  color: var(--blue);
+  min-width: 72px;
+  text-align: center;
+}
+
+.her-barras-lista { display: grid; gap: 8px; }
+
+.her-operar-fila {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+}
+
+.her-ops {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: center;
+}
+
+.her-op-btn {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 6px 12px;
+  font: inherit;
+  font-weight: 800;
+  border: 2px solid var(--blue);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--blue);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.her-op-btn.activa {
+  background: var(--orange);
+  border-color: var(--orange);
+  color: #fff;
+}
+
+.her-pasos {
+  padding-left: 20px;
+  display: grid;
+  gap: 4px;
+  font-size: .95rem;
+}
+
+.her-reloj-caja { justify-items: center; text-align: center; }
+.her-presets { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.her-reloj-svg { position: relative; width: 180px; height: 180px; display: grid; place-items: center; }
+.her-reloj-svg svg { position: absolute; inset: 0; }
+.her-tiempo { position: relative; font-size: 2.3rem; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--ink); }
+.her-tiempo.solo { font-size: clamp(2.4rem, 10vw, 3.3rem); padding-block: 14px; }
+
+.her-vueltas {
+  width: min(100%, 340px);
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.her-vueltas li {
+  display: flex;
+  justify-content: space-between;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--soft);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 680px) {
+  .her-tabla-grid,
+  .her-frac-editor,
+  .her-operar-fila {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .her-lista-filas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.herramienta-shell input.ap-input { width: 96px; }
+.herramienta-shell .ap-form-num input.ap-input { width: 120px; }
+
+@media (max-width: 680px) {
+  /* El dibujo va antes de la lista para verlo al tocar una fila */
+  .her-visual-card { order: -1; }
+  .her-etiqueta-libre { display: none; }
+  .her-nav { flex-wrap: nowrap; }
+  .her-pill { flex: 1 1 auto; justify-content: center; padding-inline: 6px; font-size: .8rem; }
+  .her-frac-campo .ap-fila-controles { flex-wrap: nowrap; gap: 6px; }
+  .her-frac-campo .ap-btn { min-width: 48px; padding-inline: 10px; }
+}

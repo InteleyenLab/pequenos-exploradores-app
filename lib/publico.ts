@@ -12,7 +12,7 @@ export const FACEBOOK = "https://www.facebook.com/pexploradores";
 export const REDES: string[] = [FACEBOOK];
 
 const PAGINAS = [
-  ["/aprende", "Aprende gratis", "Lecciones interactivas gratuitas de matemáticas, sin registro ni datos."],
+  ["/aprende", "Aprende gratis", "Lecciones interactivas y herramientas gratuitas de matemáticas, sin registro ni datos."],
   ["/metodologia", "Metodología", "Cómo aprende cada estudiante y qué materias se enseñan."],
   ["/planes", "Planes y precios", "Qué incluye cada plan y cuánto cuesta al mes."],
   ["/nosotros", "Nosotros", "Quién enseña."],

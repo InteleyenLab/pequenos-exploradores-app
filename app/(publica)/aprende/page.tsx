@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { LECCIONES_GRATIS } from "../../../lib/aprende.ts";
+import { HERRAMIENTAS_GRATIS } from "../../../lib/herramientas.ts";
 import { SITIO } from "../../../lib/sitio.ts";
 import { ExploradorSvg } from "../../componentes/explorador.tsx";
 import { Marco } from "../marco.tsx";
@@ -27,7 +28,7 @@ export default function Aprende() {
             <span className="aprende-sello">Abierto · Sin registro · Sin pedir datos</span>
             <h1>Aprende gratis</h1>
             <p className="bajada">
-              Tres lecciones interactivas de matemáticas para entender la idea jugando desde el celular.
+              Tres lecciones interactivas de matemáticas y herramientas gratuitas para estudiar desde el celular.
             </p>
           </div>
           <ExploradorSvg expresion="saludo" tamano={118} />
@@ -59,7 +60,27 @@ export default function Aprende() {
         </div>
       </section>
 
-      <section className="aprende-bloque suave">
+      <section id="herramientas" className="aprende-bloque suave">
+        <div className="wrap">
+          <h2>Herramientas para estudiar</h2>
+          <p className="aprende-bajada">Úsalas directo cuando quieras, sin registro ni límite de tiempo.</p>
+          <div className="aprende-lista">
+            {HERRAMIENTAS_GRATIS.map((h) => (
+              <article key={h.slug} className={`aprende-card c-${h.color}`}>
+                <span className="aprende-icono" aria-hidden="true">{h.icono}</span>
+                <h3>{h.titulo}</h3>
+                <p className="aprende-sub">{h.subtitulo}</p>
+                <p>{h.resumen}</p>
+                <Link className="btn btn-entrar" href={`/aprende/herramientas/${h.slug}`}>
+                  Abrir herramienta
+                </Link>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="aprende-bloque">
         <div className="wrap">
           <h2>Cómo funciona cada lección</h2>
           <ul className="aprende-como">

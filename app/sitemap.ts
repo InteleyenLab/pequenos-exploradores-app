@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { LECCIONES_GRATIS } from "../lib/aprende.ts";
+import { HERRAMIENTAS_GRATIS } from "../lib/herramientas.ts";
 import { AUTORIZACION } from "../lib/reglas.ts";
 import { direccionBase } from "../lib/sitio.ts";
 
@@ -10,6 +11,7 @@ const publicas = [
   "/",
   "/aprende",
   ...LECCIONES_GRATIS.map((l) => `/aprende/${l.slug}`),
+  ...HERRAMIENTAS_GRATIS.map((h) => `/aprende/herramientas/${h.slug}`),
   "/metodologia",
   "/planes",
   "/nosotros",
