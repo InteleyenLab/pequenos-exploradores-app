@@ -30,7 +30,7 @@ export default function Nosotros() {
             <br />
             Emprendedora
           </p>
-          <Image src="/img/explorador.png" width={720} height={820} unoptimized alt="" />
+          <Image className="foto-ana" src="/img/ana-castillo.jpg" width={600} height={676} sizes="(max-width: 900px) 70vw, 320px" alt="Ana Castillo, directora de la escuela, sonriendo en un aula decorada" />
         </div>
         <blockquote>
           “En el libro de la vida, cada niño es una página en blanco esperando ser escrita con historias de grandeza.”

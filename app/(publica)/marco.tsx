@@ -75,7 +75,7 @@ export function Marco({ activa, children }: { activa: Ruta; children: ReactNode 
             <Link href="/datos-menores">Datos de menores</Link>
             <Link href="/cookies">Cookies</Link>
           </nav>
-          <p className="pie-firma">© {new Date().getFullYear()} Pequeños Exploradores · Hecho con <span role="img" aria-label="amor">❤️</span> en Colombia para colombianos.</p>
+          <p className="pie-firma">© {new Date().getFullYear()} Pequeños Exploradores · Hecho con cariño en Colombia para colombianos.</p>
         </div>
       </footer>
 

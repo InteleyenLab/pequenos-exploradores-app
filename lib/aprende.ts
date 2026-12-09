@@ -9,7 +9,6 @@ export type InfoLeccion = {
   subtitulo: string;
   grados: string;
   duracion: string;
-  icono: string;
   color: "teal" | "pink" | "orange";
   resumen: string;
   paraQueSirve: string;
@@ -23,7 +22,6 @@ export const LECCIONES_GRATIS: readonly InfoLeccion[] = [
     subtitulo: "Corta barras en partes iguales antes de contar",
     grados: "5° a 7°",
     duracion: "5 min",
-    icono: "🍫",
     color: "pink",
     resumen: "Descubre por qué no se suman los números de abajo y arma la barra común paso a paso.",
     paraQueSirve: "Para repartir comida, medir ingredientes o juntar tiempos: media hora más un cuarto de hora son tres cuartos de hora.",
@@ -35,7 +33,6 @@ export const LECCIONES_GRATIS: readonly InfoLeccion[] = [
     subtitulo: "Muévete por la recta numérica y cruza el cero",
     grados: "6° y 7°",
     duracion: "5 min",
-    icono: "🧭",
     color: "teal",
     resumen: "Acompaña un ascensor con sótanos para entender qué significa bajar por debajo de cero y volver a subir.",
     paraQueSirve: "Para leer temperaturas bajo cero, pisos de parqueaderos subterráneos, saldos o diferencias de altura.",
@@ -47,7 +44,6 @@ export const LECCIONES_GRATIS: readonly InfoLeccion[] = [
     subtitulo: "Mantén el equilibrio para descubrir el valor oculto",
     grados: "7° y 8°",
     duracion: "5 min",
-    icono: "⚖️",
     color: "orange",
     resumen: "Quita pesos iguales de ambos platillos y reparte entre cajas iguales sin que la balanza se incline.",
     paraQueSirve: "Para calcular cuánto vale un artículo en un combo, repartir cuentas o resolver problemas donde falta un dato.",

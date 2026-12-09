@@ -1,6 +1,6 @@
 // Lo que la escuela cuenta de sí misma a buscadores y asistentes de IA: datos estructurados,
 // llms.txt, versión en Markdown y el servidor MCP. Solo información que ya está en la web pública.
-import { CLASES_MIN, PLANES, incluyeDe, pesos, precioDe, type Plan } from "./reglas.ts";
+import { CLASES_MIN, PLANES, incluyeDe, lineaPlan, precioDe, type Plan } from "./reglas.ts";
 import { NUMERO_WHATSAPP } from "./whatsapp.ts";
 
 export const NOMBRE = "Escuela Pequeños Exploradores";
@@ -31,8 +31,7 @@ const planes = () =>
 
 const textoPlanes = () =>
   planes()
-    .map((p) => `- ${p.plan}: ${p.desde ? "desde " : ""}${pesos(p.precio)} COP al mes. Incluye ${p.incluye}.` +
-      (p.claseAdicional ? ` Cada clase adicional: ${pesos(p.claseAdicional)} COP.` : ""))
+    .map((p) => `- ${lineaPlan(p.plan, CLASES_MIN)}`)
     .join("\n");
 
 const textoContacto = () => `- WhatsApp: +${NUMERO_WHATSAPP} (https://wa.me/${NUMERO_WHATSAPP})\n- Correo: ${CORREO}`;

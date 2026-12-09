@@ -8,7 +8,7 @@ import { tieneDiagnostico } from "../../lib/motor.ts";
 import { historialDePagos, mesActual, mesVecino, nombreMes, usoDelMes } from "../../lib/pagos.ts";
 import { juegoDe } from "../../lib/practica.ts";
 import { diaEnColombia } from "../../lib/racha.ts";
-import { AUTORIZACION, CLASES_MAX, CLASES_MIN, PASOS, PLANES, PLAN_FAMILIA, incluyeDe, paso, pesos, precioDe, puedeEmpezar, type Paso } from "../../lib/reglas.ts";
+import { AUTORIZACION, CLASES_MAX, CLASES_MIN, PASOS, PLANES, PLAN_FAMILIA, incluyeDe, nombreExplorador, paso, pesos, precioDe, precioExplorador, puedeEmpezar, type Paso } from "../../lib/reglas.ts";
 import { urlWhatsApp } from "../../lib/whatsapp.ts";
 import { asignarDocente, autorizar, borrarDatos, cambiarPlan, cambiarClases, marcarPago, permitirIA, retirarAutorizacion } from "../acciones.ts";
 import { FormClase, RefrescarAgenda } from "../clases/formularios.tsx";
@@ -288,8 +288,9 @@ export function Coordinacion({ u, estudiantes }: { u: Usuario; estudiantes: Estu
   );
 }
 
-async function Hijo({ u, e }: { u: Usuario; e: Estudiante }) {
+async function Hijo({ u, e, hijosPlan }: { u: Usuario; e: Estudiante; hijosPlan: number }) {
   const plan = PLANES[e.plan];
+  const esFamilia = e.plan === PLAN_FAMILIA;
   const [juego, clases] = await Promise.all([
     e.autorizado_en ? juegoDe(pool, u, e.id) : Promise.resolve(null),
     plan.conDocente && e.autorizado_en ? clasesDe(pool, u, e.id) : Promise.resolve([] as Clase[]),
@@ -307,7 +308,7 @@ async function Hijo({ u, e }: { u: Usuario; e: Estudiante }) {
     <section className="bloque">
       <div className="tarjeta">
         <h2>{e.alias} · {e.grado}°</h2>
-        <p className="nota">Plan {e.plan}{plan.conDocente ? ` · Docente: ${e.docente ?? "por asignar"}` : ""}</p>
+        <p className="nota">{esFamilia ? nombreExplorador(hijosPlan) : `Plan ${e.plan}`}{plan.conDocente ? ` · Docente: ${e.docente ?? "por asignar"}` : ""}</p>
         {actual >= 0 && (
           <ol className="camino" aria-label="Pasos para empezar">
             {pasos.map((p, i) => (
@@ -360,8 +361,8 @@ async function Hijo({ u, e }: { u: Usuario; e: Estudiante }) {
 
       <div className={`tarjeta ${e.mes_pagado ? "" : "destacado"}`}>
         <h2>{e.mes_pagado ? "✅ Mensualidad al día" : "Pago pendiente"}</h2>
-        <p>Plan {e.plan}: {pesos(precioDe(e.plan, e.clases_mes))} COP al mes · {incluyeDe(e.plan, e.clases_mes)}</p>
-        {e.plan === PLAN_FAMILIA && <p className="nota">Es un solo pago por tus 2 hijos, no uno por cada uno.</p>}
+        <p>{esFamilia ? nombreExplorador(hijosPlan) : `Plan ${e.plan}`}: {pesos(esFamilia ? precioExplorador(hijosPlan) : precioDe(e.plan, e.clases_mes))} COP al mes · {incluyeDe(e.plan, e.clases_mes)}</p>
+        {esFamilia && <p className="nota">Es un solo pago por tus {hijosPlan} hijos, no uno por cada uno.</p>}
         {e.mes_pagado ? <p className="nota">La escuela confirmó el pago de {nombreMes(mesActual())}.</p> : (
           <>
             <p>
@@ -407,7 +408,7 @@ export function Acudiente({ u, estudiantes }: { u: Usuario; estudiantes: Estudia
   return (
     <>
       <Banda titulo={`Hola, ${u.name}`} texto={faltan ? "Hay algo pendiente: está marcado en naranja." : "Todo al día. Aquí ves cómo va el aprendizaje."} />
-      {estudiantes.map((e) => <Hijo key={e.id} u={u} e={e} />)}
+      {estudiantes.map((e) => <Hijo key={e.id} u={u} e={e} hijosPlan={estudiantes.filter((h) => h.plan === PLAN_FAMILIA).length} />)}
     </>
   );
 }

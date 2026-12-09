@@ -7,7 +7,7 @@ import { mensajeConsulta, NUMERO_WHATSAPP, urlWhatsApp } from "../../../lib/what
 const CORREO = "info.pexploradores@gmail.com";
 const GRADOS = ["1° a 3° de primaria", "4° o 5° de primaria", "6° a 9° de bachillerato", "10° u 11° de bachillerato"];
 const MATERIAS = ["Matemáticas", "Lengua", "Biología", "Otra materia"];
-const INTERESES = ["Aún no sé", "Plan Explorador", "Explorador en Familia (2 hijos)", "Guía Virtual (clases virtuales)", "Guía en Casa (clases en casa)", "Colegio o grupo"];
+const INTERESES = ["Aún no sé", "Plan Explorador (1 estudiante)", "Plan Explorador para 2 a 4 estudiantes", "Guía Virtual (clases virtuales)", "Guía en Casa (clases en casa)", "Colegio o grupo"];
 
 export function FormularioContacto() {
   function enviar(e: FormEvent<HTMLFormElement>) {

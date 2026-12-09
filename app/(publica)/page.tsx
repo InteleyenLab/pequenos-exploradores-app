@@ -3,7 +3,7 @@ import Link from "next/link";
 import { LECCIONES_GRATIS } from "../../lib/aprende.ts";
 import { HERRAMIENTAS_GRATIS } from "../../lib/herramientas.ts";
 import { datosEstructurados } from "../../lib/publico.ts";
-import { PLANES, pesos, precioDe } from "../../lib/reglas.ts";
+import { pesos, precioDe } from "../../lib/reglas.ts";
 import { urlWhatsApp } from "../../lib/whatsapp.ts";
 import { SITIO, direccionBase } from "../../lib/sitio.ts";
 import { Marco } from "./marco.tsx";
@@ -23,13 +23,6 @@ export const metadata = {
 // Consejos generales de estudio, sin prometer resultados
 const SENALES = ["Evita la tarea o la deja a medias.", "Repite los pasos, pero no sabe explicarlos.", "Un tema flojo le está frenando los siguientes."];
 const SABER = ["Practica poco y seguido, no todo la víspera.", "Lee bien qué preguntan antes de mirar las opciones.", "Revisa por qué fallaste, no solo cuántas."];
-
-const OFERTA = [
-  ["Explorador", "Practica a su ritmo en la plataforma, sin docente."],
-  ["Explorador en Familia", "Para 2 hijos, con un adulto que los acompañe."],
-  ["Guía Virtual", "Plataforma y clases virtuales de una hora, uno a uno."],
-  ["Guía en Casa", "Plataforma y clases de una hora en tu casa."],
-] as const;
 
 export default function Inicio() {
   return (
@@ -151,7 +144,7 @@ export default function Inicio() {
             <h3>Herramientas para estudiar</h3>
             <ul className="zona-enlaces">
               {HERRAMIENTAS_GRATIS.map((h) => (
-                <li key={h.slug}><Link href={`/aprende/herramientas/${h.slug}`}><span aria-hidden="true">{h.icono}</span> {h.titulo}</Link></li>
+                <li key={h.slug}><Link href={`/aprende/herramientas/${h.slug}`}>{h.titulo}</Link></li>
               ))}
             </ul>
           </article>
@@ -169,20 +162,28 @@ export default function Inicio() {
         </div>
       </section>
 
-      <section className="franja franja-planes grad">
+      <section className="franja franja-planes grad" aria-labelledby="planes-titulo">
         <div className="wrap">
-          <h2>Elige cómo quieres aprender</h2>
-          <p className="bajada">Precios al mes, en pesos colombianos.</p>
-          <ul className="trio cuatro">
-            {OFERTA.map(([plan, texto]) => (
-              <li key={plan}>
-                <h3>{plan}</h3>
-                <p className="precio">{PLANES[plan].conDocente ? "Desde " : ""}{pesos(precioDe(plan))}</p>
-                <p>{texto}</p>
-                <Link className="btn btn-entrar" href="/planes">Ver detalles</Link>
-              </li>
-            ))}
+          <h2 id="planes-titulo">Empieza a practicar desde {pesos(precioDe("Explorador"))} al mes</h2>
+          <p className="bajada">Sin permanencia: se paga mes a mes.</p>
+          <ul className="puntos-planes">
+            <li>
+              <strong>Práctica en la plataforma</strong>
+              Matemáticas de 1° a 11° con diagnóstico, retos y avance para la familia.
+            </li>
+            <li>
+              <strong>Más hermanos, menos por cada uno</strong>
+              Con 2 a 4 estudiantes, cada uno sale más barato que con un solo plan.
+            </li>
+            <li>
+              <strong>Clases cuando las necesites</strong>
+              Uno a uno, virtuales o en casa, desde {pesos(precioDe("Guía Virtual"))} al mes.
+            </li>
           </ul>
+          <p className="acciones">
+            <Link className="btn btn-orange" href="/planes">Ver planes y precios</Link>
+            <a className="btn btn-white" href={urlWhatsApp("Hola, quiero información sobre los planes.")} target="_blank" rel="noopener noreferrer">Preguntar por WhatsApp</a>
+          </p>
         </div>
       </section>
 

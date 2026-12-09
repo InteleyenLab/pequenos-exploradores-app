@@ -1,4 +1,4 @@
-import { clasesValidas, pesos, precioDe, puedeEmpezar } from "../lib/reglas.ts";
+import { clasesValidas, nombreExplorador, pesos, precioDe, precioExplorador, puedeEmpezar } from "../lib/reglas.ts";
 // Usa la base de pruebas. Todo lo que cambia queda dentro de una transacción que se deshace.
 import assert from "node:assert";
 import { after, before, test } from "node:test";
@@ -327,8 +327,11 @@ test("el plan Explorador no necesita docente para empezar; Guía Virtual sí", (
 });
 
 test("el precio sube con cada clase adicional y parte de 4", () => {
-  assert.strictEqual(precioDe("Explorador", 4), 15_000);
-  assert.strictEqual(precioDe("Explorador en Familia"), 25_000);
+  assert.strictEqual(precioDe("Explorador", 4), 20_000);
+  assert.strictEqual(precioDe("Explorador en Familia"), 32_000);
+  assert.deepStrictEqual([1, 2, 3, 4, 9, 0].map(precioExplorador), [20_000, 32_000, 42_000, 50_000, 50_000, 20_000]);
+  assert.strictEqual(nombreExplorador(1), "Plan Explorador");
+  assert.strictEqual(nombreExplorador(3), "Plan Explorador para 3 estudiantes");
   assert.strictEqual(precioDe("Guía Virtual"), 149_000);
   assert.strictEqual(precioDe("Guía Virtual", 6), 219_000);
   assert.strictEqual(precioDe("Guía en Casa", 5), 309_000);
@@ -381,20 +384,20 @@ test("entrar: 10 intentos por minuto desde la misma conexión y el 11 espera", a
   }
 });
 
-test("En Familia: máximo 2 hijos y el pago de uno cubre a los dos", async () => {
+test("En Familia: máximo 4 hijos y el pago de uno cubre a todos", async () => {
   const plan = "Explorador en Familia";
   const acudiente = u.papaB.id;
   const hijos: string[] = [];
-  for (const apodo of ["T Her1", "T Her2"]) {
+  for (const apodo of ["T Her1", "T Her2", "T Her3", "T Her4"]) {
     const cuentas = await escuela.inscribir(db, u.dir, { alias: apodo, grado: 6, plan, acudienteId: acudiente });
     const fila = (await pool.query(`select id from "user" where username = $1`, [cuentas[0].usuario])).rows[0];
     creadas.push(fila.id);
     hijos.push((await db.query(`select id from estudiante where cuenta_id = $1`, [fila.id])).rows[0].id);
   }
-  await assert.rejects(escuela.inscribir(db, u.dir, { alias: "T Her3", grado: 6, plan, acudienteId: acudiente }), /máximo 2/);
+  await assert.rejects(escuela.inscribir(db, u.dir, { alias: "T Her5", grado: 6, plan, acudienteId: acudiente }), /máximo 4/);
   const pagados = async () => (await db.query(`select count(*)::int as n from pago where estudiante_id = any($1)`, [hijos])).rows[0].n;
   await escuela.marcarPago(db, u.dir, hijos[0], true);
-  assert.strictEqual(await pagados(), 2);
+  assert.strictEqual(await pagados(), 4);
   await escuela.marcarPago(db, u.dir, hijos[1], false);
   assert.strictEqual(await pagados(), 0);
   await db.query(`delete from estudiante where id = any($1)`, [hijos]);

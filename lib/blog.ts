@@ -12,7 +12,6 @@ export type ArticuloBlog = {
   subtitulo: string;
   tema: "Pausas" | "Sueño" | "Pantallas";
   lectura: string;
-  icono: string;
   color: "teal" | "pink" | "orange";
   resumen: string;
   introduccion: string;
@@ -35,7 +34,6 @@ export const ARTICULOS_BLOG: ArticuloBlog[] = [
     subtitulo: "Estudiar por bloques breves ayuda a mantener la atención sin cansar la vista ni la mente.",
     tema: "Pausas",
     lectura: "3 min",
-    icono: "⏱️",
     color: "teal",
     resumen: "Cómo alternar bloques cortos de práctica con descansos de cinco minutos lejos de la pantalla.",
     introduccion:
@@ -78,7 +76,6 @@ export const ARTICULOS_BLOG: ArticuloBlog[] = [
     subtitulo: "Repasar en días distintos y descansar a tiempo ayuda a recordar mejor lo aprendido.",
     tema: "Sueño",
     lectura: "3 min",
-    icono: "🌙",
     color: "pink",
     resumen: "Por qué organizar el repaso durante la semana y guardar los cuadernos a tiempo rinde más que trasnochar.",
     introduccion:
@@ -117,7 +114,6 @@ export const ARTICULOS_BLOG: ArticuloBlog[] = [
     subtitulo: "Acuerdos sencillos en casa para que la pantalla apoye la práctica en lugar de interrumpirla.",
     tema: "Pantallas",
     lectura: "3 min",
-    icono: "📱",
     color: "orange",
     resumen: "Pasos prácticos para silenciar avisos, alternar la pantalla con papel y cuidar la postura al estudiar.",
     introduccion:

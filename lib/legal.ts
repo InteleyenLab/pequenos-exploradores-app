@@ -1,7 +1,7 @@
 // Textos legales aprobados: una sola fuente para las páginas legales de la web.
 import { reglaPara } from "./clases.ts";
 import { CORREO, FACEBOOK, NOMBRE } from "./publico.ts";
-import { CLASES_MIN, PLANES, incluyeDe, pesos, precioDe, type Plan } from "./reglas.ts";
+import { CLASES_MIN, PLANES, lineaPlan, type Plan } from "./reglas.ts";
 import { NUMERO_WHATSAPP } from "./whatsapp.ts";
 
 export const VERSION_LEGAL = "Versión 1 · vigente desde el 1 de enero de 2027";
@@ -16,10 +16,7 @@ const DATOS_COMPLETOS = `Los datos completos de identificación y la dirección 
 const CONTACTO = `${CORREO}, WhatsApp +${NUMERO_WHATSAPP}`;
 
 const planes = [
-  ...(Object.keys(PLANES) as Plan[]).map(
-    (p) => `${p}: ${PLANES[p].conDocente ? "desde " : ""}${pesos(precioDe(p))} COP al mes. Incluye ${incluyeDe(p, CLASES_MIN)}.` +
-      (PLANES[p].extra ? ` Cada clase adicional: ${pesos(PLANES[p].extra)} COP.` : ""),
-  ),
+  ...(Object.keys(PLANES) as Plan[]).map((p) => lineaPlan(p, CLASES_MIN)),
 ];
 
 export const TERMINOS: Documento = {
@@ -45,7 +42,7 @@ export const TERMINOS: Documento = {
     ]],
     ["5. Planes y precios", [
       planes,
-      "Explorador y Explorador en Familia tienen precio de lanzamiento. En el plan Explorador en Familia un solo pago cubre a 2 hijos y un adulto se compromete a acompañarlos.",
+      "El plan Explorador cuesta menos por estudiante a medida que la familia suma estudiantes (hasta 4). Con 2 o más estudiantes se llama Explorador en Familia: un solo pago cubre a todos y un adulto de la familia se compromete a acompañarlos.",
       "No se cobra IVA. Un cambio de precio se avisa con al menos 30 días y no afecta un mes ya pagado.",
     ]],
     ["6. Pagos", [

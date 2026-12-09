@@ -43,7 +43,6 @@ export default function Aprende() {
           <div className="aprende-lista">
             {LECCIONES_GRATIS.map((l) => (
               <article key={l.slug} className={`aprende-card c-${l.color}`}>
-                <span className="aprende-icono" aria-hidden="true">{l.icono}</span>
                 <div className="aprende-meta">
                   <span>{l.grados}</span>
                   <span>·</span>
@@ -68,7 +67,6 @@ export default function Aprende() {
           <div className="aprende-lista">
             {HERRAMIENTAS_GRATIS.map((h) => (
               <article key={h.slug} className={`aprende-card c-${h.color}`}>
-                <span className="aprende-icono" aria-hidden="true">{h.icono}</span>
                 <h3>{h.titulo}</h3>
                 <p className="aprende-sub">{h.subtitulo}</p>
                 <p>{h.resumen}</p>
@@ -96,7 +94,6 @@ export default function Aprende() {
             <div className="aprende-lista">
               {ARTICULOS_BLOG.map((a) => (
                 <article key={a.slug} className={`aprende-card c-${a.color}`}>
-                  <span className="aprende-icono" aria-hidden="true">{a.icono}</span>
                   <div className="aprende-meta">
                     <span>{a.tema}</span>
                     <span>·</span>

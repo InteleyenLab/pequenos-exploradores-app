@@ -32,21 +32,34 @@ export const puede = (rol: Rol | Rol[], accion: Accion): boolean => {
 // Los planes con docente parten de 4 clases de una hora al mes; cada clase adicional suma `extra`.
 export const CLASES_MIN = 4;
 export const CLASES_MAX = 20;
+// Plan Explorador: un solo plan cuyo nombre y precio cambian según cuántos estudiantes de la familia lo usan.
+// Internamente: "Explorador" es 1 estudiante y "Explorador en Familia" son 2 a 4 estudiantes del mismo acudiente.
+export const PRECIOS_EXPLORADOR = [20_000, 32_000, 42_000, 50_000] as const;
+export const ESTUDIANTES_EXPLORADOR_MAX = PRECIOS_EXPLORADOR.length;
+const enRango = (n: number) => Math.min(ESTUDIANTES_EXPLORADOR_MAX, Math.max(1, Math.trunc(n) || 1));
+export const precioExplorador = (n: number): number => PRECIOS_EXPLORADOR[enRango(n) - 1];
+export const nombreExplorador = (n: number): string => (enRango(n) === 1 ? "Plan Explorador" : `Plan Explorador para ${enRango(n)} estudiantes`);
+
 export const PLANES = {
-  // Explorador y En Familia: precio de lanzamiento
-  "Explorador": { base: 15_000, extra: 0, conDocente: false, modalidad: "la plataforma de práctica, sin docente" },
-  "Explorador en Familia": { base: 25_000, extra: 0, conDocente: false, modalidad: "la plataforma de práctica para 2 hijos, con un adulto que los acompaña, sin docente" },
+  "Explorador": { base: PRECIOS_EXPLORADOR[0], extra: 0, conDocente: false, modalidad: "la plataforma de práctica, sin docente" },
+  "Explorador en Familia": { base: PRECIOS_EXPLORADOR[1], extra: 0, conDocente: false, modalidad: "la plataforma de práctica para 2 a 4 estudiantes de una familia, con un adulto que los acompaña, sin docente" },
   "Guía Virtual": { base: 149_000, extra: 35_000, conDocente: true, modalidad: "virtuales" },
   "Guía en Casa": { base: 249_000, extra: 60_000, conDocente: true, modalidad: "en casa" },
 } as const;
 export type Plan = keyof typeof PLANES;
 // Un solo pago cubre a los hermanos que estén en este plan
 export const PLAN_FAMILIA = "Explorador en Familia" satisfies Plan;
-export const HIJOS_FAMILIA = 2;
+export const HIJOS_FAMILIA = ESTUDIANTES_EXPLORADOR_MAX;
 export const esPlan = (x: unknown): x is Plan => typeof x === "string" && Object.hasOwn(PLANES, x);
 export const clasesValidas = (n: number) => Number.isInteger(n) && n >= CLASES_MIN && n <= CLASES_MAX;
 export const precioDe = (plan: Plan, clases: number = CLASES_MIN): number =>
   PLANES[plan].base + PLANES[plan].extra * (clases - CLASES_MIN);
+// Línea de texto de un plan para documentos legales y para asistentes
+export const lineaPlan = (plan: Plan, clases: number = CLASES_MIN): string =>
+  plan === PLAN_FAMILIA
+    ? `${plan}: ${PRECIOS_EXPLORADOR.slice(1).map((p, i) => `${i + 2} estudiantes ${pesos(p)}`).join(", ")} COP al mes. Incluye ${incluyeDe(plan, clases)}.`
+    : `${plan}: ${PLANES[plan].conDocente ? "desde " : ""}${pesos(precioDe(plan))} COP al mes. Incluye ${incluyeDe(plan, clases)}.` +
+      (PLANES[plan].extra ? ` Cada clase adicional: ${pesos(PLANES[plan].extra)} COP.` : "");
 export const pesos = (n: number) => `$${String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ".")}`;
 export const incluyeDe = (plan: Plan, clases: number): string =>
   PLANES[plan].conDocente

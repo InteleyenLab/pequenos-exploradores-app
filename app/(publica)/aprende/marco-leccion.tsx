@@ -98,7 +98,7 @@ export function MarcoLeccion({
             {guia}
           </div>
           <button type="button" className="aprende-voz" onClick={escuchar} title="Escuchar explicación" aria-label="Escuchar explicación">
-            🔊
+            Escuchar
           </button>
         </div>
 
@@ -107,7 +107,7 @@ export function MarcoLeccion({
             <div className="ap-logro">
               <ExploradorSvg expresion="feliz" tamano={108} />
               <div className="ap-logro-estrellas" aria-label={`${estrellas} de ${totalEstrellas} estrellas`}>
-                {estrellas > 0 ? "⭐".repeat(estrellas) : "🌱"}
+                {estrellas > 0 ? "★".repeat(estrellas) : "☆"}
               </div>
               <p>
                 <strong>¿Para qué te sirve?</strong>

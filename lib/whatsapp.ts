@@ -15,5 +15,10 @@ export const mensajeConsulta = (grado: string, materia: string, extra: { nombre?
 export const mensajePlan = (plan: string) =>
   `Hola, quiero información sobre el plan ${plan}.`;
 
+export const mensajeExplorador = (estudiantes: number, precio: string) =>
+  estudiantes === 1
+    ? `Hola, quiero el plan Explorador para 1 estudiante (${precio} COP al mes).`
+    : `Hola, quiero el plan Explorador para ${estudiantes} estudiantes (${precio} COP al mes).`;
+
 export const mensajePlanConClases = (plan: string, clases: number, precio: string) =>
   `Hola, quiero el plan ${plan} con ${clases} clases de una hora al mes (${precio} COP).`;

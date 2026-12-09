@@ -12,12 +12,12 @@ export const metadata = {
 };
 
 const PASOS = [
-  ["🔎", "Diagnóstico", "Unas preguntas muestran qué domina y por dónde conviene empezar."],
-  ["🧩", "Calentamiento", "Antes de los ejercicios descubre la idea con un ejemplo y la une jugando a parejas."],
-  ["🎯", "Práctica interactiva", "Responde tocando opciones, con un teclado propio o sobre la recta numérica."],
-  ["💡", "Equivocarse no resta", "Al primer error recibe una pista; al segundo, la solución explicada, y luego un refuerzo."],
-  ["🔥", "Constancia sin presión", "Estrellas, niveles y rachas con un día de descanso a la semana. No hay comparaciones entre estudiantes."],
-  ["👩‍🏫", "Docente y familia", "En los planes con clases, la docente ve dónde se traba y prepara la clase. La familia ve el avance."],
+  ["Diagnóstico", "Unas preguntas muestran qué domina y por dónde conviene empezar."],
+  ["Calentamiento", "Antes de los ejercicios descubre la idea con un ejemplo y la une jugando a parejas."],
+  ["Práctica interactiva", "Responde tocando opciones, con un teclado propio o sobre la recta numérica."],
+  ["Equivocarse no resta", "Al primer error recibe una pista; al segundo, la solución explicada, y luego un refuerzo."],
+  ["Constancia sin presión", "Estrellas, niveles y rachas con un día de descanso a la semana. No hay comparaciones entre estudiantes."],
+  ["Docente y familia", "En los planes con clases, la docente ve dónde se traba y prepara la clase. La familia ve el avance."],
 ];
 
 const GRADOS = Array.from({ length: 11 }, (_, i) => ({
@@ -39,9 +39,9 @@ export default function Metodologia() {
         <div className="wrap">
           <h2>Nuestra metodología</h2>
           <ol className="metodo">
-            {PASOS.map(([icono, titulo, texto]) => (
+            {PASOS.map(([titulo, texto], i) => (
               <li key={titulo}>
-                <span aria-hidden="true">{icono}</span>
+                <span aria-hidden="true">{i + 1}</span>
                 <h3>{titulo}</h3>
                 <p>{texto}</p>
               </li>

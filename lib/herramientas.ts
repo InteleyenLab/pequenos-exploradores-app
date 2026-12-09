@@ -7,7 +7,6 @@ export type InfoHerramienta = {
   slug: SlugHerramienta;
   titulo: string;
   subtitulo: string;
-  icono: string;
   color: "teal" | "pink" | "orange";
   resumen: string;
 };
@@ -17,7 +16,6 @@ export const HERRAMIENTAS_GRATIS: readonly InfoHerramienta[] = [
     slug: "tablas",
     titulo: "Tablas de multiplicar",
     subtitulo: "Explora arreglos visuales y practica del 0 al 12",
-    icono: "✖️",
     color: "teal",
     resumen: "Mira cada multiplicación como filas y columnas iguales y ponte a prueba sin presión.",
   },
@@ -25,7 +23,6 @@ export const HERRAMIENTAS_GRATIS: readonly InfoHerramienta[] = [
     slug: "fracciones",
     titulo: "Laboratorio de fracciones",
     subtitulo: "Visualiza, simplifica, compara y opera fracciones",
-    icono: "🧩",
     color: "pink",
     resumen: "Prueba con positivos, negativos y ceros: ve el dibujo, el decimal exacto o aproximado y cada paso.",
   },
@@ -33,7 +30,6 @@ export const HERRAMIENTAS_GRATIS: readonly InfoHerramienta[] = [
     slug: "cronometro",
     titulo: "Cronómetro de estudio",
     subtitulo: "Bloques de tiempo con pausas y contador de vueltas",
-    icono: "⏱️",
     color: "orange",
     resumen: "Mide tus sesiones de práctica o programa bloques con descanso saludable.",
   },

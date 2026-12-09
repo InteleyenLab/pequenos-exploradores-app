@@ -209,7 +209,7 @@
 .web-publica .bloque-web h2 { text-align: center; margin-bottom: 28px; }
 .web-publica .metodo { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
 .web-publica .metodo li { background: #f1f8f9; border-radius: 20px; padding: 22px; }
-.web-publica .metodo span { font-size: 2rem; }
+.web-publica .metodo span { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--teal); color: var(--ink); font-size: 1.15rem; font-weight: 800; }
 .web-publica .metodo h3 { margin-block: 6px; font-size: 1.15rem; }
 .web-publica .grados { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; align-items: start; }
 .web-publica .grados details { border: 1px solid #cdd5da; border-radius: 14px; padding: 0 16px; }
@@ -287,3 +287,20 @@
   .web-publica .zona-mosaico { grid-template-columns: 1fr; }
   .web-publica .zona-mosaico article { padding-block: 32px; }
 }
+
+/* Opción adicional para instituciones, debajo de la tabla de planes */
+.web-publica .instituciones { background: #8a2be2; color: #fff; text-align: center; padding-block: 48px; }
+.web-publica .instituciones .wrap { display: grid; justify-items: center; gap: 10px; max-width: 640px; }
+.web-publica .instituciones-sello { font-size: .8rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+.web-publica .instituciones h2 { font-size: clamp(1.4rem, 3.4vw, 2rem); }
+.web-publica .instituciones p { font-weight: 600; }
+.web-publica .instituciones .btn { margin-top: 8px; }
+
+/* Inicio: planes sin tarjetas */
+.web-publica .franja-planes .acciones { margin-top: 28px; }
+.web-publica .puntos-planes { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; margin-top: 8px; }
+.web-publica .puntos-planes li { border-top: 4px solid var(--ink); padding-top: 12px; font-weight: 600; }
+.web-publica .puntos-planes strong { display: block; font-size: 1.15rem; margin-bottom: 4px; }
+@media (max-width: 760px) { .web-publica .puntos-planes { grid-template-columns: 1fr; gap: 20px; } }
+
+.web-publica .teacher img.foto-ana { width: min(300px, 75%); aspect-ratio: 1; object-fit: cover; object-position: 50% 25%; border-radius: 50%; border: 6px solid #fff; box-shadow: 0 8px 24px rgba(0,0,0,.18); margin-top: 18px; }

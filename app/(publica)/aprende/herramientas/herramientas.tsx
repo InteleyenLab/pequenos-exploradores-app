@@ -47,7 +47,7 @@ function MarcoHerramienta({
               className={`her-pill ${h.slug === slug ? "activa" : ""}`}
               aria-current={h.slug === slug ? "page" : undefined}
             >
-              <span aria-hidden="true">{h.icono}</span> {h.titulo.split(" ")[0]}
+              {h.titulo.split(" ")[0]}
             </Link>
           ))}
         </nav>
@@ -575,7 +575,7 @@ export function HerramientaCronometro() {
               aria-pressed={avisoSonoro}
               onClick={() => setAvisoSonoro((s) => !s)}
             >
-              {avisoSonoro ? "🔔 Sonido al terminar: sí" : "🔕 Sonido al terminar: no"}
+              {avisoSonoro ? "Sonido al terminar: sí" : "Sonido al terminar: no"}
             </button>
           </div>
 

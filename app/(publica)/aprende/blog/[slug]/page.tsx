@@ -44,7 +44,7 @@ export default async function PaginaArticulo({ params }: { params: Promise<{ slu
               ← Volver
             </Link>
             <span className="blog-meta-txt">
-              <span aria-hidden="true">{a.icono}</span> {a.tema} · {a.lectura}
+              {a.tema} · {a.lectura}
             </span>
           </div>
 
@@ -103,7 +103,7 @@ export default async function PaginaArticulo({ params }: { params: Promise<{ slu
               {otros.map((o) => (
                 <Link key={o.slug} href={`/aprende/blog/${o.slug}`} className={`blog-otro-card c-${o.color}`}>
                   <span className="blog-otro-meta">
-                    <span aria-hidden="true">{o.icono}</span> {o.tema} · {o.lectura}
+                    {o.tema} · {o.lectura}
                     {BORRADOR_BLOG ? " · Borrador" : ""}
                   </span>
                   <strong>{o.titulo}</strong>

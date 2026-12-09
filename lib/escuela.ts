@@ -92,7 +92,7 @@ export async function listarCuentas(db: Db, u: Usuario | null) {
   return rows as { id: string; name: string; username: string; rol: Rol }[];
 }
 
-// El plan En Familia es para máximo 2 hijos del mismo acudiente
+// El plan En Familia cubre hasta 4 hijos del mismo acudiente
 async function exigirCupoFamilia(db: Db, acudienteId: string, menos = "") {
   const { rows } = await db.query(
     `select count(*)::int as n from estudiante where acudiente_id = $1 and plan = $2 and id <> $3`,
