@@ -100,7 +100,7 @@
 .web-publica .mapa-abrir { display: inline-flex; gap: 8px; align-items: center; margin-top: 16px; font-weight: 800; color: var(--nar-osc); }
 
 /* Mapa de temas: ventana */
-.mapa-ventana { border: 0; padding: 0; border-radius: 18px; width: min(1240px, 96vw); max-height: 92vh; background: #fff; color: #1f2a37; box-shadow: 0 30px 80px rgba(0, 0, 0, .4); }
+.mapa-ventana { margin: auto; border: 0; padding: 0; border-radius: 18px; width: min(1240px, 96vw); max-height: 92vh; background: #fff; color: #1f2a37; box-shadow: 0 30px 80px rgba(0, 0, 0, .4); }
 .mapa-ventana::backdrop { background: rgba(20, 24, 30, .6); }
 .mapa-cuerpo { display: grid; gap: 14px; padding: 22px; max-height: 92vh; grid-template-rows: auto auto auto minmax(0, 1fr) auto; font-family: inherit; }
 .mapa-cab { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; }
