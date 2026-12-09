@@ -370,3 +370,31 @@
 .etapa-grados { font-weight: 800; letter-spacing: .04em; opacity: .9; }
 .etapa-ruta { margin: 4px 0; padding-left: 22px; background: rgba(255,255,255,.16); border-radius: 14px; padding-top: 10px; padding-bottom: 10px; padding-right: 12px; }
 .etapa-dato { font-size: .9rem; opacity: .95; }
+
+/* Contacto: información + formulario */
+.web-publica .contacto-grid { display: grid; gap: 28px; grid-template-columns: 1fr; align-items: start; }
+@media (min-width: 900px) { .web-publica .contacto-grid { grid-template-columns: 5fr 6fr; gap: 40px; } }
+.web-publica .contacto-info { background: linear-gradient(145deg, #26318c, #3b4fd0 60%, #00a7b0); color: #fff; border-radius: 24px; padding: 32px; display: grid; gap: 16px; box-shadow: 0 16px 36px rgba(38, 49, 140, .28); }
+.web-publica .contacto-info h2 { font-size: 1.9rem; margin: 0; }
+.web-publica .contacto-info > p { margin: 0; opacity: .95; }
+.web-publica .contacto-info ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 16px; }
+.web-publica .contacto-info li { display: flex; gap: 14px; align-items: flex-start; }
+.web-publica .contacto-info li > span { flex: none; width: 30px; height: 30px; border-radius: 50%; background: #ffd93b; color: var(--ink); display: grid; place-items: center; font-weight: 800; }
+.web-publica .contacto-info li p { margin: 2px 0 0; opacity: .92; font-size: .95rem; }
+.web-publica .contacto-info .otras-vias { margin: 8px 0 0; padding-top: 16px; border-top: 1px solid rgba(255,255,255,.3); text-align: left; line-height: 1.9; font-size: .95rem; }
+.web-publica .contacto-info a { color: #ffd93b; font-weight: 700; }
+.web-publica .ask { max-width: none; width: 100%; margin: 0; padding: 32px; gap: 14px; }
+.web-publica .ask h2 { text-align: left; font-size: 1.6rem; margin-bottom: 4px; }
+.web-publica .ask-campo { display: grid; gap: 6px; position: relative; }
+.web-publica .ask-par { display: grid; gap: 14px; grid-template-columns: 1fr; }
+@media (min-width: 560px) { .web-publica .ask-par { grid-template-columns: 1fr 1fr; } }
+.web-publica .ask input:focus, .web-publica .ask select:focus, .web-publica .ask textarea:focus { outline: 3px solid rgba(38, 49, 140, .25); border-color: #26318c; }
+.web-publica .ask-contador { justify-self: end; font-size: .8rem; color: #5b6b7b; }
+.web-publica .ask-trampa { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.web-publica .ask-acepta { display: flex; gap: 10px; align-items: flex-start; font-weight: 500; font-size: .9rem; }
+.web-publica .ask-acepta input { width: 20px; min-height: 20px; margin-top: 2px; flex: none; }
+.web-publica .aviso-contacto { margin: 0; min-height: 1.2em; color: #b42318; font-weight: 600; font-size: .92rem; }
+.web-publica .ask-ok { text-align: center; justify-items: center; display: grid; gap: 12px; padding: 48px 32px; }
+.web-publica .ask-ok h2 { text-align: center; }
+.web-publica .ask-ok-icono { width: 72px; height: 72px; border-radius: 50%; background: #22c55e; color: #fff; font-size: 2.2rem; display: grid; place-items: center; animation: sello .5s ease-out; }
+.web-publica .enlace-suave { background: none; border: 0; color: #26318c; text-decoration: underline; font: inherit; font-weight: 600; cursor: pointer; }

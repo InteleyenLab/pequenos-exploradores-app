@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { pool } from "../lib/db.ts";
+import * as buzon from "../lib/buzon.ts";
 import * as presencia from "../lib/presencia.ts";
 import { responderDiagnostico, resultadoDe, type PreguntaActual, type ResultadoEstudiante } from "../lib/diagnostico.ts";
 import { borrarEstudiante } from "../lib/datos.ts";
@@ -182,6 +183,30 @@ export async function cerrarSesion(): Promise<void> {
   } catch (e) {
     console.error(e);
   }
+}
+
+export type ResultadoContacto = { error?: string; enviado?: boolean };
+
+// Formulario público de contacto: no pide sesión; guarda en el buzón de la dirección
+export async function enviarContacto(_: ResultadoContacto, f: FormData): Promise<ResultadoContacto> {
+  try {
+    const h = await headers();
+    const ip = (h.get("x-forwarded-for") ?? "").split(",")[0].trim() || h.get("x-real-ip") || "desconocida";
+    await buzon.recibirMensaje(pool, {
+      nombre: texto(f, "nombre"), contacto: texto(f, "contacto"), grado: texto(f, "grado"), materia: texto(f, "materia"),
+      interes: texto(f, "interes"), mensaje: texto(f, "mensaje"), trampa: texto(f, "sitio_web"), acepta: texto(f, "acepta") === "si",
+    }, ip);
+    return { enviado: true };
+  } catch (e) {
+    if (e instanceof buzon.ContactoInvalido) return { error: e.message };
+    console.error(e);
+    return { error: "No pudimos guardar tu mensaje. Intenta de nuevo o escríbenos por WhatsApp." };
+  }
+}
+
+export async function marcarMensaje(f: FormData) {
+  await buzon.marcarMensaje(pool, await usuarioActual(), texto(f, "id"), texto(f, "atendido") === "si");
+  revalidatePath("/inicio");
 }
 
 export async function asignarPractica(f: FormData) {

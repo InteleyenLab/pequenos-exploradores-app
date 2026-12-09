@@ -7,12 +7,13 @@ import { listarCuentas, listarPorRol, type Estudiante, type Usuario } from "../.
 import { tieneDiagnostico } from "../../lib/motor.ts";
 import { historialDePagos, mesActual, mesVecino, nombreMes, usoDelMes } from "../../lib/pagos.ts";
 import { avanceDeNiveles, juegoDe } from "../../lib/practica.ts";
+import { buzon } from "../../lib/buzon.ts";
 import { conexiones } from "../../lib/presencia.ts";
 import { diaEnColombia } from "../../lib/racha.ts";
 import { ROLES } from "../../lib/reglas.ts";
 import { AUTORIZACION, CLASES_MAX, CLASES_MIN, PASOS, PLANES, PLAN_FAMILIA, incluyeDe, nombreExplorador, paso, pesos, precioDe, precioExplorador, puedeEmpezar, type Paso } from "../../lib/reglas.ts";
 import { urlWhatsApp } from "../../lib/whatsapp.ts";
-import { asignarDocente, autorizar, borrarDatos, cambiarPlan, cambiarClases, marcarPago, permitirIA, retirarAutorizacion } from "../acciones.ts";
+import { asignarDocente, autorizar, borrarDatos, cambiarPlan, cambiarClases, marcarMensaje, marcarPago, permitirIA, retirarAutorizacion } from "../acciones.ts";
 import { FormClase, RefrescarAgenda } from "../clases/formularios.tsx";
 import { AvanceFamilia } from "../clases/vistas.tsx";
 import { enlaceWhatsApp } from "../clases/whatsapp.ts";
@@ -61,12 +62,13 @@ const Pago = ({ e, mes }: { e: Estudiante; mes: string }) => (
 );
 
 export async function Direccion({ u, estudiantes }: { u: Usuario; estudiantes: Estudiante[] }) {
-  const [docentes, acudientes, cuentas, pagos, enLinea] = await Promise.all([
+  const [docentes, acudientes, cuentas, pagos, enLinea, cajon] = await Promise.all([
     listarPorRol(pool, u, "docente"),
     listarPorRol(pool, u, "acudiente"),
     listarCuentas(pool, u),
     historialDePagos(pool, u),
     conexiones(pool, u),
+    buzon(pool, u),
   ]);
   const usos = await Promise.all(estudiantes.map(async (e) => usoDelMes(await clasesDe(pool, u, e.id), e.plan, undefined, e.clases_mes)));
   const mes = mesActual();
@@ -82,6 +84,7 @@ export async function Direccion({ u, estudiantes }: { u: Usuario; estudiantes: E
         <a href="#nuevo">➕ Inscribir</a>
         <a href="#estudiantes">🧒 Estudiantes</a>
         <a href="#nuevo">👩‍🏫 Docentes y claves</a>
+        <a href="#buzon">📬 Buzón{cajon.nuevos ? ` (${cajon.nuevos})` : ""}</a>
         <a href="#conexiones">🟢 Conectados</a>
         <a href="#seguimiento">📊 Seguimiento</a>
       </nav>
@@ -188,6 +191,42 @@ export async function Direccion({ u, estudiantes }: { u: Usuario; estudiantes: E
           <ClavePerdida cuentas={cuentas.map((c) => [c.id, `${c.name} (${c.username})`])} />
         </div>
         <RolDoble activo={u.roles.includes("docente")} />
+      </section>
+      <section className="bloque" id="buzon">
+        <div className="tarjeta">
+          <h2>📬 Buzón de la página {cajon.nuevos > 0 && <span className="insignia-buzon">{cajon.nuevos} {cajon.nuevos === 1 ? "nuevo" : "nuevos"}</span>}</h2>
+          {cajon.mensajes.length === 0 ? (
+            <p className="nota">Aún no llegan mensajes desde el formulario de contacto.</p>
+          ) : (
+            <ul className="lista-buzon">
+              {cajon.mensajes.map((m) => {
+                const esCorreo = m.contacto.includes("@");
+                const digitos = m.contacto.replace(/\D/g, "");
+                return (
+                  <li key={m.id} className={m.estado === "nuevo" ? "mensaje nuevo" : "mensaje"}>
+                    <div className="mensaje-cabecera">
+                      <strong>{m.nombre}</strong>
+                      <span className="nota">{fechaLarga(m.creado_en)}</span>
+                      {m.estado === "nuevo" ? <span className="etiqueta-nuevo">Nuevo</span> : <span className="etiqueta-ok">Atendido</span>}
+                    </div>
+                    <p className="nota">{m.grado} · {m.materia} · {m.interes}</p>
+                    {m.mensaje && <p className="mensaje-texto">{m.mensaje}</p>}
+                    <div className="mensaje-acciones">
+                      {esCorreo
+                        ? <a className="btn claro" href={`mailto:${m.contacto}`}>Responder: {m.contacto}</a>
+                        : <a className="btn claro" href={`https://wa.me/${digitos.length === 10 ? "57" + digitos : digitos}`} target="_blank" rel="noopener noreferrer">Escribir a {m.contacto}</a>}
+                      <form action={marcarMensaje}>
+                        <input type="hidden" name="id" value={m.id} />
+                        <input type="hidden" name="atendido" value={m.estado === "nuevo" ? "si" : "no"} />
+                        <button className="btn claro">{m.estado === "nuevo" ? "Marcar atendido" : "Volver a nuevo"}</button>
+                      </form>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
       </section>
       <section className="bloque" id="conexiones">
         <div className="tarjeta">

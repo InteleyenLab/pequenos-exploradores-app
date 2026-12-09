@@ -727,3 +727,16 @@ html { scroll-behavior: smooth; }
 .menu-radio { width: 16px; height: 16px; border-radius: 50%; border: 2px solid #9aa7b4; display: inline-block; flex: none; }
 .menu-vistas a[aria-checked="true"] { background: #eef5fb; font-weight: 800; }
 .menu-vistas a[aria-checked="true"] .menu-radio { border-color: var(--blue, #26318c); background: radial-gradient(circle, var(--blue, #26318c) 45%, transparent 50%); }
+
+/* Buzón de la dirección */
+.insignia-buzon { background: #e8722c; color: #fff; border-radius: 999px; padding: 2px 12px; font-size: .85rem; vertical-align: middle; margin-left: 8px; }
+.lista-buzon { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 12px; }
+.mensaje { border: 1px solid #d7e3ee; border-radius: 14px; padding: 14px; display: grid; gap: 6px; background: #fff; }
+.mensaje.nuevo { border-color: #e8722c; background: #fff8f2; }
+.mensaje p { margin: 0; }
+.mensaje-cabecera { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+.mensaje-texto { background: #f1f8f9; border-radius: 10px; padding: 10px 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.mensaje-acciones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.etiqueta-nuevo, .etiqueta-ok { border-radius: 999px; padding: 2px 10px; font-size: .8rem; font-weight: 800; }
+.etiqueta-nuevo { background: #e8722c; color: #fff; }
+.etiqueta-ok { background: #dcfce7; color: #15803d; }
