@@ -1,12 +1,16 @@
 import Image from "next/image";
 import Link from "next/link";
-import { LECCIONES_GRATIS } from "../../lib/aprende.ts";
-import { HERRAMIENTAS_GRATIS } from "../../lib/herramientas.ts";
+import { AREAS_VISIBLES, GRADOS } from "../../lib/explorar/areas.ts";
+import { disponibles } from "../../lib/explorar/catalogo.ts";
 import { datosEstructurados } from "../../lib/publico.ts";
 import { pesos, precioDe } from "../../lib/reglas.ts";
 import { urlWhatsApp } from "../../lib/whatsapp.ts";
 import { SITIO, direccionBase } from "../../lib/sitio.ts";
+import { Ilustracion } from "./explorar/ilustracion.tsx";
 import { Marco } from "./marco.tsx";
+import { MATERIAS, RUTAS } from "./metodologia/secciones.ts";
+import "./explorar/explorar.css";
+import "./inicio.css";
 
 const title = "Pequeños Exploradores | Clases de refuerzo virtuales y en casa";
 const description =
@@ -23,6 +27,13 @@ export const metadata = {
 // Consejos generales de estudio, sin prometer resultados
 const SENALES = ["Evita la tarea o la deja a medias.", "Repite los pasos, pero no sabe explicarlos.", "Un tema flojo le está frenando los siguientes."];
 const SABER = ["Practica poco y seguido, no todo la víspera.", "Lee bien qué preguntan antes de mirar las opciones.", "Revisa por qué fallaste, no solo cuántas."];
+const PASOS = [
+  ["Diagnóstico", "Miramos qué domina y por dónde conviene empezar, sin nota."],
+  ["Ruta propia", "Si algo no se entiende, bajamos al tema que falta y desde ahí avanzamos."],
+  ["Práctica con pistas", "Cada ejercicio responde en el momento. Equivocarse no resta."],
+  ["Docente y familia", "En los planes con clases, la docente prepara la sesión y la familia ve el avance."],
+];
+const GRATIS = disponibles.filter((c) => c.tipo === "Lección" || c.tipo === "Herramienta");
 
 export default function Inicio() {
   return (
@@ -70,7 +81,7 @@ export default function Inicio() {
             </h1>
             <p className="lead">Clases de refuerzo uno a uno, virtuales o en tu casa, para primaria y bachillerato.</p>
             <p className="acciones">
-              <Link className="btn btn-orange" href="/contacto">Escríbenos</Link>{" "}
+              <a className="btn btn-orange" href="#grados">Elegir el grado</a>{" "}
               <Link className="btn btn-white" href="/planes">Ver planes</Link>
             </p>
             <ul className="sellos">
@@ -104,63 +115,99 @@ export default function Inicio() {
         </svg>
       </section>
 
-      <section className="zona" aria-labelledby="zona-titulo">
-        <div className="wrap zona-cabeza">
-          <h2 id="zona-titulo">Explorar</h2>
-          <p>Ideas y herramientas para estudiar mejor. Sin registro y sin pagar.</p>
-        </div>
-
-        <div className="zona-mosaico">
-          <article className="c1">
-            <p className="zona-para">Para estudiantes</p>
-            <h3>Entiende lo que no te quedó en clase</h3>
-            <ul className="zona-enlaces">
-              {LECCIONES_GRATIS.map((l) => (
-                <li key={l.slug}><Link href={`/explorar/lecciones/${l.slug}`}>{l.titulo}</Link></li>
-              ))}
-            </ul>
-          </article>
-
-          <article className="c2">
-            <p className="zona-para">Para mamás y papás</p>
-            <h3>¿Será momento de un refuerzo?</h3>
-            <ul className="zona-lista">
-              {SENALES.map((t) => <li key={t}>{t}</li>)}
-            </ul>
-            <a className="btn btn-white" href={urlWhatsApp("Hola, soy mamá o papá y quiero orientación sobre el refuerzo.")} target="_blank" rel="noopener noreferrer">Contarles su caso</a>
-          </article>
-
-          <article className="c3">
-            <p className="zona-para">Grados 10° y 11°</p>
-            <h3>¿Vas para las pruebas Saber 11?</h3>
-            <ul className="zona-lista">
-              {SABER.map((t) => <li key={t}>{t}</li>)}
-            </ul>
-            <a className="btn btn-white" href={urlWhatsApp("Hola, voy para las pruebas Saber 11 y quiero orientación.")} target="_blank" rel="noopener noreferrer">Pedir orientación</a>
-          </article>
-
-          <article className="c6">
-            <p className="zona-para">Para todos</p>
-            <h3>Herramientas para estudiar</h3>
-            <ul className="zona-enlaces">
-              {HERRAMIENTAS_GRATIS.map((h) => (
-                <li key={h.slug}><Link href={`/explorar/herramientas/${h.slug}`}>{h.titulo}</Link></li>
-              ))}
-            </ul>
-          </article>
-        </div>
-
-        <div className="zona-llamado">
+      <div className="ex inicio">
+        <section id="grados" className="ex-bloque" aria-labelledby="grados-titulo">
           <div className="wrap">
-            <h3>¿No sabes por dónde empezar?</h3>
-            <p>Cuéntanos qué le está costando y te orientamos sin costo.</p>
-            <p className="acciones">
-              <a className="btn btn-orange" href={urlWhatsApp("Hola, quiero orientación sin costo sobre las clases de refuerzo.")} target="_blank" rel="noopener noreferrer">Pedir orientación gratis</a>
-              <Link className="btn btn-white" href="/explorar">Ver todo en Explorar</Link>
-            </p>
+            <div className="ex-cab centro">
+              <h2 id="grados-titulo">¿En qué grado va?</h2>
+              <p>El refuerzo escolar es lo principal. Elige el grado y mira sus materias, temas y material.</p>
+            </div>
+            <nav className="ex-grados" aria-label="Refuerzo por grado">
+              {GRADOS.map((g) => <Link key={g.slug} href={`/explorar/refuerzo/${g.slug}`}>{g.corto}</Link>)}
+            </nav>
+            <ul className="ini-materias">
+              {MATERIAS.map((m) => <li key={m.slug}><Link href={`/metodologia/materias/${m.slug}`}>{m.slug === "biologia" ? "Ciencias naturales" : m.nombre}</Link></li>)}
+            </ul>
           </div>
-        </div>
-      </section>
+        </section>
+
+        <section className="ex-bloque suave" aria-labelledby="pasos-titulo">
+          <div className="wrap">
+            <div className="ex-cab centro">
+              <h2 id="pasos-titulo">Así acompañamos</h2>
+              <p>Primero entendemos dónde está el estudiante. Luego construimos desde ahí.</p>
+            </div>
+            <ol className="ini-pasos">
+              {PASOS.map(([t, d]) => <li key={t}><h3>{t}</h3><p>{d}</p></li>)}
+            </ol>
+            <ul className="ini-etapas" aria-label="Rutas de estudio por etapa">
+              {RUTAS.map((r) => <li key={r.slug}><Link href={`/metodologia/ruta/${r.slug}`}>{r.nombre}</Link></li>)}
+            </ul>
+            <p className="ini-mas"><Link className="ex-btn claro" href="/metodologia">Conocer la metodología</Link></p>
+          </div>
+        </section>
+
+        <section className="ex-bloque" aria-labelledby="gratis-titulo">
+          <div className="wrap">
+            <div className="ex-cab centro">
+              <h2 id="gratis-titulo">Pruébalo ahora, gratis</h2>
+              <p>Lecciones y herramientas sin registro y sin pagar.</p>
+            </div>
+            <ul className="ini-gratis">
+              {GRATIS.map((c) => (
+                <li key={c.id}>
+                  <Link className="ex-tarjeta" href={c.href!}>
+                    <Ilustracion id={c.id} />
+                    <span className="ex-tipo"><span>{c.tipo}</span><b>Gratis</b></span>
+                    <h3>{c.titulo}</h3>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <p className="ini-mas"><Link className="ex-btn" href="/explorar">Ver todo en Explorar</Link></p>
+          </div>
+        </section>
+
+        <section className="ex-bloque suave" aria-labelledby="familia-titulo">
+          <div className="wrap">
+            <div className="ex-cab centro"><h2 id="familia-titulo">Para cada momento</h2></div>
+            <div className="ini-momentos">
+              <article>
+                <p className="ini-para">Para mamás y papás</p>
+                <h3>¿Será momento de un refuerzo?</h3>
+                <ul>{SENALES.map((t) => <li key={t}>{t}</li>)}</ul>
+                <a className="ex-btn" href={urlWhatsApp("Hola, soy mamá o papá y quiero orientación sobre el refuerzo.")} target="_blank" rel="noopener noreferrer">Contarles su caso</a>
+              </article>
+              <article>
+                <p className="ini-para">Grados 10° y 11°</p>
+                <h3>¿Vas para las pruebas Saber 11?</h3>
+                <ul>{SABER.map((t) => <li key={t}>{t}</li>)}</ul>
+                <a className="ex-btn" href={urlWhatsApp("Hola, voy para las pruebas Saber 11 y quiero orientación.")} target="_blank" rel="noopener noreferrer">Pedir orientación</a>
+              </article>
+            </div>
+            <div className="ex-areas ini-areas">
+              {AREAS_VISIBLES.map((a) => (
+                <Link key={a.slug} href={`/explorar/${a.slug}`} style={{ borderColor: a.color, background: a.claro }}>
+                  <h3 style={{ color: a.color }}>{a.nombre}</h3>
+                  <p>{a.resumen}</p>
+                  <span style={{ color: a.color }}>Ver área →</span>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section className="ex-bloque" aria-labelledby="quien-titulo">
+          <div className="wrap ini-quien">
+            <Image src="/img/ana-castillo.jpg" width={600} height={676} sizes="220px" alt="Ana Castillo, directora del programa, sonriendo en un aula decorada" />
+            <div>
+              <h2 id="quien-titulo">Quién está detrás</h2>
+              <p>Ana Castillo dirige el programa. Esta plataforma nació de una pregunta: ¿por qué un estudiante con capacidad se queda atrás?</p>
+              <p className="ex-acciones"><Link className="ex-btn claro" href="/nosotros">Conocernos</Link></p>
+            </div>
+          </div>
+        </section>
+      </div>
 
       <section className="franja franja-planes grad" aria-labelledby="planes-titulo">
         <div className="wrap">
